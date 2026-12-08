@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Litter-Robot Card - live demo</title>
+    <meta
+      name="description"
+      content="Try the Litter-Robot Card for Home Assistant on a simulated robot, then copy the YAML for your dashboard."
+    />
+    <link rel="icon" type="image/webp" href="../docs/assets/robot.webp" />
+    <link rel="stylesheet" href="./demo.css" />
+    <script>
+      // The helpers a dashboard hands out for Home Assistant's own rows and
+      // graph cards. This page has neither, so each is an empty box; the card
+      // asks for them as it loads, so they are here first.
+      window.loadCardHelpers = () => {
+        const empty = () => document.createElement('div');
+        return Promise.resolve({
+          createCardElement: empty,
+          createRowElement: empty,
+          createHuiElement: empty,
+        });
+      };
+    </script>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1><a class="brand" href="./">Litter-Robot Card</a></h1>
+      <nav aria-label="Site">
+        <a href="https://sitapix.github.io/litter-robot-card/">Docs</a>
+        <a href="https://sitapix.github.io/litter-robot-card/INSTALLATION/"
+          >Install</a
+        >
+        <a
+          class="github"
+          href="https://github.com/sitapix/litter-robot-card"
+          aria-label="Litter-Robot Card on GitHub"
+          title="View on GitHub"
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path
+              d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-1.87c-3.06.67-3.7-1.47-3.7-1.47-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.91.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.02 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"
+            />
+          </svg>
+        </a>
+        <button
+          type="button"
+          class="primary"
+          id="get-yaml"
+          aria-haspopup="dialog"
+        >
+          Get YAML
+        </button>
+      </nav>
+    </header>
+
+    <main class="bench">
+      <section class="stage" aria-label="Card preview">
+        <div class="stage-bar">
+          <div class="segments" role="radiogroup" aria-label="Card">
+            <label
+              ><input
+                type="radio"
+                name="card"
+                value="robot"
+                form="controls"
+                checked
+              /><span>Robot</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="card"
+                value="mini"
+                form="controls"
+              /><span>Mini</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="card"
+                value="pets"
+                form="controls"
+              /><span>Pets</span></label
+            >
+          </div>
+          <div class="stage-tools">
+            <div class="segments" role="radiogroup" aria-label="Column width">
+              <label
+                ><input
+                  type="radio"
+                  name="width"
+                  value="300"
+                  form="controls"
+                /><span>Narrow</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="width"
+                  value="420"
+                  form="controls"
+                  checked
+                /><span>Phone</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="width"
+                  value="720"
+                  form="controls"
+                /><span>Wide</span></label
+              >
+            </div>
+            <div class="segments" role="radiogroup" aria-label="Theme">
+              <label
+                ><input
+                  type="radio"
+                  name="theme"
+                  value="light"
+                  form="controls"
+                /><span>Light</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="theme"
+                  value="dark"
+                  form="controls"
+                /><span>Dark</span></label
+              >
+            </div>
+          </div>
+        </div>
+        <div class="scene">
+          <div class="frame" id="frame"></div>
+          <p class="toast" id="toast" role="status" hidden></p>
+        </div>
+      </section>
+
+      <form class="controls" id="controls" aria-label="Preview settings">
+        <div class="tabs" id="tabs">
+          <div class="segments" role="radiogroup" aria-label="Settings">
+            <label
+              ><input type="radio" name="tab" value="status" checked /><span
+                >Status</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="tab" value="device" /><span
+                >Device</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="tab" value="picture" /><span
+                >Picture</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="tab" value="layout" /><span
+                >Layout</span
+              ></label
+            >
+          </div>
+        </div>
+
+        <p class="scope" data-tab="status" data-for="robot mini">
+          <b>Preview only</b>
+          What the pretend robot is doing. Not part of your YAML.
+        </p>
+        <p class="scope" data-tab="device" data-for="robot mini">
+          <b>Preview only</b>
+          The pretend robot itself. Not part of your YAML.
+        </p>
+        <p class="scope yaml" data-tab="picture layout">
+          <b>In your YAML</b>
+          The card’s own settings. Get YAML gives you these.
+        </p>
+
+        <section data-tab="status" data-for="robot mini">
+          <div class="group pad">
+            <div class="tiles" role="radiogroup" aria-label="Robot status">
+              <label
+                ><input type="radio" name="status" value="rdy" checked /><span
+                  data-tone="ok"
+                  >Ready</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="cd" /><span
+                  data-tone="busy"
+                  >Cat detected</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="cst" /><span
+                  data-tone="busy"
+                  >Waiting</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="ccp" /><span
+                  data-tone="busy"
+                  >Cleaning</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="p" /><span
+                  data-tone="warn"
+                  >Paused</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="df1" /><span
+                  data-tone="warn"
+                  >Almost full</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="dfs" /><span
+                  data-tone="bad"
+                  >Drawer full</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="pd" /><span
+                  data-tone="bad"
+                  >Fault</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="sleeping" /><span
+                  data-tone="rest"
+                  >Sleeping</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="offline" /><span
+                  data-tone="rest"
+                  >Offline</span
+                ></label
+              >
+            </div>
+          </div>
+          <button type="button" class="action" id="visit">Send a cat in</button>
+          <p class="hint">
+            Watch a whole visit: the cat is detected, the robot waits, then
+            cleans.
+          </p>
+        </section>
+
+        <section data-tab="device" data-for="robot mini">
+          <div class="group">
+            <label class="row">
+              <span>Model</span>
+              <select name="model">
+                <option value="lr3">Litter-Robot 3</option>
+                <option value="lr4">Litter-Robot 4</option>
+                <option value="lr5" selected>Litter-Robot 5</option>
+                <option value="lr5-pro">Litter-Robot 5 Pro</option>
+                <option value="lre">Litter-Robot Evo</option>
+              </select>
+            </label>
+            <label class="row">
+              <span>LitterHopper</span>
+              <select name="hopper">
+                <option value="">Not fitted</option>
+                <option value="enabled">Enabled</option>
+                <option value="empty">Empty</option>
+                <option value="motor_fault_short">Motor fault</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </label>
+          </div>
+          <div class="group">
+            <div class="row level">
+              <label for="litter">Litter level</label>
+              <output name="litter-value" for="litter">72%</output>
+              <input
+                type="range"
+                id="litter"
+                name="litter"
+                min="0"
+                max="100"
+                value="72"
+              />
+            </div>
+            <div class="row level">
+              <label for="waste">Waste drawer</label>
+              <output name="waste-value" for="waste">38%</output>
+              <input
+                type="range"
+                id="waste"
+                name="waste"
+                min="0"
+                max="100"
+                value="38"
+              />
+            </div>
+          </div>
+          <p class="hint">
+            The robot, cats and history are simulated; nothing talks to Whisker
+            or to a Home Assistant.
+          </p>
+        </section>
+
+        <section data-tab="picture" data-for="robot mini">
+          <div class="group">
+            <label class="row" data-for="robot">
+              <span>Robot photo</span>
+              <input type="checkbox" class="switch" name="image" checked />
+            </label>
+            <label class="row" data-for="mini">
+              <span>Robot photo</span>
+              <input type="checkbox" class="switch" name="mini_image" />
+            </label>
+            <div class="row">
+              <span>Colour</span>
+              <div class="segments" role="radiogroup" aria-label="Colour">
+                <label
+                  ><input
+                    type="radio"
+                    name="color"
+                    value="white"
+                    form="controls"
+                    checked
+                  /><span>White</span></label
+                >
+                <label
+                  ><input
+                    type="radio"
+                    name="color"
+                    value="black"
+                    form="controls"
+                  /><span>Black</span></label
+                >
+              </div>
+            </div>
+            <label class="row" id="hopper-artwork-option" hidden>
+              <span>LitterHopper artwork</span>
+              <select name="hopper_artwork">
+                <option value="auto">Automatic</option>
+                <option value="installed">Installed</option>
+                <option value="none">No hopper</option>
+              </select>
+            </label>
+            <label class="row" id="ramp-option" hidden>
+              <span>Show ramp</span>
+              <input type="checkbox" class="switch" name="show_ramp" />
+            </label>
+            <label class="row" data-for="robot">
+              <span
+                >Turn the globe while cleaning<small
+                  >Litter-Robot 5 only</small
+                ></span
+              >
+              <input
+                type="checkbox"
+                class="switch"
+                name="animate_cleaning"
+                checked
+              />
+            </label>
+          </div>
+        </section>
+
+        <section data-tab="layout">
+          <div class="group">
+            <label class="row" data-for="mini">
+              <span>Action buttons</span>
+              <input type="checkbox" class="switch" name="mini_actions" />
+            </label>
+            <label class="row" data-for="robot">
+              <span>Levels as tanks</span>
+              <input type="checkbox" class="switch" name="tank_gauges" />
+            </label>
+            <label class="row" data-for="robot">
+              <span>Details open</span>
+              <input type="checkbox" class="switch" name="expand_details" />
+            </label>
+            <label class="row" data-for="robot">
+              <span>Pets in details</span>
+              <input type="checkbox" class="switch" name="pets" checked />
+            </label>
+            <label class="row" data-for="robot pets">
+              <span>Weight trend</span>
+              <input type="checkbox" class="switch" name="weight" checked />
+            </label>
+            <label class="row" data-for="robot pets">
+              <span>Visits trend</span>
+              <input type="checkbox" class="switch" name="visits" />
+            </label>
+            <label class="row" id="hopper-always">
+              <span>Always show LitterHopper status</span>
+              <input type="checkbox" class="switch" name="hopper_status" />
+            </label>
+          </div>
+          <p class="hint" data-for="robot pets">
+            Graphs drawn by Home Assistant’s own cards are not shown here.
+          </p>
+        </section>
+
+        <section data-tab="layout" data-for="robot mini">
+          <h2>Device controls</h2>
+          <div class="group">
+            <label class="row" data-for="robot mini">
+              <span>Open settings</span>
+              <select name="controls_style">
+                <option value="card">Over the card</option>
+                <option value="auto">Automatic</option>
+                <option value="popover">Popover</option>
+                <option value="sheet">Sheet</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">
+            Automatic opens them as a sheet on a phone and as a popover beside
+            the ⋯ button on a larger screen.
+          </p>
+        </section>
+      </form>
+    </main>
+
+    <dialog class="yaml" id="yaml-dialog" aria-labelledby="yaml-title">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 id="yaml-title">Dashboard YAML</h2>
+          <form method="dialog">
+            <button type="submit" class="dismiss" aria-label="Close">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 5 10 10M15 5 5 15" />
+              </svg>
+            </button>
+          </form>
+        </div>
+        <p id="yaml-note"></p>
+        <pre><code id="yaml"></code></pre>
+        <div class="sheet-actions">
+          <a href="https://sitapix.github.io/litter-robot-card/INSTALLATION/"
+            >Installation instructions</a
+          >
+          <span class="copied" id="copied" role="status"></span>
+          <button type="button" class="primary" id="copy">Copy YAML</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

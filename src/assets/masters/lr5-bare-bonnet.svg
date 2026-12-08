@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="702" viewBox="-4 -4 1128 1414" class="light" role="img" aria-labelledby="title">
+  <title id="title">Litter-Robot 5 rear bonnet with the hopper removed</title>
+  <style>.shell{fill:#dedede;stroke:#a2a2a2}.dark .shell{fill:#464648;stroke:#161616}</style>
+  <!-- This piece continues the approved side contour behind the bezel. Its right
+       and bottom edges are outside the replacement matte. -->
+  <path class="shell" stroke-width="2.3" stroke-linejoin="round" d="M455 40 C415 60 372 89 335 114 C243 178 151 252 83 349 C27 425 2 506 4 580 L394 595 L506 192 Z"/>
+</svg>

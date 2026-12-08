@@ -1,0 +1,44 @@
+name: Main Branch CI
+
+on:
+  push:
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 'Typecheck, lint, test and build'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Typecheck
+        run: yarn typecheck
+      - name: Lint
+        run: yarn lint
+      - name: Run test coverage
+        run: yarn test:coverage
+      - name: Build
+        run: yarn build
+
+  hacs-validation:
+    name: 'HACS Validation'
+    runs-on: 'ubuntu-latest'
+
+    steps:
+      - name: 'Checkout the repository'
+        uses: 'actions/checkout@v4'
+
+      - name: 'Run HACS validation'
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: 'plugin'

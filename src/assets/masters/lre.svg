@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="light" viewBox="-7.44604 4.83094 404.89209 507.56115" width="560" height="702" role="img" aria-labelledby="title desc">
+  <title id="title">Litter-Robot EVO</title>
+  <desc id="desc">Three-quarter view of the compact base with its right-hand controls, entrance fence and perforated globe screen.</desc>
+  <style>
+    .light .shell { fill: #dedede; }
+    .light .side { fill: #d4d4d4; }
+    .light .heel { fill: #c7c7c7; }
+    .light .front { fill: #e3e3e3; }
+    .light .rim { fill: #ebebeb; }
+    .light .edge { fill: #bdbdbd; }
+    .light .guard { fill: #f2f2f2; }
+    .light .under { fill: #adadad; }
+    .light .ceiling { fill: #adadad; }
+    .light .wall { fill: #303030; }
+    .light .shadow { fill: #242424; }
+    .light .scoop { fill: #414141; }
+    .light .well { fill: #282828; }
+    .light .floor { fill: #373737; }
+    .light .screen { fill: #454545; }
+    .light .hole { fill: #242424; }
+    .light .step { fill: #eaeaea; }
+    .light .tread { fill: #303030; }
+    .light .groove { fill: #212121; }
+    .light .key { fill: #242424; }
+    .light .edge-line { fill: none; stroke: #bdbdbd; }
+    .light .lit-line { fill: none; stroke: #f8f8f8; }
+    .light .seal-line { fill: none; stroke: #777777; }
+    .light .under-line { fill: none; stroke: #adadad; }
+    .light .groove-line { fill: none; stroke: #212121; }
+    .light .shadow-line { fill: none; stroke: #242424; }
+    .dark .shell { fill: #474749; }
+    .dark .side { fill: #3e3e40; }
+    .dark .heel { fill: #353537; }
+    .dark .front { fill: #454547; }
+    .dark .rim { fill: #555557; }
+    .dark .edge { fill: #3c3c3e; }
+    .dark .guard { fill: #4b4b4d; }
+    .dark .under { fill: #303032; }
+    .dark .ceiling { fill: #303032; }
+    .dark .wall { fill: #1b1b1d; }
+    .dark .shadow { fill: #141416; }
+    .dark .scoop { fill: #2e2e30; }
+    .dark .well { fill: #202022; }
+    .dark .floor { fill: #2a2a2c; }
+    .dark .screen { fill: #343436; }
+    .dark .hole { fill: #19191b; }
+    .dark .step { fill: #3b3b3d; }
+    .dark .tread { fill: #555557; }
+    .dark .groove { fill: #3a3a3c; }
+    .dark .key { fill: #1c1c1e; }
+    .dark .edge-line { fill: none; stroke: #3c3c3e; }
+    .dark .lit-line { fill: none; stroke: #69696b; }
+    .dark .seal-line { fill: none; stroke: #252527; }
+    .dark .under-line { fill: none; stroke: #303032; }
+    .dark .groove-line { fill: none; stroke: #3a3a3c; }
+    .dark .shadow-line { fill: none; stroke: #141416; }
+  </style>
+  <defs>
+    <path id="case-outline" d="M237 13 C192 9 148 19 111 38 C69 59 34 91 15 132 C-1 167 0 207 10 240 Q17 266 33 294 Q39 310 39 329 L41 412 Q42 431 51 443 C70 467 135 489 200 500 Q220 502 239 496 L354 470 Q382 459 389 434 L402 335 L397 209 L350 73 Z"/>
+    <clipPath id="case-clip"><use xlink:href="#case-outline"/></clipPath>
+    <path id="drawer-face" d="M41 393 C41 357 43 334 55 313 Q81 273 130 257 L291 248 L358 266 L355 389 L350 438 Q348 462 329 476 Q319 485 306 488 C273 497 124 498 89 492 C70 488 52 477 48 460 Q41 436 41 393 Z"/>
+    <path id="circle" d="M199 5 C294 5 374 86 374 183 C374 281 300 361 201 362 C104 363 26 282 26 185 C26 86 100 6 199 5 Z"/>
+    <path id="inside" d="M199 50 C274 50 333 104 337 177 C338 204 332 229 321 245 C287 255 239 260 198 260 C158 260 115 256 82 246 C70 232 62 204 62 180 C64 107 121 52 191 50 Z"/>
+    <clipPath id="interior-clip"><use xlink:href="#inside"/></clipPath>
+    <clipPath id="liner-recess"><path d="M195 48 C269 47 328 98 335 173 Q340 208 320 259 L319 281 L50 283 L49 168 C55 102 115 48 195 48 Z"/></clipPath>
+    <path id="sieve-panel" d="M58 172 C62 134 77 105 100 82 Q111 83 121 102 L162 178 Q168 188 173 199 Q153 214 132 222 C104 232 86 228 67 214 Q59 204 58 172 Z"/>
+    <clipPath id="sieve-clip"><use xlink:href="#sieve-panel"/></clipPath>
+    <pattern id="sieve-holes" width="5.3" height="4.6" patternUnits="userSpaceOnUse" patternTransform="matrix(.83 -.34 .21 .86 2 -5)">
+      <path class="hole" d="M1 1.05 Q1 .58 1.65 .58 H3.75 Q4.3 .58 4.3 1.23 V2.85 Q4.3 3.42 3.69 3.42 H1.6 Q1 3.42 1 2.79 Z"/>
+    </pattern>
+    <path id="step-pad" d="M106 387 Q167 393 229 390 Q266 388 284 383 Q296 385 306 394 Q315 399 311 404 C305 410 288 415 266 419 C223 426 178 426 155 424 Q129 419 111 405 Q103 398 103 392 Q103 388 106 387 Z"/>
+    <pattern id="rubber-grip" width="4" height="3.5" patternUnits="userSpaceOnUse" patternTransform="matrix(.97 -.12 .66 .46 7 2)">
+      <path class="groove" d="M.8 1.05 Q.8 .7 1.3 .7 H2.6 Q3.1 .7 3.1 1.2 V1.9 Q3.1 2.4 2.6 2.4 H1.3 Q.8 2.4 .8 1.9 Z"/>
+    </pattern>
+  </defs>
+  <g id="bonnet-and-base" transform="matrix(0.94243 0 0 1 0.14392 0)" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#case-outline" class="shell"/>
+    <g clip-path="url(#case-clip)">
+      <path class="side" d="M-8 229 C33 216 87 194 145 168 Q159 221 187 256 L215 414 L207 507 L0 484 Z"/>
+      <path class="heel" d="M32 400 L43 423 Q71 453 145 474 L212 490 L261 493 L206 511 L25 462 Z"/>
+      <path class="side" d="M38 338 Q83 345 152 370 L186 468 L199 489 C142 478 85 458 58 441 Q46 433 42 422 Z"/>
+      <path class="edge-line" stroke-width=".9" d="M-3 228 Q62 208 146 170 M38 422 Q70 456 174 483"/>
+    </g>
+    <use xlink:href="#case-outline" class="edge-line" stroke-width=".7"/>
+    <g id="molded-side-grip" transform="matrix(1.12 -0.02 0.02 1 -31.05486 -1)">
+      <path class="edge" d="M69 177 L68 166 Q68 161 73 158 L88 149 Q92 147 92 151 L94 162 Z"/>
+      <path class="shell" d="M70 174 L70 167 Q70 164 74 161 L88 153 Q90 152 91 154 L92 161 Z"/>
+      <path class="lit-line" stroke-width=".7" d="M70 176 L93 163"/>
+    </g>
+  </g>
+  <g id="drawer" transform="matrix(0.811 -0.107 0.032 0.979 82 35)" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#drawer-face" class="front"/>
+    <path class="shell" d="M41 387 Q120 393 216 389 L350 378 L350 438 Q348 463 328 478 Q319 485 306 488 C266 498 122 498 89 492 C68 489 53 475 48 458 Q42 436 41 394 Z"/>
+    <path class="edge" d="M48 453 Q55 474 77 482 C105 493 274 490 304 483 Q333 478 347 451 Q342 474 326 482 Q318 488 304 491 C265 500 115 499 88 494 Q54 487 48 453 Z"/>
+    <path class="edge-line" stroke-width=".75" d="M42 391 Q40 442 50 463 M47 449 Q53 482 87 491 M349 436 Q348 464 327 478"/>
+    <path class="seal-line" stroke-width="1.05" d="M41 388 Q144 398 251 389 Q326 385 352 379"/>
+    <g id="lower-control-panel">
+      <path class="key" d="M308 342 Q308 336 314 335 L342 333 Q350 333 350 340 L349 362 Q348 368 342 369 L313 371 Q307 371 307 366 Z"/>
+      <path fill="#353537" d="M321 339 L341 337 Q346 337 346 341 L345 351 Q345 355 341 355 L321 357 Z"/>
+      <path fill="#dddddc" d="M312 341 L315 340 L315 354 L312 354 Z"/>
+      <g fill="none" stroke="#a2a2a3" stroke-width="1.15"><circle cx="314" cy="364" r="1.65"/><circle cx="324" cy="363" r="1.65"/><path d="M334 360.3 l3 3.2 m0-3.4 l-3 3.6 M342 358.8 l3.3 3.3 m0-3.5 l-3.3 3.7"/></g>
+    </g>
+    <g id="forward-step" transform="matrix(0.99986 0.00344 0.56992 1.00209 -211.92381 -0.94051)">
+      <path class="under" d="M103 390 Q142 398 204 394 L287 384 Q302 387 312 398 Q315 401 314 406 L311 420 Q310 427 304 430 C276 446 190 452 158 444 Q134 438 114 422 Q108 418 107 411 Z"/>
+      <path class="step" d="M104 391 Q144 413 190 407 L300 391 L314 400 L311 417 Q310 423 305 426 C276 441 196 449 161 441 Q140 437 117 420 Q111 416 110 410 Z"/>
+      <use xlink:href="#step-pad" class="tread"/><use xlink:href="#step-pad" fill="url(#rubber-grip)"/>
+      <use xlink:href="#step-pad" class="groove-line" stroke-width=".7"/>
+    </g>
+  </g>
+  <g id="bezel-and-globe" transform="matrix(0.84072 -0.124 0.23869 0.965 23.19441 28)" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#circle" class="edge" transform="translate(-4 2)"/>
+    <use xlink:href="#circle" class="rim"/>
+    <path class="lit-line" stroke-width="1.1" d="M39 251 C11 174 38 91 99 44 Q137 15 180 9"/>
+    <path class="under-line" stroke-width=".85" d="M86 316 C132 360 203 373 268 348 Q328 324 354 269"/>
+    <path class="guard" d="M64 193 C66 117 120 55 196 53 C275 51 334 113 337 186 C341 234 322 274 289 295 C262 312 229 321 199 322 C142 322 94 295 74 254 Q62 227 64 193 Z"/>
+    <use xlink:href="#inside" class="ceiling"/>
+    <g clip-path="url(#interior-clip)">
+      <path class="edge" d="M254 52 C302 73 337 120 344 170 Q348 210 324 254 L303 259 C316 228 322 198 319 167 Q314 99 254 52 Z"/>
+      <g id="recessed-liner" transform="translate(-13 -2)" clip-path="url(#liner-recess)">
+        <path class="wall" d="M46 45 H345 V282 H46 Z"/>
+        <path class="wall" d="M52 140 Q77 79 141 65 Q165 59 175 59 Q175 55 180 54 L219 53 Q226 53 227 61 C278 64 319 103 334 146 L345 232 L319 267 L78 284 L51 219 Z"/>
+        <path class="well" d="M167 56 C175 69 177 94 179 112 L186 182 Q187 193 184 199 Q204 197 221 193 Q227 191 226 185 C219 146 220 93 226 65 Q226 58 234 55 L201 49 Z"/>
+        <path class="scoop" d="M223 83 C244 83 273 92 291 104 Q300 109 297 115 L288 129 Q285 135 280 132 C263 122 246 116 228 115 Q220 116 218 120 Q217 99 220 88 Q220 85 223 83 Z"/>
+        <path class="shadow" d="M219 110 Q251 109 277 124 Q284 129 288 124 L294 117 Q289 128 287 131 Q284 135 279 132 C256 119 235 115 218 119 Z"/>
+        <use xlink:href="#sieve-panel" class="screen"/>
+        <g clip-path="url(#sieve-clip)"><path fill="url(#sieve-holes)" d="M57 162 L99 79 L120 101 L171 196 Q147 208 123 216 L64 186 Z"/></g>
+        <path class="shadow-line" stroke-width=".9" d="M60 208 Q79 242 119 228 Q147 220 175 200"/>
+        <path class="floor" d="M57 232 Q125 219 170 202 Q194 194 216 197 Q263 200 331 218 L345 250 L270 274 L80 275 Z"/>
+        <path class="well" d="M58 248 C102 252 140 252 183 248 Q244 239 285 238 Q316 237 338 241 L338 269 L60 271 Z"/>
+      </g>
+    </g>
+    <use xlink:href="#inside" class="edge-line" stroke-width=".7"/>
+    <path class="edge-line" stroke-width=".75" d="M76 243 C94 289 145 321 198 321 C254 322 307 291 326 244"/>
+    <path class="lit-line" stroke-width="1" d="M84 247 C154 266 264 260 319 245"/>
+  </g>
+</svg>

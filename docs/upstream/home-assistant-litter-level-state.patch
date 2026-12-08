@@ -1,0 +1,104 @@
+diff -ru a/homeassistant/components/litterrobot/icons.json b/homeassistant/components/litterrobot/icons.json
+--- a/homeassistant/components/litterrobot/icons.json	2026-12-08 04:36:04
++++ b/homeassistant/components/litterrobot/icons.json	2026-12-08 08:40:05
+@@ -89,6 +89,15 @@
+           "ready": "mdi:filter-check-outline"
+         }
+       },
++      "litter_level_state": {
++        "default": "mdi:check-circle-outline",
++        "state": {
++          "empty": "mdi:alert-circle",
++          "low": "mdi:alert-outline",
++          "overfill": "mdi:alert-outline",
++          "refill": "mdi:alert"
++        }
++      },
+       "next_filter_replacement": {
+         "default": "mdi:filter-cog"
+       },
+diff -ru a/homeassistant/components/litterrobot/sensor.py b/homeassistant/components/litterrobot/sensor.py
+--- a/homeassistant/components/litterrobot/sensor.py	2026-12-08 04:36:02
++++ b/homeassistant/components/litterrobot/sensor.py	2026-12-08 08:39:58
+@@ -160,6 +160,17 @@
+             value_fn=lambda robot: robot.litter_level,
+         ),
+         RobotSensorEntityDescription[LitterRobot4 | LitterRobot5](
++            key="litter_level_state",
++            translation_key="litter_level_state",
++            device_class=SensorDeviceClass.ENUM,
++            options=["overfill", "optimal", "refill", "low", "empty"],
++            value_fn=(
++                lambda robot: (
++                    state.name.lower() if (state := robot.litter_level_state) else None
++                )
++            ),
++        ),
++        RobotSensorEntityDescription[LitterRobot4 | LitterRobot5](
+             key="pet_weight",
+             translation_key="pet_weight",
+             native_unit_of_measurement=UnitOfMass.POUNDS,
+diff -ru a/homeassistant/components/litterrobot/strings.json b/homeassistant/components/litterrobot/strings.json
+--- a/homeassistant/components/litterrobot/strings.json	2026-12-08 04:36:03
++++ b/homeassistant/components/litterrobot/strings.json	2026-12-08 08:39:58
+@@ -150,6 +150,16 @@
+       "litter_level": {
+         "name": "Litter level"
+       },
++      "litter_level_state": {
++        "name": "Litter level state",
++        "state": {
++          "empty": "[%key:common::state::empty%]",
++          "low": "[%key:common::state::low%]",
++          "optimal": "Optimal",
++          "overfill": "Overfilled",
++          "refill": "Refill"
++        }
++      },
+       "next_feeding": {
+         "name": "Next feeding"
+       },
+diff -ru a/tests/components/litterrobot/test_sensor.py b/tests/components/litterrobot/test_sensor.py
+--- a/tests/components/litterrobot/test_sensor.py	2026-12-08 04:36:04
++++ b/tests/components/litterrobot/test_sensor.py	2026-12-08 08:40:15
+@@ -2,6 +2,7 @@
+ 
+ from unittest.mock import MagicMock
+ 
++from pylitterbot.enums import LitterLevelState
+ from pylitterbot.robot.litterrobot4 import HopperStatus
+ import pytest
+ 
+@@ -172,6 +173,32 @@
+     assert sensor.state == expected_state
+     # a status the library can report but the sensor does not declare is invalid
+     assert {status.name.lower() for status in HopperStatus} <= set(
++        sensor.attributes[SensorEntityCapabilityAttribute.OPTIONS]
++    )
++
++
++@pytest.mark.parametrize(
++    "account_fixture",
++    [
++        pytest.param("mock_account_with_litterrobot_4", id="litter_robot_4"),
++        pytest.param("mock_account_with_litterrobot_5", id="litter_robot_5"),
++    ],
++)
++async def test_litter_level_state_sensor(
++    hass: HomeAssistant,
++    request: pytest.FixtureRequest,
++    account_fixture: str,
++) -> None:
++    """Tests the litter level state sensor."""
++    await setup_integration(
++        hass, request.getfixturevalue(account_fixture), SENSOR_DOMAIN
++    )
++    sensor = hass.states.get("sensor.test_litter_level_state")
++    assert sensor
++    assert sensor.state == "optimal"
++    assert sensor.attributes["device_class"] == SensorDeviceClass.ENUM
++    # a state the library can report but the sensor does not declare is invalid
++    assert {state.name.lower() for state in LitterLevelState} <= set(
+         sensor.attributes[SensorEntityCapabilityAttribute.OPTIONS]
+     )
+ 

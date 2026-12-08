@@ -1,0 +1,47 @@
+# Example .gitignore file for custom card.
+# An * ensures that everything will be ignored.
+*
+
+# Don't ignore directories (so we can look inside them, for other files)
+!*/
+
+# You can whitelist files/folders with !, these will not be ignored.
+!*.json
+!*.ts
+!*.cjs
+!.prettierrc
+!eslint.config.mjs
+!eslint.compat.config.mjs
+!.nycrc
+!.browserslistrc
+!.node-version
+!assets/**
+!dist/**
+!.github/**
+!.gitignore
+!*.md
+!LICENSE
+!yarn.lock
+!docs/**
+!examples/**
+!demo/**
+!mkdocs.yml
+!*.avif
+!src/assets/**
+
+!scripts/
+!scripts/**
+!*.sh
+!*.mdc
+
+# Ignore folders.
+node_modules
+dist
+coverage
+.vscode
+.DS_Store
+.nyc_output
+site
+
+# Playwright output
+e2e/results/
