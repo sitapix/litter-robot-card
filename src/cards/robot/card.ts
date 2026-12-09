@@ -18,6 +18,7 @@ import { cardTitleStyles, iosTokens } from '@cards/components/ios-tokens';
 import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { styles } from '@cards/robot/styles';
 import { dutyEntityIds } from '@common/duty-entities';
+import { viewerLanguage } from '@common/frontend-hass';
 import {
   DEFAULT_GRID_OPTIONS,
   type LovelaceGridOptions,
@@ -25,6 +26,7 @@ import {
 import { entitiesChanged } from '@common/hass-changed';
 import { reportedHopperInstallation } from '@common/hopper-status';
 import { isLitterRobotCleaning } from '@common/litterrobot-status';
+import { localize, setLanguage } from '@common/localize';
 import { LITTERROBOT_PLATFORM, makeupChanged } from '@common/pet-entities';
 import {
   resolveFooterSlots,
@@ -140,6 +142,8 @@ export class LitterRobotCard extends LitElement {
   set hass(hass: HomeAssistant) {
     const previous = this._hass;
     this._hass = hass;
+    // the words change with the viewer's language, whatever else did not
+    if (setLanguage(viewerLanguage(hass))) this.requestUpdate();
     this.toggleAttribute('data-dark', !!hass.themes?.darkMode);
     if (makeupChanged(previous, hass)) this._resolve(hass);
     const connected = this._duty?.hopper_connected;
@@ -271,6 +275,9 @@ export class LitterRobotCard extends LitElement {
         lastSeen && !Number.isNaN(Date.parse(lastSeen.state))
           ? lastSeen
           : undefined;
+      // the time is an element of Home Assistant's, set where the sentence wants it
+      const [seenBefore, seenAfter] =
+        localize('card.offline_seen').split('{when}');
       robot = html`<button
         type="button"
         class="chip"
@@ -279,7 +286,7 @@ export class LitterRobotCard extends LitElement {
         <span class="chip-sign" aria-hidden="true"
           >${controlSymbol('offline', 18)}</span
         ><span
-          >Offline${seen ? html`, last seen ${stateDisplay(this._hass, seen)}` : nothing}</span
+          >${seen ? html`${seenBefore}${stateDisplay(this._hass, seen)}${seenAfter}` : localize('card.offline')}</span
         >
       </button>`;
     } else if (line === 'sleeping') {
@@ -288,7 +295,7 @@ export class LitterRobotCard extends LitElement {
         class="chip"
         @click=${() => moreInfo(this, duty.sleeping!)}
       >
-        Sleeping
+        ${localize('card.sleeping')}
       </button>`;
     } else if (line === 'status') {
       robot = keyed(
@@ -315,8 +322,8 @@ export class LitterRobotCard extends LitElement {
                         href=${helpUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="Learn more on Whisker support"
-                        >Learn more…</a
+                        aria-label=${localize('card.learn_more_label')}
+                        >${localize('card.learn_more')}</a
                       >`
                     : nothing
                 }
@@ -408,7 +415,7 @@ export class LitterRobotCard extends LitElement {
       // a card that draws nothing looks like a broken dashboard; say why
       return this._hass
         ? html`<ha-card class="missing">
-            <p>Litter-Robot not found. Edit this card and choose a device.</p>
+            <p>${localize('card.missing')}</p>
           </ha-card>`
         : nothing;
     }
@@ -633,6 +640,10 @@ export class LitterRobotCard extends LitElement {
 
     const open =
       this._detailsOpen ?? hasFeature(this._config, 'expand_details');
+    const titles = {
+      pets: localize('card.pets'),
+      today: localize('card.today'),
+    };
 
     return html`
       <section class="details" aria-labelledby="details-label">
@@ -648,7 +659,7 @@ export class LitterRobotCard extends LitElement {
           >
             <span class="details-row">
               <span id="details-label"
-                >${pets.length || graphs.length ? 'Activity & details' : 'Details'}</span
+                >${localize(pets.length || graphs.length ? 'card.activity' : 'card.details')}</span
               >
               ${controlSymbol('chevron', 14)}
             </span>
@@ -661,7 +672,7 @@ export class LitterRobotCard extends LitElement {
                   ${
                     pets.length
                       ? html`<section class="pets">
-                          <h4 class="section-title">Pets</h4>
+                          <h4 class="section-title">${titles.pets}</h4>
                           ${keyed(
                             petKey(pets),
                             html`<litter-robot-pet-states
@@ -675,7 +686,7 @@ export class LitterRobotCard extends LitElement {
                   ${
                     pets.some((pet) => pet.visits)
                       ? html`<section class="pets">
-                          <h4 class="section-title">Today</h4>
+                          <h4 class="section-title">${titles.today}</h4>
                           ${keyed(
                             `${petKey(pets)}|${duty.status}`,
                             html`<litter-robot-visit-log

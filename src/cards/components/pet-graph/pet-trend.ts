@@ -7,6 +7,7 @@ import {
 import { calendarDay, watchDay } from '@common/day';
 import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
 import { entitiesChanged, soleHassChange } from '@common/hass-changed';
+import { localize } from '@common/localize';
 import { memo } from '@common/memo';
 import { deviceName } from '@common/pet-entities';
 import {
@@ -164,7 +165,7 @@ export class LitterRobotPetTrend extends LitElement {
         : 1;
     return html`<div class="period">
         <span
-          >${this.metric === 'weight' ? 'Daily average weight' : '7-day visit totals'}</span
+          >${localize(this.metric === 'weight' ? 'trend.weight' : 'trend.visits')}</span
         >
         <span>${date.formatRange(data.days[0]!, data.days[6]!)}</span>
       </div>
@@ -204,11 +205,15 @@ export class LitterRobotPetTrend extends LitElement {
     const values = data.readings[id]!;
     const known = values.filter(present);
     const unitOf = (v: number) =>
-      weight ? unit : v === 1 ? 'visit' : 'visits';
+      weight
+        ? unit
+        : localize(v === 1 ? 'trend.visit.one' : 'trend.visit.other');
     const format = (v: number) =>
       [number.format(v), unitOf(v)].filter(Boolean).join(' ');
     if (!known.length)
-      return html`<div class="empty">${label}<span>No readings</span></div>`;
+      return html`<div class="empty">
+        ${label}<span>${localize('trend.empty')}</span>
+      </div>`;
     const latest = known[known.length - 1]!;
     const value = weight ? latest : known.reduce((a, b) => a + b, 0);
     const caption =
@@ -217,7 +222,7 @@ export class LitterRobotPetTrend extends LitElement {
         : undefined;
     return html`<details class="pet">
       <summary
-        aria-description=${!weight && known.length < values.length ? `Visits recorded on ${known.length} of ${values.length} days.` : nothing}
+        aria-description=${!weight && known.length < values.length ? localize('trend.partial', { known: known.length, days: values.length }) : nothing}
       >
         ${label}
         <span class="plot"
@@ -236,7 +241,11 @@ export class LitterRobotPetTrend extends LitElement {
               ${
                 values[i] == null
                   ? html`<dd>
-                      <span class="none" role="img" aria-label="No data">—</span
+                      <span
+                        class="none"
+                        role="img"
+                        aria-label=${localize('trend.no_data')}
+                        >—</span
                       ><span></span>
                     </dd>`
                   : html`<dd>
@@ -261,18 +270,19 @@ export class LitterRobotPetTrend extends LitElement {
           this._expanded = !this.open;
         }}
       >
-        ${this.metric === 'weight' ? 'Weight history' : 'Visit history'}${controlSymbol('chevron', 13)}
+        ${localize(this.metric === 'weight' ? 'trend.weight_history' : 'trend.visit_history')}${controlSymbol('chevron', 13)}
       </button>
       <div id="week" ?hidden=${!this.open}>
         ${
           this.open
             ? this._history.render({
-                pending: () => html`<p role="status">Loading history…</p>`,
+                pending: () =>
+                  html`<p role="status">${localize('trend.loading')}</p>`,
                 error: () =>
                   html`<p role="status">
-                    Couldn’t load history.
+                    ${localize('trend.error')}
                     <button class="retry" @click=${() => this._history.run()}>
-                      Try again
+                      ${localize('retry')}
                     </button>
                   </p>`,
                 complete: (data) => (data ? this._series(data) : nothing),

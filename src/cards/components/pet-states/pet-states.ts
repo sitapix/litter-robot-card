@@ -1,4 +1,5 @@
 import type { PetReport } from '@/types/types';
+import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
 import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
@@ -21,7 +22,10 @@ import { petStatesStyles as styles } from './styles';
 export const visitsToday = (state: EntityState): string | undefined => {
   const count = Number(state.state);
   if (state.state.trim() === '' || !Number.isFinite(count)) return undefined;
-  return `${count} ${count === 1 ? 'visit' : 'visits'} today`;
+  return localize(
+    count === 1 ? 'pets.visits_today.one' : 'pets.visits_today.other',
+    { count },
+  );
 };
 
 /** One row per pet: its name, visits today, and current weight. */

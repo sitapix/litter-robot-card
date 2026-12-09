@@ -8,6 +8,7 @@ import {
   UNREPORTED_LEVEL,
   wasteReading,
 } from '@common/level-severity';
+import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
 import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
@@ -78,13 +79,13 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
       : waste
         ? wasteReading(raw)
         : litterReading(raw, word);
-    const label = waste ? 'Waste drawer' : 'Litter level';
+    const label = localize(waste ? 'level.waste' : 'level.litter');
     // the drawer's number is how full it is; litter names its state when it
     // is anything but optimal
     const qualifier = !waste
       ? cue
       : this.state.attributes.unit_of_measurement === '%' && reported
-        ? 'full'
+        ? localize('level.full')
         : '';
     // the sign turns from a triangle to an octagon at the very end
     const symbol = controlSymbol(spent ? 'fault' : 'warning', 15);

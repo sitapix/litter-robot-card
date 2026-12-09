@@ -2,6 +2,7 @@ import type { Config, GraphSectionConfig } from '@/types/config';
 import type { PetReport } from '@/types/types';
 import '@cards/components/collapsible-section';
 import { graphStyles as styles } from '@cards/components/graph-styles';
+import { localize } from '@common/localize';
 import {
   buildGraphConfig,
   graphPresentation,
@@ -41,7 +42,7 @@ export function renderPetHistory(
   return html`<litter-robot-pet-graph
     .hass=${hass}
     .kitties=${entities}
-    .header=${metric === 'weight' ? 'Pet weight' : 'Pet visits'}
+    .header=${localize(metric === 'weight' ? 'graph.weight' : 'graph.visits')}
     .options=${options}
     .defaults=${metric === 'weight' ? WEIGHT_GRAPH_DEFAULTS : VISITS_GRAPH_DEFAULTS}
   ></litter-robot-pet-graph>`;

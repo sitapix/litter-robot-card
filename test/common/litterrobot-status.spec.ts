@@ -106,7 +106,7 @@ describe('litterRobotPlainLabel', () => {
   });
 
   it('defers for any other language', () => {
-    expect(litterRobotPlainLabel('cst', 'de')).to.be.undefined;
+    expect(litterRobotPlainLabel('cst', 'ja')).to.be.undefined;
     expect(litterRobotPlainLabel('cst', 'entirely-made-up')).to.be.undefined;
     expect(litterRobotPlainLabel('cst', undefined)).to.be.undefined;
   });

@@ -5,6 +5,7 @@ import { dutyEntityIds } from '@common/duty-entities';
 import { observeResize } from '@common/environment';
 import { formatWeekday } from '@common/frontend-hass';
 import { entitiesChanged, soleHassChange } from '@common/hass-changed';
+import { localize } from '@common/localize';
 import { fireEvent } from '@hass/common/dom/fire_event';
 import type { HomeAssistant } from '@hass/types';
 import {
@@ -20,8 +21,6 @@ import '../status-panel/status-panel-item';
 import { controlsEntityStyles as styles } from './controls-entity-styles';
 import { groupStyles } from './group-styles';
 import './night-light';
-
-const PANEL_HEADING = 'Device controls';
 
 @customElement('litter-robot-controls-entity')
 export class LitterRobotControlsEntity extends LitElement {
@@ -169,12 +168,12 @@ export class LitterRobotControlsEntity extends LitElement {
       return [
         html`<section class="day" aria-label=${name}>
           ${enabled ? this._row(enabled, name) : html`<h3>${name}</h3>`}
-          ${this._row(start, 'Start time')}${this._row(end, 'End time')}
+          ${this._row(start, localize('controls.start_time'))}${this._row(end, localize('controls.end_time'))}
         </section>`,
       ];
     });
     return entries.length
-      ? this._disclosure('Sleep schedule', entries)
+      ? this._disclosure(localize('controls.sleep_schedule'), entries)
       : nothing;
   }
 
@@ -229,9 +228,10 @@ export class LitterRobotControlsEntity extends LitElement {
 
   override render(): TemplateResult | typeof nothing {
     const duty = this.duty;
+    const heading = localize('controls.heading');
     const label = duty.name
-      ? `${PANEL_HEADING} for ${duty.name}`
-      : PANEL_HEADING;
+      ? localize('controls.heading_for', { name: duty.name })
+      : heading;
     if (!this.panel) return this._renderTrigger(label);
     const nightLight = this._liveEntity(duty.night_light);
     const nextFilter = this._liveEntity(duty.next_filter_replacement);
@@ -241,10 +241,12 @@ export class LitterRobotControlsEntity extends LitElement {
     // Rows that belong together share a group, the way a settings list sets them.
     const groups = [
       [
-        this._row(duty.cycle_delay, 'Cycle delay', { unit: 'min' }),
+        this._row(duty.cycle_delay, localize('controls.cycle_delay'), {
+          unit: localize('controls.minutes'),
+        }),
         this._schedule(),
         // a Litter-Robot 3 sleeps for eight hours from one nightly time
-        this._row(duty.sleep_start, 'Sleep starts at'),
+        this._row(duty.sleep_start, localize('controls.sleep_start')),
       ],
       [
         nightLight
@@ -257,16 +259,22 @@ export class LitterRobotControlsEntity extends LitElement {
                 .presetEntity=${duty.globe_brightness}
               ></litter-robot-night-light>`,
             )
-          : this._row(duty.globe_light, 'Globe light'),
+          : this._row(duty.globe_light, localize('controls.globe_light')),
         // a Litter-Robot 3 has a plain on/off night light and nothing finer
         nightLight || duty.globe_light
           ? nothing
-          : this._row(duty.night_light_switch, 'Night light'),
+          : this._row(
+              duty.night_light_switch,
+              localize('controls.night_light'),
+            ),
         nightLight
           ? nothing
-          : this._row(duty.globe_brightness, 'Globe brightness'),
-        this._row(duty.brightness_level, 'Panel brightness'),
-        this._row(duty.panel_lockout, 'Lock panel buttons'),
+          : this._row(
+              duty.globe_brightness,
+              localize('controls.globe_brightness'),
+            ),
+        this._row(duty.brightness_level, localize('controls.panel_brightness')),
+        this._row(duty.panel_lockout, localize('controls.panel_lock')),
       ],
     ]
       .map(shown)
@@ -278,8 +286,10 @@ export class LitterRobotControlsEntity extends LitElement {
       nextFilter
         ? group([
             this._disclosure(
-              'Filter maintenance',
-              this._row(nextFilter, 'Next replacement', { date: true }),
+              localize('controls.filter'),
+              this._row(nextFilter, localize('controls.next_filter'), {
+                date: true,
+              }),
             ),
           ])
         : nothing,
@@ -299,11 +309,11 @@ export class LitterRobotControlsEntity extends LitElement {
         @keydown=${this._onKeyDown}
       >
         <header class="panel-heading">
-          <h2>${PANEL_HEADING}</h2>
+          <h2>${heading}</h2>
           <button
             type="button"
             class="controls-button panel-close"
-            aria-label=${this.hass?.localize?.('ui.common.close') || 'Close device controls'}
+            aria-label=${this.hass?.localize?.('ui.common.close') || localize('controls.close')}
             @click=${this._close}
           >
             <span>${controlSymbol('close', 17)}</span>
@@ -311,7 +321,7 @@ export class LitterRobotControlsEntity extends LitElement {
         </header>
         <div class="controls-rows" @scroll=${this._onScroll}>
           <div class="controls-list">
-            ${rows.length ? rows : html`<p>No device controls are available.</p>`}
+            ${rows.length ? rows : html`<p>${localize('controls.none')}</p>`}
           </div>
         </div>
       </section>

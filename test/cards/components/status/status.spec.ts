@@ -135,10 +135,10 @@ describe('status.ts (LitterRobotLitterStatus)', () => {
     dispatchStub.restore();
   });
 
-  it('leaves the wording to Home Assistant in another language', async () => {
+  it('leaves the wording to Home Assistant in a language the card has no words in', async () => {
     const el = await fixture<LitterRobotLitterStatus>(
       html`<litter-robot-litter-status
-        .hass=${{ ...mockHass, language: 'de', locale: { language: 'de' } }}
+        .hass=${{ ...mockHass, language: 'ja', locale: { language: 'ja' } }}
         .entity=${'sensor.litter_robot_status'}
       ></litter-robot-litter-status>`,
     );

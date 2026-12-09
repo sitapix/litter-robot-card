@@ -2,6 +2,7 @@ import type { FooterItem } from '@/types/config';
 import { viewerLanguage } from '@common/frontend-hass';
 import { plausibleLevel } from '@common/level-severity';
 import { litterRobotPlainLabel } from '@common/litterrobot-status';
+import { localize, type TranslationKey } from '@common/localize';
 import type { FooterSlot } from '@common/resolve-footer-items';
 import { moreInfo } from '@hass/events/more-info';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
@@ -16,17 +17,17 @@ import { footerItemStyles as styles } from './footer-item-styles';
  * Caption for each footer stat. A bare "2 hours ago" says little, so every
  * stat names what it measures.
  */
-const FOOTER_LABELS: Record<FooterItem, string> = {
-  last_seen: 'Last seen',
-  status_changed: 'Status changed',
-  pet_weight: 'Pet weight',
-  total_cycles: 'Cycles',
-  scoops_saved: 'Scoops saved',
-  litter_level: 'Litter',
-  waste_drawer: 'Waste',
-  status: 'Status',
-  hopper_status: 'Hopper',
-  hopper_connected: 'Hopper link',
+const FOOTER_LABELS: Record<FooterItem, TranslationKey> = {
+  last_seen: 'footer.last_seen',
+  status_changed: 'footer.status_changed',
+  pet_weight: 'footer.pet_weight',
+  total_cycles: 'footer.total_cycles',
+  scoops_saved: 'footer.scoops_saved',
+  litter_level: 'footer.litter_level',
+  waste_drawer: 'footer.waste_drawer',
+  status: 'footer.status',
+  hopper_status: 'footer.hopper_status',
+  hopper_connected: 'footer.hopper_connected',
 };
 
 /**
@@ -61,7 +62,7 @@ export class LitterRobotCardFooterItem extends SubscribeEntityStateMixin(
       return nothing;
     }
 
-    const label = FOOTER_LABELS[this.item.key];
+    const label = localize(FOOTER_LABELS[this.item.key]);
     // the status reads the same here as at the top of the card
     const plain =
       this.item.key === 'status' && !this.item.content

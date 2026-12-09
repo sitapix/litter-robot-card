@@ -10,6 +10,8 @@
  * How much a state asks of the owner: nothing, nothing but it is worth
  * noticing (the robot is busy), something to do, or something broken.
  */
+import { localize, localizeIn, type TranslationKey } from './localize';
+
 export type Severity = 'none' | 'info' | 'warning' | 'error';
 
 /**
@@ -34,10 +36,10 @@ interface StatusDescriptor extends LitterRobotStatusPresentation {
    * ("Cat sensor timing", "Dump + home position fault"). The words are the
    * ones the Whisker app uses for its newer robots.
    */
-  plain?: string;
+  plain?: TranslationKey;
 
   /** Set while a clean cycle is under way, or about to be */
-  cycle?: { phase: CyclePhase; label: string };
+  cycle?: { phase: CyclePhase; label: TranslationKey };
 
   /** The robot is where a cycle that ran to its end leaves it */
   settled?: true;
@@ -64,7 +66,7 @@ interface StatusDescriptor extends LitterRobotStatusPresentation {
   saidBy?: 'bonnet_removed';
 
   /** The next step for the owner, when the status leaves one */
-  advice?: string;
+  advice?: TranslationKey;
 }
 
 const UNAVAILABLE: StatusDescriptor = {
@@ -75,9 +77,9 @@ const UNAVAILABLE: StatusDescriptor = {
 const DRAWER_WARN: StatusDescriptor = {
   icon: 'mdi:trash-can-outline',
   severity: 'warning',
-  plain: 'Drawer almost full',
+  plain: 'status.drawer_almost_full',
   settled: true,
-  advice: 'Empty the waste drawer soon.',
+  advice: 'advice.drawer_soon',
 };
 
 const DRAWER_FULL: StatusDescriptor = {
@@ -86,32 +88,29 @@ const DRAWER_FULL: StatusDescriptor = {
   sign: 'fault',
   drawerFull: true,
   noCycle: true,
-  advice: 'Empty the waste drawer, then mark it empty.',
+  advice: 'advice.drawer_full',
 };
 
 const PINCH: StatusDescriptor = {
   icon: 'mdi:hand-back-left-off',
   severity: 'warning',
-  plain: 'Pinch detected',
-  advice:
-    'Clear anything caught around the globe opening, then reset the robot.',
+  plain: 'status.pinch',
+  advice: 'advice.pinch',
 };
 
 const CAT_SENSOR_FAULT: StatusDescriptor = {
   icon: 'mdi:alert-octagon',
   severity: 'error',
   sign: 'fault',
-  advice:
-    'The robot is carrying too much weight. Remove litter down to the fill line, then reset the robot.',
+  advice: 'advice.cat_sensor',
 };
 
 const POSITION_FAULT: StatusDescriptor = {
   icon: 'mdi:alert-octagon',
   severity: 'error',
   sign: 'fault',
-  plain: 'Position fault',
-  advice:
-    'The globe lost its position. Check for jams or loose parts, then reset the robot.',
+  plain: 'status.position_fault',
+  advice: 'advice.position',
 };
 
 const STATUS_TABLE: Record<string, StatusDescriptor> = {
@@ -134,8 +133,8 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     icon: 'mdi:autorenew',
     severity: 'info',
     sign: 'cycle',
-    plain: 'Cleaning',
-    cycle: { phase: 'cycling', label: 'Cycling' },
+    plain: 'status.cleaning',
+    cycle: { phase: 'cycling', label: 'cycle.cycling' },
     turning: true,
   },
   cd: { icon: 'mdi:cat', severity: 'info', sign: 'paw', noCycle: true },
@@ -143,41 +142,40 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
   cst: {
     icon: 'mdi:timer-outline',
     severity: 'info',
-    plain: 'Waiting to clean',
-    cycle: { phase: 'waiting', label: 'Waiting' },
+    plain: 'status.waiting',
+    cycle: { phase: 'waiting', label: 'cycle.waiting' },
   },
   ec: {
     icon: 'mdi:broom',
     severity: 'info',
-    plain: 'Emptying',
-    cycle: { phase: 'cycling', label: 'Emptying' },
+    plain: 'status.emptying',
+    cycle: { phase: 'cycling', label: 'cycle.emptying' },
   },
   p: {
     icon: 'mdi:pause-circle',
     severity: 'warning',
-    advice: 'Press Cycle on the robot to resume, or reset it to cancel.',
+    advice: 'advice.paused',
   },
   df1: DRAWER_WARN,
   df2: DRAWER_WARN,
   dfs: { ...DRAWER_FULL, settled: true },
-  sdf: { ...DRAWER_FULL, plain: 'Drawer full' },
+  sdf: { ...DRAWER_FULL, plain: 'status.drawer_full' },
   pd: PINCH,
   spf: PINCH,
   br: {
     icon: 'mdi:archive-off-outline',
     severity: 'error',
-    advice: 'Seat the bonnet flat on both sides until it clicks.',
+    advice: 'advice.bonnet',
     saidBy: 'bonnet_removed',
   },
   csf: CAT_SENSOR_FAULT,
-  scf: { ...CAT_SENSOR_FAULT, plain: 'Cat sensor fault' },
+  scf: { ...CAT_SENSOR_FAULT, plain: 'status.cat_sensor_fault' },
   /** a cat came back mid-cycle: attention, not a hard fault */
   csi: {
     icon: 'mdi:motion-sensor-off',
     severity: 'warning',
-    plain: 'Cycle interrupted',
-    advice:
-      'A cat came back mid-cycle. The cycle resumes once the globe is clear.',
+    plain: 'status.interrupted',
+    advice: 'advice.interrupted',
   },
   dhf: POSITION_FAULT,
   dpf: POSITION_FAULT,
@@ -186,9 +184,8 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     icon: 'mdi:alert-octagon',
     severity: 'error',
     sign: 'fault',
-    plain: 'Overloaded globe',
-    advice:
-      'The globe is too heavy to turn. Remove litter down to the fill line, then reset the robot.',
+    plain: 'status.overloaded',
+    advice: 'advice.overloaded',
   },
   off: { icon: 'mdi:power-standby', severity: 'none', noCycle: true },
   offline: {
@@ -197,7 +194,7 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     sign: 'offline',
     noCycle: true,
     unreachable: true,
-    advice: "Check the robot's power and Wi-Fi.",
+    advice: 'advice.offline',
   },
   /** what Home Assistant reports while the sensor itself has dropped out */
   unavailable: { ...UNAVAILABLE, unreachable: true },
@@ -239,16 +236,21 @@ export const isLitterRobotDrawerStatus = (rawState: RawState): boolean =>
   !!describe(rawState).drawerFull;
 
 /** Every wording an action button can take while a cycle is under way. */
-export const litterRobotCycleLabels: readonly string[] = Object.values(
-  STATUS_TABLE,
-).flatMap(({ cycle }) => (cycle ? [cycle.label] : []));
+export const litterRobotCycleLabels = (): string[] =>
+  Object.values(STATUS_TABLE).flatMap(({ cycle }) =>
+    cycle ? [localize(cycle.label)] : [],
+  );
 
 /**
  * @param rawState - `sensor.status_code` state string from HA
  * @returns what the cycle button says while this status holds, if anything
  */
-export const litterRobotCycleLabel = (rawState: RawState): string | undefined =>
-  describe(rawState).cycle?.label;
+export const litterRobotCycleLabel = (
+  rawState: RawState,
+): string | undefined => {
+  const label = describe(rawState).cycle?.label;
+  return label && localize(label);
+};
 
 /**
  * @param rawState - `sensor.status_code` state string from HA
@@ -309,8 +311,9 @@ export const canLitterRobotCycle = (rawState: RawState): boolean =>
   isLitterRobotReachable(rawState) && !describe(rawState).noCycle;
 
 /**
- * The card's own wording for a status, when it has one. It answers only for
- * an English viewer and a status code it knows: any other language, a code
+ * The card's own wording for a status, when it has one. It answers only in
+ * a language the card has that wording in, and for a status code it knows:
+ * any other language, a code
  * the integration adds later, or a sensor that starts reporting something
  * other than codes all get `undefined`, and the caller shows Home
  * Assistant's own text exactly as before.
@@ -322,11 +325,9 @@ export const litterRobotPlainLabel = (
   rawState: unknown,
   language: unknown,
 ): string | undefined => {
-  if (typeof rawState !== 'string' || typeof language !== 'string') {
-    return undefined;
-  }
-  if (!/^en(?:[-_]|$)/i.test(language)) return undefined;
-  return describe(rawState).plain;
+  if (typeof rawState !== 'string') return undefined;
+  const plain = describe(rawState).plain;
+  return plain && localizeIn(language, plain);
 };
 
 /**
@@ -340,5 +341,7 @@ export const needsAttention = (severity: Severity): boolean =>
  * @param rawState - `sensor.status_code` state string from HA
  * @returns the next step for the owner, when the status leaves one
  */
-export const litterRobotAdvice = (rawState: RawState): string | undefined =>
-  describe(rawState).advice;
+export const litterRobotAdvice = (rawState: RawState): string | undefined => {
+  const advice = describe(rawState).advice;
+  return advice && localize(advice);
+};

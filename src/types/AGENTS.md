@@ -18,12 +18,12 @@ This folder contains TypeScript contracts for configs, entities, locale data, an
 Most of this is enforced: the build or a test fails until each step is done.
 
 1. In `config.ts`, add the tuple and its type, the `Config` field, and a line each in `CONFIG_CHOICES` and `CONFIG_DEFAULTS`. Validation follows from the table.
-2. In `src/cards/editors/choice-fields.ts`, name the setting and each choice in `CHOICE_FIELDS` (a compile error until you do).
+2. In `src/translations/en.json`, name the setting (`editor.<setting>`) and each choice (`editor.<setting>.<choice>`). `src/cards/editors/choice-fields.ts` fails to compile until English has them.
 3. Place the field in the editor with `choiceSchema('your_key')` in `src/cards/robot/editor.ts`, and fill its form value with `choiceOf` where the field is shown. Saving strips the default by itself.
 4. Read it in the card with `choiceOf(config, 'your_key')` from `src/config/choice.ts`; never repeat the default.
 5. Document it in `docs/configuration/OPTIONS.md` (`test/docs/options.spec.ts` fails until the key and every choice are named).
 
-Adding a choice to an existing setting is step 1's tuple, step 2's label and step 5's docs.
+Adding a choice to an existing setting is step 1's tuple, step 2's name and step 5's docs.
 
 ## Adding a robot model
 

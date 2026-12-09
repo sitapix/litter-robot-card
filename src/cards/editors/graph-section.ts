@@ -1,8 +1,9 @@
 import {
   booleanSchema,
-  selectOptions,
+  localizedOptions,
   selectSchema,
 } from '@cards/editors/select-options';
+import { localize, type TranslationKey } from '@common/localize';
 import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
 import {
   graphPresentation,
@@ -51,46 +52,50 @@ export const graphFormData = <T extends ConfigWithGraphs>(
 
 /** What the editor calls each statistic series it offers. */
 const STAT_LABELS = {
-  mean: 'Mean',
-  min: 'Min',
-  max: 'Max',
-  change: 'Total per period',
-  sum: 'Sum',
-} satisfies Partial<Record<StatisticType, string>>;
+  mean: 'editor.stat.mean',
+  min: 'editor.stat.min',
+  max: 'editor.stat.max',
+  change: 'editor.stat.change',
+  sum: 'editor.stat.sum',
+} satisfies Partial<Record<StatisticType, TranslationKey>>;
 
 /** Statistic series offered for the pet weight graph (a continuous measurement). */
-const WEIGHT_STAT_OPTIONS = selectOptions(['mean', 'min', 'max'], STAT_LABELS);
+const WEIGHT_STATS = ['mean', 'min', 'max'] as const;
 
-const PERIOD_LABELS: Record<StatisticPeriod, string> = {
-  auto: 'Automatic',
-  '5minute': '5 minutes',
-  hour: 'Hour',
-  day: 'Day',
-  week: 'Week',
-  month: 'Month',
+const PERIOD_LABELS: Record<StatisticPeriod, TranslationKey> = {
+  auto: 'editor.period.auto',
+  '5minute': 'editor.period.5minute',
+  hour: 'editor.period.hour',
+  day: 'editor.period.day',
+  week: 'editor.period.week',
+  month: 'editor.period.month',
 };
 
-const CHART_TYPE_LABELS: Record<ChartType, string> = {
-  line: 'Line',
-  'line-stack': 'Stacked line',
-  bar: 'Bar',
-  'bar-stack': 'Stacked bar',
+const CHART_TYPE_LABELS: Record<ChartType, TranslationKey> = {
+  line: 'editor.chart.line',
+  'line-stack': 'editor.chart.line-stack',
+  bar: 'editor.chart.bar',
+  'bar-stack': 'editor.chart.bar-stack',
 };
 
 /**
  * Statistic series offered for the visits graph. `visits_today` resets daily,
  * so only running totals make sense — mean/min/max would be meaningless.
  */
-const VISITS_STAT_OPTIONS = selectOptions(['change', 'sum'], STAT_LABELS);
+const VISITS_STATS = ['change', 'sum'] as const;
 
 const PRESENTATION_LABELS: Record<
   (typeof GRAPH_PRESENTATIONS)[number],
-  string
-> = { off: 'Off', trend: '7-day trend', graph: 'Detailed graph' };
+  TranslationKey
+> = {
+  off: 'editor.presentation.off',
+  trend: 'editor.presentation.trend',
+  graph: 'editor.presentation.graph',
+};
 
-const GRAPH_TYPE_LABELS: Record<GraphType, string> = {
-  history: 'History',
-  statistics: 'Statistics',
+const GRAPH_TYPE_LABELS: Record<GraphType, TranslationKey> = {
+  history: 'editor.graph_type.history',
+  statistics: 'editor.graph_type.statistics',
 };
 
 /** Entity picker filter for weight sensors (they expose a device class). */
@@ -116,7 +121,7 @@ const VISITS_ENTITY_FILTER: EntitySelectorFilter = {
 const historyGraphSchema = (prefix: string): HaFormSchema[] => [
   {
     name: 'hours_to_show',
-    label: `${prefix} hours to show`,
+    label: localize('editor.graph.hours', { graph: prefix }),
     selector: {
       number: {
         min: 1,
@@ -140,7 +145,7 @@ const statisticsGraphSchema = (
 ): HaFormSchema[] => [
   {
     name: 'days_to_show',
-    label: `${prefix} days to show`,
+    label: localize('editor.graph.days', { graph: prefix }),
     selector: {
       number: {
         min: 1,
@@ -152,12 +157,12 @@ const statisticsGraphSchema = (
   },
   selectSchema(
     'period',
-    `${prefix} statistics period`,
-    selectOptions(STATISTIC_PERIODS, PERIOD_LABELS),
+    localize('editor.graph.period', { graph: prefix }),
+    localizedOptions(STATISTIC_PERIODS, PERIOD_LABELS),
   ),
   {
     name: 'stat_types',
-    label: `${prefix} statistic types`,
+    label: localize('editor.graph.stat_types', { graph: prefix }),
     selector: {
       select: {
         options: statOptions,
@@ -167,22 +172,22 @@ const statisticsGraphSchema = (
   },
   selectSchema(
     'chart_type',
-    `${prefix} chart type`,
-    selectOptions(CHART_TYPES, CHART_TYPE_LABELS),
+    localize('editor.graph.chart_type', { graph: prefix }),
+    localizedOptions(CHART_TYPES, CHART_TYPE_LABELS),
   ),
 ];
 
 /** Inputs shared by both graph editor sections. */
 interface GraphSectionSchemaOptions {
   name: GraphSectionKey;
-  label: string;
+  label: TranslationKey;
   icon: string;
-  entitiesLabel: string;
+  entitiesLabel: TranslationKey;
   presentation: GraphSectionConfig['presentation'];
   entityFilter: EntitySelectorFilter;
-  prefix: string;
+  prefix: TranslationKey;
   graphType: GraphType;
-  statOptions: { value: string; label: string }[];
+  stats: readonly (keyof typeof STAT_LABELS)[];
   wholeNumbers?: boolean;
 }
 
@@ -195,40 +200,45 @@ const graphSectionSchema = (opts: GraphSectionSchemaOptions): HaFormSchema => {
   const fields: HaFormSchema[] = [
     selectSchema(
       'presentation',
-      'Display',
-      selectOptions(GRAPH_PRESENTATIONS, PRESENTATION_LABELS),
+      localize('editor.presentation'),
+      localizedOptions(GRAPH_PRESENTATIONS, PRESENTATION_LABELS),
     ),
   ];
   if (opts.presentation !== 'off') {
     fields.push(
       {
         name: 'kitties',
-        label: opts.entitiesLabel,
+        label: localize(opts.entitiesLabel),
         selector: {
           entity: { multiple: true, reorder: true, filter: opts.entityFilter },
         },
       },
-      booleanSchema('collapsed', 'Start collapsed'),
+      booleanSchema('collapsed', localize('editor.collapsed')),
     );
   }
   if (opts.presentation === 'graph') {
     fields.push(
       selectSchema(
         'graph_type',
-        'Graph type',
-        selectOptions(GRAPH_TYPES, GRAPH_TYPE_LABELS),
+        localize('editor.graph_type'),
+        localizedOptions(GRAPH_TYPES, GRAPH_TYPE_LABELS),
       ),
       ...(opts.graphType === 'statistics'
-        ? statisticsGraphSchema(opts.prefix, opts.statOptions)
-        : historyGraphSchema(opts.prefix)),
-      booleanSchema('hide_names', 'Hide pet names'),
+        ? statisticsGraphSchema(
+            localize(opts.prefix),
+            localizedOptions(opts.stats, STAT_LABELS),
+          )
+        : historyGraphSchema(localize(opts.prefix))),
+      booleanSchema('hide_names', localize('editor.hide_names')),
     );
     if (opts.wholeNumbers)
-      fields.push(booleanSchema('whole_numbers', 'Whole-number axis'));
+      fields.push(
+        booleanSchema('whole_numbers', localize('editor.whole_numbers')),
+      );
   }
   return {
     name: opts.name,
-    label: opts.label,
+    label: localize(opts.label),
     type: 'expandable',
     icon: opts.icon,
     schema: fields,
@@ -299,22 +309,22 @@ interface GraphSection extends Omit<
 const GRAPH_SECTIONS: readonly GraphSection[] = [
   {
     name: 'chonk',
-    label: 'Weight history',
+    label: 'editor.weight',
     icon: 'mdi:weight',
-    entitiesLabel: 'Weight entities',
+    entitiesLabel: 'editor.weight.entities',
     entityFilter: WEIGHT_ENTITY_FILTER,
-    prefix: 'Weight graph',
-    statOptions: WEIGHT_STAT_OPTIONS,
+    prefix: 'editor.weight.graph',
+    stats: WEIGHT_STATS,
     defaults: WEIGHT_GRAPH_DEFAULTS,
   },
   {
     name: 'visits',
-    label: 'Visit history',
+    label: 'editor.visits',
     icon: 'mdi:paw',
-    entitiesLabel: 'Visit entities',
+    entitiesLabel: 'editor.visits.entities',
     entityFilter: VISITS_ENTITY_FILTER,
-    prefix: 'Visits graph',
-    statOptions: VISITS_STAT_OPTIONS,
+    prefix: 'editor.visits.graph',
+    stats: VISITS_STATS,
     wholeNumbers: true,
     defaults: VISITS_GRAPH_DEFAULTS,
   },

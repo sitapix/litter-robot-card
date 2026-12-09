@@ -7,6 +7,16 @@ This folder contains shared utilities used across cards, delegates, and helpers.
 - Avoid importing card components from this folder to prevent dependency cycles.
 - Add focused tests for sorting, filtering, mapping, or formatting changes.
 
+## Words
+
+Nothing the viewer reads is written in the code. It is a key in `src/translations/en.json`, read with `localize('key')` from `localize.ts` at the moment it is shown (never at module load: the language is set later, from `hass`). A table of wording holds keys typed `TranslationKey`, so a key English lacks does not compile.
+
+- `localize(key, values?)` speaks the viewer's language and falls back to English. `{holes}` in a sentence are filled from `values`.
+- `localizeIn(language, key)` answers only in that language. Use it where Home Assistant has its own translated wording to fall back on (the status line).
+- The cards and editors call `setLanguage()` from `hass`; nothing else needs `hass` to find its words.
+- Another language is a file beside `en.json` holding any part of its keys, plus one line in `LANGUAGES`. `test/common/localize.spec.ts` checks every file for unknown keys, lost `{holes}` and blanks.
+- Config errors thrown from `setConfig` and the card picker's descriptions stay English: neither has a `hass` to read a language from.
+
 ## Notable utilities
 
 - **`map-entities.ts`** — maps Whisker integration `translation_key` values onto `DutyReport` fields.

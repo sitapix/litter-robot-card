@@ -7,6 +7,7 @@ import {
 import { formatDate } from '@common/frontend-hass';
 import { haptic } from '@common/haptic';
 import { entitiesChanged, soleHassChange } from '@common/hass-changed';
+import { localize } from '@common/localize';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import {
   isUnavailableState,
@@ -200,13 +201,13 @@ export class LitterRobotControlsEntityRow extends LitElement {
 
   private _error(): TemplateResult {
     return html`<p class="error" role="status" ?data-shown=${this._failed}>
-      ${this._failed ? 'Couldn’t save the setting. Try again.' : nothing}
+      ${this._failed ? localize('controls.save_failed') : nothing}
     </p>`;
   }
 
   /** A state, or one of a picker's options, as the dashboard would word it. */
   private _format(current: HassEntity, value = current.state): string {
-    if (value === UNKNOWN) return 'Not reported';
+    if (value === UNKNOWN) return localize('controls.not_reported');
     const when = this.date ? Date.parse(value) : Number.NaN;
     if (!Number.isNaN(when)) return formatDate(this.hass, when);
     const formatted = this.hass.formatEntityState?.(current, value) ?? value;

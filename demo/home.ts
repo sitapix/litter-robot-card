@@ -101,6 +101,9 @@ export class Home {
     this.cycles.sort((a, b) => a - b);
   }
 
+  /** The language the house is read in: the card's words follow it. */
+  language = 'en';
+
   /** The robot's reading for a translation key. */
   read(key: string): string {
     return this.data.states[entityOf(key)]?.state ?? '';
@@ -110,8 +113,8 @@ export class Home {
   hass(): object {
     return {
       ...this.data,
-      language: 'en',
-      locale: { language: 'en', time_format: 'language' },
+      language: this.language,
+      locale: { language: this.language, time_format: 'language' },
       config: {
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         unit_system: {},

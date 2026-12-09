@@ -1,5 +1,6 @@
 import { isUnavailableState } from '@hass/data/entity/entity';
 import type { Severity } from './litterrobot-status';
+import { localize, type TranslationKey } from './localize';
 
 /** How the header's hopper line reads for each hopper state. */
 export interface HopperStatusPresentation {
@@ -9,23 +10,37 @@ export interface HopperStatusPresentation {
   severity: Severity;
 }
 
-const say = (
-  label: string,
-  severity: Severity = 'none',
-): HopperStatusPresentation => ({ label, severity });
+/** What a hopper state says, before it is put into the viewer's language. */
+interface HopperLine {
+  key: TranslationKey;
+  severity: Severity;
+}
 
-const MOTOR_FAULT = say('LitterHopper motor fault', 'error');
+const line = (
+  key: TranslationKey,
+  severity: Severity = 'none',
+): HopperLine => ({
+  key,
+  severity,
+});
+
+const say = ({ key, severity }: HopperLine): HopperStatusPresentation => ({
+  label: localize(key),
+  severity,
+});
+
+const MOTOR_FAULT = line('hopper.motor_fault', 'error');
 
 /** What each `hopper_status` value says. */
-const STATUS_TABLE: Record<string, HopperStatusPresentation> = {
-  ready: say('LitterHopper ready'),
-  enabled: say('LitterHopper ready'),
-  litter_low: say('Refill LitterHopper', 'warning'),
-  empty: say('Refill LitterHopper', 'warning'),
-  jammed: say('LitterHopper jammed', 'error'),
-  offline: say('LitterHopper offline', 'warning'),
-  disabled: say('LitterHopper off'),
-  motor_disconnected: say('LitterHopper motor disconnected', 'error'),
+const STATUS_TABLE: Record<string, HopperLine> = {
+  ready: line('hopper.ready'),
+  enabled: line('hopper.ready'),
+  litter_low: line('hopper.refill', 'warning'),
+  empty: line('hopper.refill', 'warning'),
+  jammed: line('hopper.jammed', 'error'),
+  offline: line('hopper.offline', 'warning'),
+  disabled: line('hopper.off'),
+  motor_disconnected: line('hopper.motor_disconnected', 'error'),
   motor_fault_short: MOTOR_FAULT,
   motor_ot_amps: MOTOR_FAULT,
 };
@@ -81,9 +96,9 @@ export const hopperStatusPresentation = (
   const connected = normalizeState(connectedState);
 
   // the hopper is removed
-  if (connected === 'off') return say('LitterHopper disconnected');
+  if (connected === 'off') return say(line('hopper.disconnected'));
   // connected, with no status yet
-  if (connected === 'on' && !status) return say('LitterHopper connected');
-  if (!status) return say('LitterHopper status unavailable');
-  return STATUS_TABLE[status] ?? say('LitterHopper');
+  if (connected === 'on' && !status) return say(line('hopper.connected'));
+  if (!status) return say(line('hopper.unavailable'));
+  return say(STATUS_TABLE[status] ?? line('hopper.unknown'));
 };

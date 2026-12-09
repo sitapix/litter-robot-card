@@ -5,6 +5,7 @@ import {
   TYPING_SETTLES_MS,
 } from '@cards/components/sent-request';
 import { entitiesChanged, soleHassChange } from '@common/hass-changed';
+import { localize } from '@common/localize';
 import { capitalizeFirstLetter } from '@hass/common/string/capitalize-first-letter';
 import { isUnavailableState } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
@@ -152,7 +153,7 @@ export class LitterRobotNightLight extends LitElement {
     const disabled = this._modePending || light.state !== 'on';
     return html`<details>
       <summary>
-        <span>Night light</span>
+        <span>${localize('controls.night_light')}</span>
         <span class="summary-value">${modeText}</span>
         ${controlSymbol('chevron', 14)}
       </summary>
@@ -160,7 +161,7 @@ export class LitterRobotNightLight extends LitElement {
         <litter-robot-controls-entity-row
           .hass=${this.hass}
           .entity=${mode ? this.modeEntity : this.entity}
-          .label=${mode ? 'Mode' : 'Power'}
+          .label=${localize(mode ? 'light.mode' : 'light.power')}
           .disabled=${this._sending}
           @setting-pending=${(event: CustomEvent<boolean>) => {
             this._modePending = event.detail;
@@ -172,11 +173,11 @@ export class LitterRobotNightLight extends LitElement {
               ? html`<litter-robot-controls-entity-row
                   .hass=${this.hass}
                   .entity=${this.presetEntity}
-                  label="Brightness preset"
+                  .label=${localize('light.preset')}
                 ></litter-robot-controls-entity-row>`
               : nothing
             : html`<label class="setting"
-                ><span>Brightness</span
+                ><span>${localize('light.brightness')}</span
                 ><span class="level"
                   ><input
                     type="range"
@@ -199,7 +200,7 @@ export class LitterRobotNightLight extends LitElement {
         ${
           color && light.state === 'on'
             ? html`<label class="setting"
-                ><span>Color</span
+                ><span>${localize('light.color')}</span
                 ><input
                   type="color"
                   .value=${live(this._color ?? color)}
@@ -211,10 +212,10 @@ export class LitterRobotNightLight extends LitElement {
                 class="setting"
                 @click=${() => moreInfo(this, this.entity)}
               >
-                Light controls
+                ${localize('light.more')}
               </button>`
         }
-        ${this._request.phase === 'error' ? html`<div role="status" class="error">Couldn’t save the light setting. Try again.</div>` : nothing}
+        ${this._request.phase === 'error' ? html`<div role="status" class="error">${localize('light.save_failed')}</div>` : nothing}
       </div>
     </details>`;
   }

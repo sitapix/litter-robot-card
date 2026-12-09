@@ -7,6 +7,7 @@ import {
 import { startOfDay, watchDay } from '@common/day';
 import { formatTime, recorderTimeZone } from '@common/frontend-hass';
 import { isLitterRobotSettled } from '@common/litterrobot-status';
+import { localize } from '@common/localize';
 import { fetchActivityToday, visitSensors } from '@delegates/utils/visit-log';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
 import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
@@ -155,9 +156,9 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
     }
     if (this._day.error !== undefined) {
       return html`<p class="note">
-        Couldn’t load today’s activity.
+        ${localize('log.error')}
         <button type="button" class="more" @click=${() => this._read()}>
-          Try again
+          ${localize('retry')}
         </button>
       </p>`;
     }
@@ -166,7 +167,7 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
       return nothing;
     }
     if (!all.length) {
-      return html`<p class="note">Nothing yet today.</p>`;
+      return html`<p class="note">${localize('log.empty')}</p>`;
     }
 
     const hidden = this._showAll ? 0 : all.length - VISITS_SHOWN;
@@ -199,7 +200,7 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
                       >`
                 }
                 <span class="visit-name"
-                  >${pet?.name ?? 'Cycle completed'}</span
+                  >${pet?.name ?? localize('log.cycle')}</span
                 >
                 <span class="visit-time"
                   >${formatTime(this.hass, visit.time)}</span
@@ -218,7 +219,7 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
                 this._showAll = true;
               }}
             >
-              ${`Show all ${all.length} ${all.some((entry) => entry.kind === 'cycle') ? 'events' : 'visits'}`}
+              ${localize(all.some((entry) => entry.kind === 'cycle') ? 'log.all_events' : 'log.all_visits', { count: all.length })}
             </button>`
           : nothing
       }

@@ -1,4 +1,5 @@
 import type { Config } from '@/types/config';
+import { localize } from '@common/localize';
 import { stateActive } from '@hass/common/entity/state_active';
 import { moreInfo } from '@hass/events/more-info';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
@@ -81,7 +82,7 @@ export class LitterRobotCleaning extends SubscribeEntityStateMixin(
         @click=${this._openMoreInfo}
       >
         <ha-icon icon=${CLEANING_ICON} data-severity="warning"></ha-icon>
-        <span>Needs cleaning</span>
+        <span>${localize('cleaning.needed')}</span>
       </button>
     `;
   }

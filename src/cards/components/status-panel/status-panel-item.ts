@@ -14,6 +14,7 @@ import {
   litterRobotEffectiveStatus,
   litterRobotStatusPresentation,
 } from '@common/litterrobot-status';
+import { localize, type TranslationKey } from '@common/localize';
 import { UNAVAILABLE } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
 import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
@@ -27,43 +28,42 @@ type StatusPanelItemType =
 
 interface Action {
   icon: ControlSymbol;
-  label: string;
-  sent: string;
-  retry: string;
+  label: TranslationKey;
+  sent: TranslationKey;
+  retry: TranslationKey;
   domain: string;
   service: string;
 }
 
-const SENDING_LABEL = 'Sending…';
 const PRESS = { domain: 'button', service: 'press' };
 const ACTIONS: Record<StatusPanelItemType, Action> = {
   vacuum: {
     icon: 'play',
-    label: 'Start cycle',
-    sent: 'Requested',
-    retry: 'Retry cycle',
+    label: 'action.cycle',
+    sent: 'action.cycle.sent',
+    retry: 'action.cycle.retry',
     domain: 'vacuum',
     service: 'start',
   },
   reset: {
     icon: 'reset',
-    label: 'Reset robot',
-    sent: 'Reset sent',
-    retry: 'Retry reset',
+    label: 'action.reset',
+    sent: 'action.reset.sent',
+    retry: 'action.reset.retry',
     ...PRESS,
   },
   change_filter: {
     icon: 'check',
-    label: 'Mark filter replaced',
-    sent: 'Filter update sent',
-    retry: 'Retry filter update',
+    label: 'action.filter',
+    sent: 'action.filter.sent',
+    retry: 'action.filter.retry',
     ...PRESS,
   },
   reset_waste_drawer: {
     icon: 'drawer',
-    label: 'Mark drawer empty',
-    sent: 'Drawer update sent',
-    retry: 'Retry drawer update',
+    label: 'action.drawer',
+    sent: 'action.drawer.sent',
+    retry: 'action.drawer.retry',
     ...PRESS,
   },
 };
@@ -237,9 +237,16 @@ export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
 
   override render(): TemplateResult | typeof nothing {
     if (!this.hass || !this.entity) return nothing;
-    const action = ACTIONS[this.itemType];
-    const captions = [action.label, SENDING_LABEL, action.sent, action.retry];
-    if (this.itemType === 'vacuum') captions.push(...litterRobotCycleLabels);
+    const { icon, ...keys } = ACTIONS[this.itemType];
+    const action = {
+      icon,
+      label: localize(keys.label),
+      sent: localize(keys.sent),
+      retry: localize(keys.retry),
+    };
+    const sending = localize('action.sending');
+    const captions = [action.label, sending, action.sent, action.retry];
+    if (this.itemType === 'vacuum') captions.push(...litterRobotCycleLabels());
     const primaryAction = isLitterRobotDrawerStatus(this._robotStatus)
       ? 'reset_waste_drawer'
       : 'vacuum';
@@ -257,15 +264,15 @@ export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
       cycleLabel ||
       {
         idle: action.label,
-        sending: SENDING_LABEL,
+        sending,
         sent: action.sent,
         error: action.retry,
       }[phase];
     const announcement = {
       idle: '',
-      sending: `${action.label}. ${SENDING_LABEL}`,
+      sending: `${action.label}. ${sending}`,
       sent: action.sent,
-      error: 'Couldn’t send the request. Try again.',
+      error: localize('action.failed'),
     }[phase];
     return html`
       <button

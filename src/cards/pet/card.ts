@@ -4,11 +4,13 @@ import type { PetReport } from '@/types/types';
 import { cardTitleStyles, iosTokens } from '@cards/components/ios-tokens';
 import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { styles } from '@cards/pet/styles';
+import { viewerLanguage } from '@common/frontend-hass';
 import {
   DEFAULT_GRID_OPTIONS,
   type LovelaceGridOptions,
 } from '@common/grid-options';
 import { entitiesChanged } from '@common/hass-changed';
+import { localize, setLanguage } from '@common/localize';
 import { makeupChanged } from '@common/pet-entities';
 import { herdKitties, petKey } from '@delegates/utils/herd-kitties';
 import type { HomeAssistant } from '@hass/types';
@@ -81,6 +83,7 @@ export class LitterRobotPetCard extends LitElement {
   set hass(hass: HomeAssistant) {
     const previous = this._hass;
     this._hass = hass;
+    if (setLanguage(viewerLanguage(hass))) this.requestUpdate();
     this.toggleAttribute('data-dark', !!hass.themes?.darkMode);
     if (makeupChanged(previous, hass)) this._resolve(hass);
     // a photo's link is replaced every few minutes, and the trends draw
@@ -141,19 +144,18 @@ export class LitterRobotPetCard extends LitElement {
       // a card that draws nothing looks like a broken dashboard; say why
       return this._hass
         ? html`<ha-card class="missing">
-            <p>
-              No pets found. Add a pet in the Whisker app and it will appear
-              here.
-            </p>
+            <p>${localize('pets.missing')}</p>
           </ha-card>`
         : nothing;
     }
 
     const display = this._config?.display ?? DEFAULT_PET_DISPLAY;
 
+    const title = this._config?.title ?? localize('card.pets');
+
     return html`
       <ha-card>
-        <h2 class="card-title">${this._config?.title ?? 'Pets'}</h2>
+        <h2 class="card-title">${title}</h2>
         ${
           display === 'graphs'
             ? nothing

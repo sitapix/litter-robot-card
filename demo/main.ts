@@ -1,4 +1,5 @@
 import { choiceOptions } from '../src/cards/editors/choice-fields';
+import { TRANSLATED_LANGUAGES } from '../src/common/localize';
 import {
   accessoryFamily,
   artworkChoice,
@@ -41,6 +42,14 @@ const fill = (name: string, options: { label: string; value: string }[]) => {
 };
 const rampSelect = fill('ramp', choiceOptions('ramp'));
 fill('artwork', choiceOptions('artwork'));
+// each language under its own name, as a profile's language picker lists them
+fill(
+  'language',
+  TRANSLATED_LANGUAGES.map((value) => ({
+    value,
+    label: new Intl.DisplayNames([value], { type: 'language' }).of(value)!,
+  })),
+);
 fill(
   'model',
   Object.entries(MODEL_LABELS).map(([value, label]) => ({ value, label })),
@@ -263,6 +272,7 @@ const apply = (changed?: string): void => {
   frame.style.setProperty('--column', `${field('width')}px`);
   labels();
 
+  home.language = field('language') || 'en';
   const options = JSON.stringify(houseOptions());
   if (options !== built) {
     built = options;

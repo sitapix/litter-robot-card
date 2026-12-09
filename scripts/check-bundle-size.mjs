@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const FILE = 'dist/litter-robot-card.js';
-const BUDGET_KB = { raw: 240, gzip: 76 };
+// about 13 kB of the raw size is each translation (src/translations)
+const BUDGET_KB = { raw: 295, gzip: 88 };
 
 const source = readFileSync(FILE);
 const sizes = { raw: source.length, gzip: gzipSync(source).length };

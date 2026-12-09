@@ -1,4 +1,5 @@
 import type { PetReport } from '@/types/types';
+import { localize } from '@common/localize';
 import {
   deviceName,
   isPetImageEntity,
@@ -9,7 +10,6 @@ import {
 import type { HomeAssistant } from '@hass/types';
 
 /** Name used when a pet device has none of its own. */
-const UNNAMED_PET = 'Kitty';
 
 /**
  * Collects the household's pets from Home Assistant. The integration gives each
@@ -43,7 +43,7 @@ export const herdKitties = (
 
     const pet = byDevice.get(deviceId) ?? {
       id: deviceId,
-      name: deviceName(hass, deviceId) ?? UNNAMED_PET,
+      name: deviceName(hass, deviceId) ?? localize('name.pet'),
     };
 
     if (weight) {

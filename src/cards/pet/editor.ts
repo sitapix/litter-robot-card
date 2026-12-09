@@ -3,7 +3,9 @@ import {
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { selectOptions, selectSchema } from '@cards/editors/select-options';
+import { localizedOptions, selectSchema } from '@cards/editors/select-options';
+import { viewerLanguage } from '@common/frontend-hass';
+import { localize, setLanguage, type TranslationKey } from '@common/localize';
 import { deviceName } from '@common/pet-entities';
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import { fireEvent } from '@hass/common/dom/fire_event';
@@ -20,10 +22,10 @@ import {
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
 
-const DISPLAY_LABELS: Record<PetDisplay, string> = {
-  states: 'States',
-  graphs: 'Graphs',
-  both: 'States and graphs',
+const DISPLAY_LABELS: Record<PetDisplay, TranslationKey> = {
+  states: 'editor.display.states',
+  graphs: 'editor.display.graphs',
+  both: 'editor.display.both',
 };
 
 /**
@@ -42,13 +44,13 @@ const getSchema = (
   return [
     {
       name: 'title',
-      label: 'Card Title',
+      label: localize('editor.title'),
       required: false,
       selector: { text: {} },
     },
     {
       name: 'pets',
-      label: 'Pets (all when empty)',
+      label: localize('editor.pets'),
       selector: {
         // Home Assistant's device picker cannot tell a pet from a robot (both
         // are devices of the integration), so the pets are listed by name
@@ -57,8 +59,8 @@ const getSchema = (
     },
     selectSchema(
       'display',
-      'Show',
-      selectOptions(PET_DISPLAYS, DISPLAY_LABELS),
+      localize('editor.display'),
+      localizedOptions(PET_DISPLAYS, DISPLAY_LABELS),
     ),
     ...(display === 'states' ? [] : graphSectionSchemas(config, 'graph')),
   ];
@@ -74,6 +76,8 @@ export class LitterRobotPetCardEditor extends LitElement {
     if (!this.hass || !this._config) {
       return nothing;
     }
+    // the editor may open before a card on the page has set the language
+    setLanguage(viewerLanguage(this.hass));
 
     const data = graphFormData(this._config, 'graph');
     return html`
@@ -101,7 +105,9 @@ export class LitterRobotPetCardEditor extends LitElement {
       .filter((id) => !known.has(id))
       .map((id) => ({
         value: id,
-        label: `${deviceName(this.hass, id) ?? id} (not a pet)`,
+        label: localize('editor.not_a_pet', {
+          name: deviceName(this.hass, id) ?? id,
+        }),
       }));
     return [...pets, ...stray];
   }

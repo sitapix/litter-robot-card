@@ -1,4 +1,5 @@
 import type { DutyReport } from '@/types/types';
+import { localize } from '@common/localize';
 import { mapEntitiesByTranslationKey } from '@common/map-entities';
 import {
   deviceName,
@@ -27,7 +28,7 @@ export const scoopDroppings = (
   const wantsVisits = graphPresentation(config.visits) !== 'off';
 
   const litterRobotState: Partial<DutyReport> = {
-    name: deviceName(hass, config.device_id) ?? 'Litter Robot',
+    name: deviceName(hass, config.device_id) ?? localize('name.robot'),
     model: device.model ?? null,
     serial_number: device.serial_number ?? null,
     kitties: wantsWeight ? [...(config.chonk?.kitties ?? [])] : [],

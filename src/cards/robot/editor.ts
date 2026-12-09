@@ -7,7 +7,9 @@ import {
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { booleanSchema, selectOptions } from '@cards/editors/select-options';
+import { booleanSchema, localizedOptions } from '@cards/editors/select-options';
+import { viewerLanguage } from '@common/frontend-hass';
+import { localize, setLanguage, type TranslationKey } from '@common/localize';
 import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
 import {
   accessoryFamily,
@@ -49,12 +51,11 @@ type ListedFeature = Exclude<Features, (typeof PICTURE_FEATURES)[number]>;
 const isListedFeature = (feature: Features): feature is ListedFeature =>
   !(PICTURE_FEATURES as readonly Features[]).includes(feature);
 
-const showPictureSchema = booleanSchema('show_picture', 'Show robot picture');
+const showPictureSchema = (): HaFormSchema =>
+  booleanSchema('show_picture', localize('editor.show_picture'));
 
-const animateSchema = booleanSchema(
-  'animate_picture',
-  'Turn the globe while cleaning',
-);
+const animateSchema = (): HaFormSchema =>
+  booleanSchema('animate_picture', localize('editor.animate_picture'));
 
 /** What the picture section can offer for the robot being edited. */
 interface PictureOptions {
@@ -75,26 +76,26 @@ type FormData = Config & {
 };
 
 /** What the editor calls each listed feature. A new one needs its line here. */
-const FEATURE_LABELS: Record<ListedFeature, string> = {
-  hide_pets: 'Hide pets',
-  expand_details: 'Start with details open',
-  mini_actions: 'Show action buttons in mini layout',
-  hopper_status: 'Always show LitterHopper status',
-  tank_gauges: 'Show levels as a globe and a bin',
+const FEATURE_LABELS: Record<ListedFeature, TranslationKey> = {
+  hide_pets: 'editor.feature.hide_pets',
+  expand_details: 'editor.feature.expand_details',
+  mini_actions: 'editor.feature.mini_actions',
+  hopper_status: 'editor.feature.hopper_status',
+  tank_gauges: 'editor.feature.tank_gauges',
 };
 
 /** What the editor calls each footer item. */
-const FOOTER_ITEM_LABELS: Record<FooterItem, string> = {
-  scoops_saved: 'Scoops saved',
-  total_cycles: 'Total cycles',
-  status_changed: 'Status last changed',
-  last_seen: 'Last seen',
-  pet_weight: 'Pet weight',
-  status: 'Status',
-  litter_level: 'Litter level',
-  waste_drawer: 'Waste drawer',
-  hopper_status: 'Hopper status',
-  hopper_connected: 'Hopper connected',
+const FOOTER_ITEM_LABELS: Record<FooterItem, TranslationKey> = {
+  scoops_saved: 'editor.footer.scoops_saved',
+  total_cycles: 'editor.footer.total_cycles',
+  status_changed: 'editor.footer.status_changed',
+  last_seen: 'editor.footer.last_seen',
+  pet_weight: 'editor.footer.pet_weight',
+  status: 'editor.footer.status',
+  litter_level: 'editor.footer.litter_level',
+  waste_drawer: 'editor.footer.waste_drawer',
+  hopper_status: 'editor.footer.hopper_status',
+  hopper_connected: 'editor.footer.hopper_connected',
 };
 
 /**
@@ -107,7 +108,7 @@ const FOOTER_ITEM_LABELS: Record<FooterItem, string> = {
 const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
   {
     name: 'device_id',
-    label: 'Litter Robot Device',
+    label: localize('editor.device'),
     required: true,
     selector: {
       device: {
@@ -118,20 +119,20 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
   },
   {
     name: 'content',
-    label: 'Content',
+    label: localize('editor.content'),
     type: 'expandable',
     flatten: true,
     icon: 'mdi:text-short',
     schema: [
       {
         name: 'title',
-        label: 'Card Title',
+        label: localize('editor.title'),
         required: false,
         selector: { text: {} },
       },
       {
         name: 'cleaning_entity',
-        label: 'Needs-cleaning entity',
+        label: localize('editor.cleaning_entity'),
         selector: {
           entity: {
             filter: {
@@ -140,19 +141,19 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
           },
         },
       },
-      booleanSchema('mini', 'Mini layout'),
+      booleanSchema('mini', localize('editor.mini')),
       // beside its picture the mini card has the full card's large readings
       ...(config.mini && !picture.shown ? [choiceSchema('mini_levels')] : []),
     ],
   },
   {
     name: 'picture',
-    label: 'Robot picture',
+    label: localize('editor.picture'),
     type: 'expandable',
     flatten: true,
     icon: 'mdi:image-outline',
     schema: [
-      showPictureSchema,
+      showPictureSchema(),
       // the rest act on the picture, so they are offered only while it shows
       ...(picture.shown
         ? [
@@ -168,7 +169,7 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
               ? [choiceSchema('ramp'), choiceSchema('hopper_artwork')]
               : []),
             // the mini card keeps a still picture
-            ...(picture.motion && !config.mini ? [animateSchema] : []),
+            ...(picture.motion && !config.mini ? [animateSchema()] : []),
           ]
         : []),
     ],
@@ -178,10 +179,10 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
   ...(config.mini ? [] : fullLayoutSchema(config)),
   {
     name: 'features',
-    label: 'Features',
+    label: localize('editor.features'),
     selector: {
       select: {
-        options: selectOptions(
+        options: localizedOptions(
           FEATURES.filter(isListedFeature),
           FEATURE_LABELS,
         ),
@@ -211,10 +212,10 @@ const fullLayoutSchema = (config?: Config): HaFormSchema[] => [
   ...graphSectionSchemas(config, 'off'),
   {
     name: 'footer',
-    label: 'Footer items',
+    label: localize('editor.footer'),
     selector: {
       select: {
-        options: selectOptions(FOOTER_ITEMS, FOOTER_ITEM_LABELS),
+        options: localizedOptions(FOOTER_ITEMS, FOOTER_ITEM_LABELS),
         multiple: true,
       },
     },
@@ -231,6 +232,8 @@ export class LitterRobotCardEditor extends LitElement {
     if (!this.hass || !this._config) {
       return nothing;
     }
+    // the editor may open before a card on the page has set the language
+    setLanguage(viewerLanguage(this.hass));
 
     const device = getDevice(this.hass, this._config.device_id);
     // the picture's own options follow the robot it shows

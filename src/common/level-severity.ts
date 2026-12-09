@@ -1,3 +1,5 @@
+import { localize, type TranslationKey } from './localize';
+
 /**
  * How a litter or waste level reads. Home Assistant passes on only the
  * percentage, so the lines between states here are the card's own.
@@ -15,8 +17,18 @@ export function wasteSeverity(wasteLevel: number): LevelSeverity {
   return 'ok';
 }
 
-/** The Whisker app's names for a litter level that is not optimal. */
+/**
+ * The Whisker app's names for a litter level that is not optimal. They name
+ * the state in the code; what the viewer reads is {@link LITTER_CUES}.
+ */
 type LitterState = '' | 'Overfilled' | 'Low' | 'Refill' | 'Empty';
+
+const LITTER_CUES: Record<Exclude<LitterState, ''>, TranslationKey> = {
+  Overfilled: 'litter.overfilled',
+  Low: 'litter.low',
+  Refill: 'litter.refill',
+  Empty: 'litter.empty',
+};
 
 /**
  * The state words Whisker's cloud sends for the globe. Home Assistant does
@@ -91,15 +103,15 @@ export function litterReading(
       : state === 'Low' || state === 'Overfilled'
         ? 'caution'
         : 'error',
-    cue: state,
+    cue: state ? localize(LITTER_CUES[state]) : '',
     spent: state === 'Empty',
   };
 }
 
 /** What a filling drawer's sign says. */
-const WASTE_CUES: Partial<Record<LevelSeverity, string>> = {
-  warning: 'Filling up',
-  error: 'Almost full',
+const WASTE_CUES: Partial<Record<LevelSeverity, TranslationKey>> = {
+  warning: 'waste.filling',
+  error: 'waste.almost_full',
 };
 
 /**
@@ -110,9 +122,10 @@ const WASTE_CUES: Partial<Record<LevelSeverity, string>> = {
 export function wasteReading(wasteLevel: number): LevelReading {
   const severity = wasteSeverity(wasteLevel);
   const spent = wasteLevel >= 100;
+  const cue = WASTE_CUES[severity];
   return {
     severity,
-    cue: spent ? 'Full' : (WASTE_CUES[severity] ?? ''),
+    cue: spent ? localize('waste.full') : cue ? localize(cue) : '',
     spent,
   };
 }

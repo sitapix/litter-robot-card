@@ -1,4 +1,5 @@
 import type { DutyReport } from '@/types/types';
+import { localize } from '@common/localize';
 import type { HomeAssistant } from '@hass/types';
 import { litterRobotHelpUrl } from './litterrobot-help';
 import {
@@ -62,13 +63,13 @@ export const robotHeadline = (
   // each alert names the state that raises it: mains power is the one
   // sensor here that reports trouble by turning off
   const raisable = [
-    [duty.drawer_removed, 'on', 'Reinsert waste drawer'],
-    [duty.bonnet_removed, 'on', 'Refit bonnet'],
-    [duty.laser_dirty, 'on', 'Clean laser sensors'],
-    [duty.power_status, 'off', 'On battery backup'],
+    [duty.drawer_removed, 'on', 'alert.drawer_removed'],
+    [duty.bonnet_removed, 'on', 'alert.bonnet_removed'],
+    [duty.laser_dirty, 'on', 'alert.laser_dirty'],
+    [duty.power_status, 'off', 'alert.battery'],
   ] as const;
   const alerts = raisable.flatMap(([id, raised, label]) =>
-    id && stateOf(id) === raised ? [{ id, label }] : [],
+    id && stateOf(id) === raised ? [{ id, label: localize(label) }] : [],
   );
 
   const status = litterRobotEffectiveStatus(

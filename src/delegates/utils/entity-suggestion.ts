@@ -1,3 +1,5 @@
+import { viewerLanguage } from '@common/frontend-hass';
+import { localize, setLanguage } from '@common/localize';
 import {
   isPetVisitsEntity,
   isPetWeightEntity,
@@ -47,10 +49,12 @@ export const getEntitySuggestion = (
   );
   if (!isLitterRobot) return null;
 
+  // the picker may ask before any card has been given the house
+  setLanguage(viewerLanguage(hass));
   const config = { type: 'custom:litter-robot-card', device_id: device.id };
   return [
-    { label: 'Full card', config },
-    { label: 'Mini', config: { ...config, mini: true } },
+    { label: localize('suggestion.full'), config },
+    { label: localize('suggestion.mini'), config: { ...config, mini: true } },
   ];
 };
 

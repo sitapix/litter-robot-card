@@ -102,6 +102,17 @@ Every pull request runs what `yarn pass` runs, and also:
 - `yarn size`: the built card against its size budget (`scripts/check-bundle-size.mjs`); raise the budget in the same pull request when the growth is meant
 - HACS validation
 
+## Translations
+
+The card's words live in `src/translations/`, one JSON file per language. `en.json` is the source and holds every key.
+
+- To improve a language, edit its file. Keep each `{hole}` exactly as English has it; move it where the sentence wants it.
+- To add a language, copy `en.json` to `<language tag>.json` (for example `it.json` or `pt-BR.json`), translate what you can and delete the rest (anything missing is shown in English), then add the language to `LANGUAGES` in `src/common/localize.ts`.
+- Product names (Litter-Robot, LitterHopper, Whisker) stay as they are.
+- `yarn test` checks every file for unknown keys, lost holes and blanks. `yarn demo` has a Language choice under Layout for seeing the result.
+
+The robot's status and each entity's state are worded by Home Assistant and the Litter-Robot integration, in their own translations; the card only words what it adds.
+
 ## Releasing
 
 1. Set `version` in `package.json` and merge that to `main`.
