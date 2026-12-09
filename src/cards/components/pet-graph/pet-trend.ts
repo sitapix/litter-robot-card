@@ -1,23 +1,20 @@
 import type { PetReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import {
   petAvatar,
   petAvatarStyles,
 } from '@cards/components/pet-states/avatar';
 import { calendarDay, watchDay } from '@common/day';
 import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
-import { entitiesChanged, soleHassChange } from '@common/hass-changed';
 import { localize } from '@common/localize';
 import { memo } from '@common/memo';
 import { deviceName } from '@common/pet-entities';
-import {
-  fetchPetTrend,
-  type PetMetric,
-  type PetTrend,
-} from '@delegates/utils/pet-trend';
+import { fetchPetTrend, type PetTrend } from '@delegates/utils/pet-trend';
 import type { HomeAssistant } from '@hass/types';
 import { Task } from '@lit/task';
-import { html, LitElement, nothing, svg, type PropertyValues } from 'lit';
+import type { PetMetric } from '@type/config';
+import { html, nothing, svg, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { petTrendStyles } from './pet-trend-styles';
@@ -80,8 +77,7 @@ const formatsFor = (locale: string | undefined, metric: PetMetric) =>
   }));
 
 @customElement('litter-robot-pet-trend')
-export class LitterRobotPetTrend extends LitElement {
-  @property({ attribute: false }) hass!: HomeAssistant;
+export class LitterRobotPetTrend extends HassElement {
   @property({ attribute: false }) entities: string[] = [];
 
   /** The pets the card lists, so a row wears the avatar its pet has there. */
@@ -94,23 +90,22 @@ export class LitterRobotPetTrend extends LitElement {
     return this._expanded ?? !this.collapsed;
   }
 
+  /** Its pets' sensors (their names and units) and their photos. */
+  protected override get watched() {
+    return [...this.entities, ...this.pets.map((pet) => pet.image)];
+  }
+
   /**
-   * Home Assistant hands over a new `hass` whenever anything in the house
-   * changes. A finished week draws again only for what it shows: its pets'
-   * sensors (their names and units), their photos, and how it is all worded.
+   * A finished week draws again only for what it shows: its entities, the
+   * registries naming its pets, the connection it reads through, and the
+   * time zone that decides its days.
    */
-  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
-    const previous = soleHassChange(changed);
-    if (!previous || !this.hass) return true;
+  protected override hassChanged(previous: HomeAssistant): boolean {
     return (
-      entitiesChanged(previous, this.hass, [
-        ...this.entities,
-        ...this.pets.map((pet) => pet.image),
-      ]) ||
+      super.hassChanged(previous) ||
       previous.entities !== this.hass.entities ||
       previous.devices !== this.hass.devices ||
       previous.connection !== this.hass.connection ||
-      previous.locale !== this.hass.locale ||
       recorderTimeZone(previous) !== recorderTimeZone(this.hass)
     );
   }

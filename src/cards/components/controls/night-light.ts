@@ -1,17 +1,17 @@
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import {
   SENT_HOLD_MS,
   SentRequest,
   TYPING_SETTLES_MS,
 } from '@cards/components/sent-request';
-import { entitiesChanged, soleHassChange } from '@common/hass-changed';
 import { localize } from '@common/localize';
+import type { HASSDomEvent } from '@hass/common/dom/fire_event';
 import { capitalizeFirstLetter } from '@hass/common/string/capitalize-first-letter';
 import { isUnavailableState } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
-import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
-import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { groupStyles } from './group-styles';
@@ -43,10 +43,9 @@ const rgbOf = (hex: string): number[] =>
   [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
 
 @customElement('litter-robot-night-light')
-export class LitterRobotNightLight extends LitElement {
+export class LitterRobotNightLight extends HassElement {
   static override readonly styles = [groupStyles, nightLightStyles];
 
-  @property({ attribute: false }) hass!: HomeAssistant;
   @property({ attribute: false }) entity = '';
   @property({ attribute: false }) modeEntity?: string | null;
   @property({ attribute: false }) presetEntity?: string | null;
@@ -117,14 +116,8 @@ export class LitterRobotNightLight extends LitElement {
   }
 
   /** Draws again only when one of its own three entities changed. */
-  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
-    const previous = soleHassChange(changed);
-    if (!previous || !this.hass) return true;
-    return entitiesChanged(previous, this.hass, [
-      this.entity,
-      this.modeEntity,
-      this.presetEntity,
-    ]);
+  protected override get watched() {
+    return [this.entity, this.modeEntity, this.presetEntity];
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -163,7 +156,7 @@ export class LitterRobotNightLight extends LitElement {
           .entity=${mode ? this.modeEntity : this.entity}
           .label=${localize(mode ? 'light.mode' : 'light.power')}
           .disabled=${this._sending}
-          @setting-pending=${(event: CustomEvent<boolean>) => {
+          @setting-pending=${(event: HASSDomEvent<boolean>) => {
             this._modePending = event.detail;
           }}
         ></litter-robot-controls-entity-row>

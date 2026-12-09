@@ -8,30 +8,33 @@ type: custom:litter-robot-pet-card
 
 That's the whole config. The card picks up every pet the integration reports and lists each cat's current weight and visits today. Tap a value to open its more-info dialog.
 
-The screenshot shows the three `display` values, left to right: `states`, `graphs`, and `both`.
+The screenshot shows, left to right: the pet list alone, the graphs alone (`show_pets: false`), and both.
 
 ![The pet card listing three cats with their weight and visits today](../assets/pet-card.webp)
 
 ## Options
 
-| Option    | Type     | Description                                                                                                                                          |
-| --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`   | string   | Optional. Card heading. Defaults to "Pets".                                                                                                          |
-| `pets`    | string[] | Optional. Home Assistant **device** ids of the pets to show. The visual editor lists them by name. When omitted, the card shows every pet.           |
-| `display` | string   | Optional. `states` (default) lists each pet's current values, `graphs` shows the weight and visits graphs, and `both` shows the list first.          |
-| `chonk`   | object   | Optional. Pet weight graph options, the same as the robot card's [`chonk`](OPTIONS.md#pet-weight-graph). Used when `display` is `graphs` or `both`.  |
-| `visits`  | object   | Optional. Pet visits graph options, the same as the robot card's [`visits`](OPTIONS.md#pet-visits-graph). Used when `display` is `graphs` or `both`. |
+| Option      | Type     | Description                                                                                                                                                     |
+| ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`     | string   | Optional. Card heading. Defaults to "Pets".                                                                                                                     |
+| `pets`      | string[] | Optional. Home Assistant **device** ids of the pets to show. The visual editor lists them by name. When omitted, the card shows every pet.                      |
+| `show_pets` | boolean  | Optional. List each pet's current weight and visits today. Defaults to `true`. Turn it off to show only the graphs.                                             |
+| `weight`    | object   | Optional. Pet weight graph options, the same as the robot card's [`weight`](OPTIONS.md#pet-weight-graph). The graph shows when its `presentation` is not `off`. |
+| `visits`    | object   | Optional. Pet visits graph options, the same as the robot card's [`visits`](OPTIONS.md#pet-visits-graph). The graph shows when its `presentation` is not `off`. |
 
-The card names each pet after its device. Rename the device in Home Assistant and the card shows the new name.
+Both graphs are off until you choose how to show them. The card names each pet after its device. Rename the device in Home Assistant and the card shows the new name.
 
 ## Examples
 
-### States and graphs together
+### The list and both graphs
 
 ```yaml
 type: custom:litter-robot-pet-card
 title: The Cats
-display: both
+weight:
+  presentation: statistics
+visits:
+  presentation: statistics
 ```
 
 ### One cat, graphs only
@@ -43,25 +46,39 @@ type: custom:litter-robot-pet-card
 title: Ziggy
 pets:
   - 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d
-display: graphs
+show_pets: false
+weight:
+  presentation: statistics
+visits:
+  presentation: statistics
 ```
 
 ### 60 days of mean weight, visits collapsed
 
 ```yaml
 type: custom:litter-robot-pet-card
-display: both
-chonk:
-  graph_type: statistics
+weight:
+  presentation: statistics
   days_to_show: 60
   stat_types:
     - mean
 visits:
+  presentation: statistics
   collapsed: true
+```
+
+### A week at a glance
+
+```yaml
+type: custom:litter-robot-pet-card
+weight:
+  presentation: trend
+visits:
+  presentation: trend
 ```
 
 ## Using it with the robot card
 
-The robot card’s histories are opt-in. To keep cat history on the pet card alone, leave the `chonk` and `visits` sections off on the robot card. On the pet card, `display: graphs` or `display: both` enables detailed graphs by default. Choose **7-day trend** for either metric to use the compact view.
+The robot card's histories are opt-in too. To keep cat history on the pet card alone, leave the `weight` and `visits` sections off on the robot card, and set `show_pets: false` there if the pet card already lists the cats.
 
 Both cards read the same [`litterrobot` integration](https://www.home-assistant.io/integrations/litterrobot/) entities, so there's nothing else to set up.

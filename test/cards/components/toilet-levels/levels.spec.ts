@@ -3,51 +3,61 @@ import { fixture } from '@open-wc/testing-helpers';
 import { expect } from 'chai';
 import { html } from 'lit';
 
-type LitterRobotRobotLevels =
-  HTMLElementTagNameMap['litter-robot-robot-levels'];
+type LitterRobotLevels = HTMLElementTagNameMap['litter-robot-levels'];
 
 describe('levels.ts', () => {
-  describe('LitterRobotRobotLevels', () => {
-    it('should default entity ids to null and draw nothing without a sensor', async () => {
-      const row = await fixture<LitterRobotRobotLevels>(
-        html`<litter-robot-robot-levels></litter-robot-robot-levels>`,
+  describe('LitterRobotLevels', () => {
+    it('draws nothing without a sensor', async () => {
+      const row = await fixture<LitterRobotLevels>(
+        html`<litter-robot-levels></litter-robot-levels>`,
       );
-      expect(row.litter_level).to.be.null;
-      expect(row.waste_drawer).to.be.null;
       expect(row.shadowRoot?.querySelector('.levels')).to.be.null;
     });
 
-    it('should give a lone gauge the whole row', async () => {
+    it('draws a lone gauge for a robot with one level sensor', async () => {
       // a Litter-Robot 3 has a waste drawer sensor and no litter sensor
-      const row = await fixture<LitterRobotRobotLevels>(
-        html`<litter-robot-robot-levels
-          .waste_drawer=${'sensor.waste'}
-        ></litter-robot-robot-levels>`,
+      const row = await fixture<LitterRobotLevels>(
+        html`<litter-robot-levels
+          .wasteEntity=${'sensor.waste'}
+        ></litter-robot-levels>`,
       );
       const gauges = row.shadowRoot?.querySelectorAll('litter-robot-gauge');
       expect(gauges?.length).to.equal(1);
       expect(gauges?.[0]?.getAttribute('kind')).to.equal('waste');
-      expect(
-        row.shadowRoot?.querySelector('.levels')?.classList.contains('single'),
-      ).to.be.true;
+      expect(gauges?.[0]?.entity).to.equal('sensor.waste');
     });
 
-    it('should render both gauges with passed entity ids', async () => {
-      const row = await fixture<LitterRobotRobotLevels>(
-        html`<litter-robot-robot-levels
-          .litter_level=${'sensor.litter'}
-          .waste_drawer=${'sensor.waste'}
-        ></litter-robot-robot-levels>`,
+    it('hands each gauge its sensor, the house and how to draw', async () => {
+      const hass = { states: {} } as never;
+      const row = await fixture<LitterRobotLevels>(
+        html`<litter-robot-levels
+          .hass=${hass}
+          .litterEntity=${'sensor.litter'}
+          .wasteEntity=${'sensor.waste'}
+          .litterStateEntity=${'sensor.litter_state'}
+          .wasteCueSaid=${true}
+          .tanks=${true}
+          layout="inline"
+        ></litter-robot-levels>`,
       );
 
-      const gauges = row.shadowRoot?.querySelectorAll('litter-robot-gauge');
-      expect(gauges?.length).to.equal(2);
-      const [litterGauge, wasteGauge] = gauges ?? [];
-      if (!litterGauge || !wasteGauge) {
-        throw new Error('Expected two litter-robot-gauge elements');
+      const [litter, waste, ...rest] = [
+        ...(row.shadowRoot?.querySelectorAll('litter-robot-gauge') ?? []),
+      ];
+      expect(rest).to.be.empty;
+      expect(litter?.kind).to.equal('litter');
+      expect(litter?.entity).to.equal('sensor.litter');
+      expect(litter?.stateEntity).to.equal('sensor.litter_state');
+      expect(litter?.cueSaid).to.be.false;
+      expect(waste?.kind).to.equal('waste');
+      expect(waste?.entity).to.equal('sensor.waste');
+      expect(waste?.stateEntity).to.be.null;
+      expect(waste?.cueSaid).to.be.true;
+      for (const gauge of [litter, waste]) {
+        expect(gauge?.hass).to.equal(hass);
+        expect(gauge?.tanks).to.be.true;
+        expect(gauge?.inline).to.be.true;
       }
-      expect(litterGauge.getAttribute('kind')).to.equal('litter');
-      expect(wasteGauge.getAttribute('kind')).to.equal('waste');
     });
   });
 });

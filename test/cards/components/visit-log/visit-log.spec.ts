@@ -17,21 +17,28 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
 
   let callWS: SinonStub;
 
-  const hass = (): HomeAssistant =>
+  /** The house, with these entities in these states. */
+  const hass = (states: Record<string, string> = {}): HomeAssistant =>
     ({
-      connection: {
-        subscribeMessage: () => Promise.resolve(() => {}),
-      },
       callWS,
       locale: { language: 'en', time_format: '24' },
-      states: {},
+      states: Object.fromEntries(
+        Object.entries(states).map(([entity_id, state]) => [
+          entity_id,
+          { entity_id, state, attributes: {} },
+        ]),
+      ),
     }) as unknown as HomeAssistant;
 
-  const mount = async (list = pets): Promise<LitterRobotVisitLog> => {
+  const mount = async (
+    list = pets,
+    status?: string,
+  ): Promise<LitterRobotVisitLog> => {
     const el = await fixture<LitterRobotVisitLog>(
       html`<litter-robot-visit-log
-        .hass=${hass()}
+        .hass=${hass(status ? { 'sensor.status': status } : {})}
         .pets=${list}
+        .statusEntity=${status ? 'sensor.status' : null}
       ></litter-robot-visit-log>`,
     );
     // let the history request settle and the result render
@@ -158,14 +165,40 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
 
       // a visit is read once the sensors are still, and once more after the
       // recorder has had time to write it
-      (el as unknown as { states: Record<string, unknown> }).states = {
-        'sensor.ada_visits': { entity_id: 'sensor.ada_visits', state: '1' },
-      };
+      el.hass = hass({ 'sensor.ada_visits': '1' });
       await el.updateComplete;
       await clock.tickAsync(150);
       expect(callWS.callCount).to.equal(2);
       await clock.tickAsync(8000);
       expect(callWS.callCount).to.equal(3);
+    } finally {
+      clock.restore();
+    }
+  });
+
+  it('reads the day again when a clean cycle finishes, and not for other statuses', async () => {
+    const clock = useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      callWS.resolves({});
+      const el = await mount(pets, 'offline');
+      // a read asks for the pets' counters and the robot's status apart
+      const reads = () => callWS.callCount / 2;
+      expect(reads()).to.equal(1);
+      const report = async (status: string) => {
+        el.hass = hass({ 'sensor.status': status });
+        await el.updateComplete;
+        await clock.tickAsync(150);
+      };
+
+      // coming back online settles the robot, but no cycle finished
+      await report('rdy');
+      expect(reads()).to.equal(1);
+
+      // a cycle that ran to its end adds a row
+      await report('ccp');
+      expect(reads()).to.equal(1);
+      await report('rdy');
+      expect(reads()).to.equal(2);
     } finally {
       clock.restore();
     }

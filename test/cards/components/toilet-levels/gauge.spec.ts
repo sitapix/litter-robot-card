@@ -1,22 +1,18 @@
 import { LitterRobotGauge } from '@cards/components/toilet-levels/gauge';
 import type { HassEntity } from '@hass/ws/types';
 import { fixture } from '@open-wc/testing-helpers';
-import type { Config } from '@type/config';
 import { expect } from 'chai';
 import { nothing, type TemplateResult } from 'lit';
 import { stub } from 'sinon';
 
-type GaugeWithStates = LitterRobotGauge & {
-  states: Record<string, HassEntity | undefined> | undefined;
-};
-
+/** Points the gauge at a sensor, in a house where it reads this state. */
 function setGaugeState(
-  row: GaugeWithStates,
+  row: LitterRobotGauge,
   entityId: string,
   state: HassEntity,
 ): void {
   row.entity = entityId;
-  row.states = { [entityId]: state };
+  row.hass = { states: { [entityId]: state } } as never;
 }
 
 describe('gauge.ts', () => {
@@ -27,10 +23,8 @@ describe('gauge.ts', () => {
   });
 
   it('should render litter gauge with fill from entity state', async () => {
-    const row = new LitterRobotGauge() as GaugeWithStates;
+    const row = new LitterRobotGauge();
     row.kind = 'litter';
-    row.config = { device_id: 'dev' };
-    row.hass = {} as never;
     const state: HassEntity = {
       entity_id: 'sensor.litter',
       state: '42',
@@ -56,7 +50,7 @@ describe('gauge.ts', () => {
   });
 
   it('should render waste gauge with variant classes from entity state', async () => {
-    const row = new LitterRobotGauge() as GaugeWithStates;
+    const row = new LitterRobotGauge();
     row.kind = 'waste';
     setGaugeState(row, 'sensor.waste', {
       entity_id: 'sensor.waste',
@@ -114,7 +108,7 @@ describe('gauge.ts', () => {
   });
 
   it('shows unavailable data without a misleading empty rail or percentage qualifier', async () => {
-    const row = new LitterRobotGauge() as GaugeWithStates;
+    const row = new LitterRobotGauge();
     setGaugeState(row, 'sensor.litter', {
       entity_id: 'sensor.litter',
       state: 'unavailable',
@@ -130,7 +124,7 @@ describe('gauge.ts', () => {
   });
 
   it('should cap level at 100% for bar fill', async () => {
-    const row = new LitterRobotGauge() as GaugeWithStates;
+    const row = new LitterRobotGauge();
     row.kind = 'litter';
     setGaugeState(row, 'sensor.litter', {
       entity_id: 'sensor.litter',
@@ -153,7 +147,7 @@ describe('gauge.ts', () => {
   });
 
   it('should fire hass-more-info with entity id when hit area is clicked', async () => {
-    const row = new LitterRobotGauge() as GaugeWithStates;
+    const row = new LitterRobotGauge();
     row.kind = 'litter';
     row.entity = 'sensor.litter';
     row.hass = {
@@ -166,7 +160,6 @@ describe('gauge.ts', () => {
           last_updated: '1970-01-01T00:00:00.000Z',
         },
       },
-      connection: { subscribeMessage: () => Promise.resolve(() => {}) },
     } as never;
 
     document.body.appendChild(row);
@@ -193,10 +186,8 @@ describe('gauge.ts', () => {
 
   it('shows the nearest real level for an impossible percentage', async () => {
     const shown = async (state: string, unit?: string) => {
-      const row = new LitterRobotGauge() as GaugeWithStates;
+      const row = new LitterRobotGauge();
       row.kind = 'litter';
-      row.config = { device_id: 'dev' };
-      row.hass = {} as never;
       setGaugeState(row, 'sensor.litter', {
         entity_id: 'sensor.litter',
         state,
@@ -222,11 +213,10 @@ describe('gauge.ts', () => {
   });
 
   it('draws tanks only when the card asks for them', async () => {
-    const make = async (config: Config | undefined) => {
-      const row = new LitterRobotGauge() as GaugeWithStates;
+    const make = async (tanks?: boolean) => {
+      const row = new LitterRobotGauge();
       row.kind = 'litter';
-      row.config = config;
-      row.hass = {} as never;
+      if (tanks !== undefined) row.tanks = tanks;
       setGaugeState(row, 'sensor.litter', {
         entity_id: 'sensor.litter',
         state: '80',
@@ -238,19 +228,17 @@ describe('gauge.ts', () => {
       return el.classList.contains('tanks');
     };
 
-    expect(await make({ device_id: 'dev', features: ['tank_gauges'] })).to.be
-      .true;
-    expect(await make({ device_id: 'dev' })).to.be.false;
-    // no config must not read as every feature on
-    expect(await make(undefined)).to.be.false;
+    expect(await make(true)).to.be.true;
+    expect(await make(false)).to.be.false;
+    // bars unless asked
+    expect(await make()).to.be.false;
   });
 
   it('writes the drawer warning out under a tank, and nothing while it is fine', async () => {
-    const caption = async (state: string, features: string[] = []) => {
-      const row = new LitterRobotGauge() as GaugeWithStates;
+    const caption = async (state: string, tanks = false) => {
+      const row = new LitterRobotGauge();
       row.kind = 'waste';
-      row.config = { device_id: 'dev', features } as Config;
-      row.hass = {} as never;
+      row.tanks = tanks;
       setGaugeState(row, 'sensor.waste', {
         entity_id: 'sensor.waste',
         state,
@@ -265,7 +253,7 @@ describe('gauge.ts', () => {
         small?.querySelector('.cue')?.getAttribute('aria-hidden') ?? null,
       ];
     };
-    const tanks = ['tank_gauges'];
+    const tanks = true;
     expect(await caption('46', tanks)).to.deep.equal(['', null]);
     expect(await caption('60', tanks)).to.deep.equal(['Filling up', 'true']);
     // the words are there to read, so the sign beside them is not read again

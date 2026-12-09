@@ -1,20 +1,23 @@
 import '@/cards/components/pet-states/pet-states';
+import { switchOf } from '@/config/choice';
 import { assertPetConfig } from '@/config/validate';
 import type { PetReport } from '@/types/types';
 import { cardTitleStyles, iosTokens } from '@cards/components/ios-tokens';
 import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { styles } from '@cards/pet/styles';
 import { viewerLanguage } from '@common/frontend-hass';
-import {
-  DEFAULT_GRID_OPTIONS,
-  type LovelaceGridOptions,
-} from '@common/grid-options';
+import { DEFAULT_GRID_OPTIONS } from '@common/grid-options';
 import { entitiesChanged } from '@common/hass-changed';
 import { localize, setLanguage } from '@common/localize';
 import { makeupChanged } from '@common/pet-entities';
-import { herdKitties, petKey } from '@delegates/utils/herd-kitties';
+import {
+  graphEntities,
+  graphPresentation,
+} from '@delegates/utils/graph-config';
+import { herdKitties } from '@delegates/utils/herd-kitties';
+import type { LovelaceGridOptions } from '@hass/panels/lovelace/types';
 import type { HomeAssistant } from '@hass/types';
-import { DEFAULT_PET_DISPLAY, type PetConfig } from '@type/config';
+import { PET_METRICS, type PetConfig, type PetMetric } from '@type/config';
 import equal from 'fast-deep-equal';
 import {
   html,
@@ -24,7 +27,6 @@ import {
   type TemplateResult,
 } from 'lit';
 import { state } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
 
 /**
  * Standalone card for the household's pets. Pet weight and visits are reported
@@ -44,12 +46,14 @@ export class LitterRobotPetCard extends LitElement {
   @state()
   private _pets?: PetReport[];
 
-  /** The pets' photo entities: the states this card draws again for */
-  private _photos: (string | undefined)[] = [];
+  /**
+   * Every entity a part of the card reads. The parts draw again only when
+   * the card hands them a new `hass`, so the card draws again for all of them.
+   */
+  private _watched: (string | undefined)[] = [];
 
-  /** The weight and visit sensors the graphs plot: configured, else the pets'. */
-  private _weights: string[] = [];
-  private _visits: string[] = [];
+  /** The sensors each graph plots: configured, else the pets'. */
+  private _plotted: Record<PetMetric, string[]> = { weight: [], visits: [] };
 
   /**
    * Home Assistant instance
@@ -86,9 +90,7 @@ export class LitterRobotPetCard extends LitElement {
     if (setLanguage(viewerLanguage(hass))) this.requestUpdate();
     this.toggleAttribute('data-dark', !!hass.themes?.darkMode);
     if (makeupChanged(previous, hass)) this._resolve(hass);
-    // a photo's link is replaced every few minutes, and the trends draw
-    // their avatars from this `hass`
-    if (previous && entitiesChanged(previous, hass, this._photos))
+    if (previous && entitiesChanged(previous, hass, this._watched))
       this.requestUpdate();
   }
 
@@ -102,17 +104,19 @@ export class LitterRobotPetCard extends LitElement {
   private _resolve(hass: HomeAssistant): void {
     const herded = herdKitties(hass, this._config?.pets);
     if (!equal(herded, this._pets)) this._pets = herded;
-    this._photos = herded.map((pet) => pet.image);
 
-    // a configured entity list wins over the pets resolved from the registry
-    const weights = this._config?.chonk?.kitties?.length
-      ? this._config.chonk.kitties
-      : herded.flatMap((pet) => pet.weight ?? []);
-    const visits = this._config?.visits?.kitties?.length
-      ? this._config.visits.kitties
-      : herded.flatMap((pet) => pet.visits ?? []);
-    if (!equal(weights, this._weights)) this._weights = weights;
-    if (!equal(visits, this._visits)) this._visits = visits;
+    for (const metric of PET_METRICS) {
+      const plotted = graphEntities(this._config?.[metric], herded, metric);
+      if (!equal(plotted, this._plotted[metric]))
+        this._plotted = { ...this._plotted, [metric]: plotted };
+    }
+
+    this._watched = [
+      // the pets' sensors, and their photos, whose links are replaced every
+      // few minutes
+      ...herded.flatMap((pet) => [pet.weight, pet.visits, pet.image]),
+      ...PET_METRICS.flatMap((metric) => this._plotted[metric]),
+    ];
   }
 
   // card configuration
@@ -125,9 +129,13 @@ export class LitterRobotPetCard extends LitElement {
    * estimate, used only to balance columns.
    */
   getCardSize(): number {
-    const display = this._config?.display ?? DEFAULT_PET_DISPLAY;
-    const pets = display === 'graphs' ? 0 : (this._pets?.length ?? 1);
-    return 1 + pets + (display === 'states' ? 0 : 6);
+    const pets = switchOf(this._config, 'show_pets')
+      ? (this._pets?.length ?? 1)
+      : 0;
+    const graphs = PET_METRICS.filter(
+      (metric) => graphPresentation(this._config?.[metric]) !== 'off',
+    ).length;
+    return 1 + pets + graphs * 3;
   }
 
   /** A section's full width by default, down to half; as tall as its pets. */
@@ -140,7 +148,8 @@ export class LitterRobotPetCard extends LitElement {
    * @returns {TemplateResult} The rendered HTML template
    */
   override render(): TemplateResult | typeof nothing {
-    if (!this._pets?.length) {
+    const pets = this._pets;
+    if (!pets?.length) {
       // a card that draws nothing looks like a broken dashboard; say why
       return this._hass
         ? html`<ha-card class="missing">
@@ -149,30 +158,28 @@ export class LitterRobotPetCard extends LitElement {
         : nothing;
     }
 
-    const display = this._config?.display ?? DEFAULT_PET_DISPLAY;
-
     const title = this._config?.title ?? localize('card.pets');
 
     return html`
       <ha-card>
         <h2 class="card-title">${title}</h2>
         ${
-          display === 'graphs'
-            ? nothing
-            : keyed(
-                petKey(this._pets),
-                html`<litter-robot-pet-states
-                  .hass=${this._hass}
-                  .pets=${this._pets}
-                ></litter-robot-pet-states>`,
-              )
+          switchOf(this._config, 'show_pets')
+            ? html`<litter-robot-pet-states
+                .hass=${this._hass}
+                .pets=${pets}
+              ></litter-robot-pet-states>`
+            : nothing
         }
-        ${
-          display === 'states'
-            ? nothing
-            : html`${renderPetHistory(this._hass, 'weight', this._weights, this._config?.chonk, this._pets, 'graph')}
-              ${renderPetHistory(this._hass, 'visits', this._visits, this._config?.visits, this._pets, 'graph')}`
-        }
+        ${PET_METRICS.map((metric) =>
+          renderPetHistory(
+            this._hass,
+            metric,
+            this._config?.[metric],
+            this._plotted[metric],
+            pets,
+          ),
+        )}
       </ha-card>
     `;
   }

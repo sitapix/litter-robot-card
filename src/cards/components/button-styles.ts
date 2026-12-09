@@ -90,7 +90,7 @@ export const hitPadding = css`
 
 /** The keyboard focus ring shared by every control on the card. */
 export const focusRing = css`
-  outline: 2px solid var(--litter-robot-tint);
+  outline: 2px solid var(--_lr-tint);
   outline-offset: 2px;
 `;
 
@@ -106,7 +106,7 @@ export const disclosureChevron = (
   open: string,
 ): CSSResult => css`
   ${unsafeCSS(closed)} {
-    transition: var(--litter-robot-chevron-turn);
+    transition: var(--_lr-chevron-turn);
   }
   ${unsafeCSS(closed)}:dir(rtl) {
     scale: -1 1;

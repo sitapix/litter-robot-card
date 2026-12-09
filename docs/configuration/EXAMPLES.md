@@ -29,29 +29,55 @@ device_id: YOUR_DEVICE_ID
 color: black
 ```
 
-## Hide robot image
+## Without the picture
 
-The full card without the robot photo — a shorter card for overview dashboards:
+The full card without the robot picture — a shorter card for overview dashboards:
 
-![Default card, hide_image, and hide_image with a cleaning reminder](../assets/hide-image.webp)
+![The default card, the card without its picture, and the card without its picture with a cleaning reminder](../assets/hide-image.webp)
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-features:
-  - hide_image
+picture: none
+```
+
+## Picture on the right
+
+```yaml
+type: custom:litter-robot-card
+device_id: YOUR_DEVICE_ID
+picture_side: end
+```
+
+## Details open, levels as tanks
+
+```yaml
+type: custom:litter-robot-card
+device_id: YOUR_DEVICE_ID
+details: expanded
+gauges: tanks
 ```
 
 ## Mini layout
 
-![The mini layout in light mode, and in dark mode with mini_image and mini_actions](../assets/mini.webp)
+![The mini layout in light mode, and in dark mode with the small picture and the action buttons](../assets/mini.webp)
 
 A compact card for wall-mount dashboards — name, status, and the two gauges.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-mini: true
+layout: mini
+```
+
+With a small picture and the action buttons:
+
+```yaml
+type: custom:litter-robot-card
+device_id: YOUR_DEVICE_ID
+layout: mini
+picture: small
+actions: shown
 ```
 
 Mini pairs well with a cleaning reminder:
@@ -59,7 +85,7 @@ Mini pairs well with a cleaning reminder:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-mini: true
+layout: mini
 title: Upstairs
 cleaning_entity: input_boolean.litter_robot_needs_cleaning
 ```
@@ -71,10 +97,9 @@ Auto-detects per-cat weight sensors. List them explicitly to control which appea
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-chonk:
-  presentation: graph
-  graph_type: history
-  kitties:
+weight:
+  presentation: history
+  entities:
     - sensor.tuna_weight
     - sensor.mittens_weight
   hours_to_show: 168
@@ -82,14 +107,13 @@ chonk:
 
 ## Pet weight statistics graph
 
-Plots long-term statistics (mean/min/max) — great for spotting trends over weeks or months. This is the default for new cards added through the dashboard UI:
+Plots long-term statistics (mean/min/max) — great for spotting trends over weeks or months:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-chonk:
-  presentation: graph
-  graph_type: statistics
+weight:
+  presentation: statistics
   days_to_show: 30
   period: day
   stat_types:
@@ -104,9 +128,8 @@ Stacked line chart:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-chonk:
-  presentation: graph
-  graph_type: statistics
+weight:
+  presentation: statistics
   chart_type: line-stack
   stat_types:
     - mean
@@ -117,20 +140,20 @@ Hide the graph entirely:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-chonk:
+weight:
   presentation: off
 ```
 
 ## Pet visits graph
 
-With `presentation: graph`, auto-detects the per-cat `visits_today` sensors and plots daily totals as bars. To pick specific cats and a shorter window:
+With `presentation: statistics`, auto-detects the per-cat `visits_today` sensors and plots daily totals as bars. To pick specific cats and a shorter window:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
-  presentation: graph
-  kitties:
+  presentation: statistics
+  entities:
     - sensor.tuna_visits_today
     - sensor.mittens_visits_today
   days_to_show: 14
@@ -143,8 +166,7 @@ Watch the last couple of days hour by hour with the history graph instead:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
-  presentation: graph
-  graph_type: history
+  presentation: history
   hours_to_show: 48
 ```
 
@@ -164,34 +186,42 @@ Keep both graphs on the card but start them closed, so the card stays compact:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-chonk:
-  presentation: graph
+weight:
+  presentation: statistics
   collapsed: true
 visits:
-  presentation: graph
+  presentation: statistics
   collapsed: true
 ```
 
-## Custom footer
+## Custom stats
 
 Order matters:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-footer:
+stats:
   - total_cycles
   - status_changed
   - pet_weight
   - last_seen
 ```
 
-## LitterHopper footer
+## LitterHopper stats
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-footer:
+stats:
   - hopper_status
   - hopper_connected
+```
+
+To show the hopper's state beside the robot's status at all times, not only when it needs you:
+
+```yaml
+type: custom:litter-robot-card
+device_id: YOUR_DEVICE_ID
+hopper_status: always
 ```

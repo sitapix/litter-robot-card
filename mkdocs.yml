@@ -63,8 +63,8 @@ nav:
       - Pet card: configuration/PET-CARD.md
       - Cleaning reminder: configuration/CLEANING-REMINDER.md
       - Interactions: configuration/INTERACTIONS.md
-      - Footer: configuration/FOOTER.md
-      - Feature flags: configuration/FEATURE-FLAGS.md
+      - Layout and picture: configuration/LAYOUT.md
+      - Stats: configuration/STATS.md
       - Examples: configuration/EXAMPLES.md
   - Troubleshooting: TROUBLESHOOTING.md
   - Build: BUILD.md

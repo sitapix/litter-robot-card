@@ -1,18 +1,20 @@
 import type { PetReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import {
   petAvatar,
   petAvatarStyles,
 } from '@cards/components/pet-states/avatar';
 import { startOfDay, watchDay } from '@common/day';
 import { formatTime, recorderTimeZone } from '@common/frontend-hass';
-import { isLitterRobotSettled } from '@common/litterrobot-status';
+import {
+  isLitterRobotCleaning,
+  isLitterRobotSettled,
+} from '@common/litterrobot-status';
 import { localize } from '@common/localize';
 import { fetchActivityToday, visitSensors } from '@delegates/utils/visit-log';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
-import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
 import { Task } from '@lit/task';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { visitLogStyles as styles } from './styles';
@@ -33,9 +35,7 @@ const COMMIT_MS = 8000;
  * them changes.
  */
 @customElement('litter-robot-visit-log')
-export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
-  HassConfigMixin(LitElement),
-) {
+export class LitterRobotVisitLog extends HassElement {
   static override readonly styles = [petAvatarStyles, styles];
 
   /** Pets whose visits to list, in display order. */
@@ -73,28 +73,26 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
   }
 
   /** Every sensor whose change makes the list stale, and the pets' photos. */
-  private get _watched(): string[] {
+  protected override get watched() {
     return [
       ...this._sensors,
-      ...(this.statusEntity ? [this.statusEntity] : []),
-      ...this.pets.flatMap((pet) => pet.image ?? []),
+      this.statusEntity,
+      ...this.pets.map((pet) => pet.image),
     ];
   }
 
   protected override updated(): void {
     // any counter changing (a visit, or the midnight reset) makes the list stale
-    // disconnecting clears `states`, which must not read as a change
     if (!this.isConnected || !this._sensors.length || !this.hass) return;
 
     const counters = this._sensors
-      .map((id) => this.states[id]?.state ?? '')
+      .map((id) => this.stateOf(id)?.state ?? '')
       .join('|');
-    const status = this.statusEntity
-      ? this.states[this.statusEntity]?.state
-      : undefined;
-    // of the statuses a robot steps through, only settling can end a cycle,
-    // and so add a row
-    const settled = status !== this._status && isLitterRobotSettled(status);
+    const status = this.stateOf(this.statusEntity)?.state;
+    // a row is a cycle that finished: a robot that cleaned and has settled.
+    // Settling from anything else (a pause, coming back online) adds none
+    const settled =
+      isLitterRobotCleaning(this._status) && isLitterRobotSettled(status);
     this._status = status;
     if (counters !== this._loadedFor || settled) {
       // the first read is at once; after that, wait until the sensors are still
@@ -128,7 +126,6 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
   }
 
   override connectedCallback(): void {
-    this.entities = this._watched;
     super.connectedCallback();
     // A quiet night changes no sensor, so nothing else would clear
     // yesterday's rows from under "Today".
@@ -193,7 +190,7 @@ export class LitterRobotVisitLog extends SubscribeEntityStateMixin(
                         this.hass,
                         pet!,
                         visit.petIndex,
-                        this.states[pet!.image ?? ''],
+                        this.stateOf(pet!.image),
                       )
                     : html`<span class="event-sign" aria-hidden="true"
                         >${controlSymbol('cycle', 15)}</span

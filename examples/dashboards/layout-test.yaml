@@ -1,13 +1,13 @@
 # Litter-Robot Card layout test dashboard — issue #86 / discussion #93
 #
-# Exercises the new `hide_image` feature flag next to the options that also
-# change how much of the card renders, plus the `visits.whole_numbers` axis:
-#   - hide_image vs the default card vs mini
-#   - hide_image combined with mini / color / percentage
+# Exercises `picture: none` next to the options that also change how much of
+# the card renders, plus the `visits.whole_numbers` axis:
+#   - picture: none vs the default card vs mini
+#   - picture: none combined with mini / color
 #   - cleaning reminder glow with a shorter card
 #   - whole_numbers on low-visit cats (would otherwise show 0.5 ticks) and on
 #     a busy household (axis grows past 4)
-#   - the standalone pet card in all three `display` modes
+#   - the standalone pet card with the list, the graphs, or both
 #
 # Each card's title says what it tests and what SHOULD render.
 #
@@ -51,13 +51,13 @@ views:
                 name: 'Needs cleaning (drives the cleaning cards below)'
 
       #################################################
-      # #86 — hide_image vs default vs mini
+      # #86 — picture: none vs default vs mini
       #################################################
       - type: grid
         column_span: 3
         cards:
           - type: heading
-            heading: '#86 — hide_image compared'
+            heading: '#86 — picture: none compared'
             heading_style: title
 
       - type: grid
@@ -70,16 +70,15 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'hide_image: no photo, full card'
-            features:
-              - hide_image
+            title: 'picture none: no photo, full card'
+            picture: none
 
       - type: grid
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'mini: title + gauges only'
-            mini: true
+            layout: mini
 
       #################################################
       # #86 — overview-page style
@@ -88,29 +87,26 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'OVERVIEW: hide_image + % + graphs collapsed'
-            features:
-              - hide_image
-              - percentage
-            chonk:
-              presentation: graph
+            title: 'OVERVIEW: picture none + graphs collapsed'
+            picture: none
+            weight:
+              presentation: statistics
               collapsed: true
             visits:
-              presentation: graph
+              presentation: statistics
               collapsed: true
 
       - type: grid
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'TIGHTEST FULL: hide_image + graphs hidden'
-            features:
-              - hide_image
-            chonk:
+            title: 'TIGHTEST FULL: picture none + graphs hidden'
+            picture: none
+            weight:
               presentation: off
             visits:
               presentation: off
-            footer:
+            stats:
               - litter_level
               - waste_drawer
               - last_seen
@@ -119,15 +115,14 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'CLEANING: hide_image + glow (toggle above)'
+            title: 'CLEANING: picture none + glow (toggle above)'
             cleaning_entity: input_boolean.test_toggle
-            features:
-              - hide_image
-            chonk:
-              presentation: graph
+            picture: none
+            weight:
+              presentation: statistics
               collapsed: true
             visits:
-              presentation: graph
+              presentation: statistics
               collapsed: true
 
       #################################################
@@ -137,28 +132,25 @@ views:
         column_span: 3
         cards:
           - type: heading
-            heading: 'hide_image with other options'
+            heading: 'picture: none with other options'
             heading_style: title
 
       - type: grid
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'hide_image + mini: same as plain mini'
-            mini: true
-            features:
-              - hide_image
-              - percentage
+            title: 'picture none + mini: same as plain mini'
+            layout: mini
+            picture: none
 
       - type: grid
         cards:
           - type: custom:litter-robot-card
             device_id: 59879713413a5ca5a75f9453eee8e75e
-            title: 'hide_image + color black: no photo, no error'
+            title: 'picture none + color black: no photo, no error'
             color: black
-            features:
-              - hide_image
-            chonk:
+            picture: none
+            weight:
               presentation: off
             visits:
               presentation: off
@@ -178,10 +170,8 @@ views:
           - type: custom:litter-robot-card
             device_id: 59879713413a5ca5a75f9453eee8e75e
             title: 'mini + cleaning (always on)'
-            mini: true
+            layout: mini
             cleaning_entity: binary_sensor.test_always_on
-            features:
-              - percentage
 
       #################################################
       # #93 — whole-number visits axis
@@ -199,18 +189,17 @@ views:
             title: 'DEFAULT: The Punisher (max 2/day, 0.5 ticks)'
             pets:
               - 98026e84a3b03e75c2ac6bc1d9fb6bc2
-            display: graphs
-            chonk:
-              presentation: off
+            show_pets: false
+            visits:
+              presentation: statistics
 
           - type: custom:litter-robot-pet-card
             title: 'whole_numbers: The Punisher (0–4, whole ticks)'
             pets:
               - 98026e84a3b03e75c2ac6bc1d9fb6bc2
-            display: graphs
-            chonk:
-              presentation: off
+            show_pets: false
             visits:
+              presentation: statistics
               whole_numbers: true
 
       - type: grid
@@ -219,18 +208,17 @@ views:
             title: 'DEFAULT: Marbles (max 3/day, 0.5 ticks)'
             pets:
               - 5d15051a2f2a6c44a0a58f87896e7fae
-            display: graphs
-            chonk:
-              presentation: off
+            show_pets: false
+            visits:
+              presentation: statistics
 
           - type: custom:litter-robot-pet-card
             title: 'whole_numbers: Marbles (0–4, whole ticks)'
             pets:
               - 5d15051a2f2a6c44a0a58f87896e7fae
-            display: graphs
-            chonk:
-              presentation: off
+            show_pets: false
             visits:
+              presentation: statistics
               whole_numbers: true
 
       - type: grid
@@ -238,24 +226,21 @@ views:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'whole_numbers: busy household (axis grows past 4)'
-            features:
-              - hide_image
-            chonk:
+            picture: none
+            weight:
               presentation: off
             visits:
-              presentation: graph
+              presentation: statistics
               whole_numbers: true
 
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'whole_numbers: history graph'
-            features:
-              - hide_image
-            chonk:
+            picture: none
+            weight:
               presentation: off
             visits:
-              presentation: graph
-              graph_type: history
+              presentation: history
               whole_numbers: true
 
       #################################################
@@ -271,7 +256,7 @@ views:
       - type: grid
         cards:
           - type: custom:litter-robot-pet-card
-            title: 'display: states (all six)'
+            title: 'pet list (all six)'
 
           - type: custom:litter-robot-pet-card
             title: 'pets: Ellie, Gnar, Murderbot only'
@@ -283,13 +268,16 @@ views:
       - type: grid
         cards:
           - type: custom:litter-robot-pet-card
-            title: 'display: graphs'
-            display: graphs
+            title: 'graphs only'
+            show_pets: false
+            weight:
+              presentation: statistics
+            visits:
+              presentation: statistics
 
       - type: grid
         cards:
           - type: custom:litter-robot-pet-card
-            title: 'display: both (visits history)'
-            display: both
+            title: 'list + visits history graph'
             visits:
-              graph_type: history
+              presentation: history

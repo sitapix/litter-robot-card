@@ -54,7 +54,10 @@ export const getEntitySuggestion = (
   const config = { type: 'custom:litter-robot-card', device_id: device.id };
   return [
     { label: localize('suggestion.full'), config },
-    { label: localize('suggestion.mini'), config: { ...config, mini: true } },
+    {
+      label: localize('suggestion.mini'),
+      config: { ...config, layout: 'mini' },
+    },
   ];
 };
 

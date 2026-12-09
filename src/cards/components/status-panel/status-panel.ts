@@ -1,19 +1,28 @@
+import { HassElement } from '@cards/components/hass-element';
 import { localize } from '@common/localize';
-import type { HomeAssistant } from '@hass/types';
-import { html, LitElement, type TemplateResult } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import './status-panel-item';
 import { statusPanelStyles as styles } from './styles';
 
+/** The robot's action buttons: clean now, and reset the waste drawer. */
 @customElement('litter-robot-status-panel')
-export class LitterRobotStatusPanel extends LitElement {
+export class LitterRobotStatusPanel extends HassElement {
   static override readonly styles = styles;
   @property({ attribute: false }) litterBoxEntity: string | null = null;
   @property({ attribute: false }) resetWasteDrawerEntity: string | null = null;
   @property({ attribute: false }) statusEntity: string | null = null;
   @property({ attribute: false }) onlineEntity: string | null = null;
-  @property({ attribute: false }) hass!: HomeAssistant;
+
+  protected override get watched() {
+    return [
+      this.litterBoxEntity,
+      this.resetWasteDrawerEntity,
+      this.statusEntity,
+      this.onlineEntity,
+    ];
+  }
 
   override render(): TemplateResult {
     const actions = [

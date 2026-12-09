@@ -5,13 +5,13 @@ import {
 } from '@cards/components/button-styles';
 import { css } from 'lit';
 
-export const footerItemStyles = css`
+export const statStyles = css`
   :host {
     display: block;
     min-width: 0;
   }
 
-  .footer-item-content {
+  .stat {
     ${buttonReset}
     ${pressDim}
     display: flex;
@@ -30,17 +30,17 @@ export const footerItemStyles = css`
     text-align: start;
   }
 
-  ${pressStates(['.footer-item-content'])}
+  ${pressStates(['.stat'])}
 
-  .footer-item-label {
+  .stat-label {
     font-size: 0.9375rem;
     color: var(--primary-text-color);
     white-space: nowrap;
   }
 
-  .footer-item-state {
+  .stat-value {
     font-size: 0.9375rem;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     font-variant-numeric: tabular-nums;
     /* a value longer than the row breaks into lines; it is never cut short */
     min-width: 0;

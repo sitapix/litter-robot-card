@@ -17,12 +17,21 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
   let callService: SinonStub;
   let clock: SinonFakeTimers;
 
-  const hass = (): HomeAssistant =>
+  /** The house, with these entities in these states. */
+  const hass = (states: Record<string, string> = {}): HomeAssistant =>
     ({
-      states: {},
-      connection: {
-        subscribeMessage: () => Promise.resolve(() => {}),
-      },
+      states: Object.fromEntries(
+        Object.entries(states).map(([entity_id, state]) => [
+          entity_id,
+          {
+            entity_id,
+            state,
+            attributes: {},
+            last_changed: '1970-01-01T00:00:00.000Z',
+            last_updated: '1970-01-01T00:00:00.000Z',
+          },
+        ]),
+      ),
       callService,
     }) as unknown as HomeAssistant;
 
@@ -104,28 +113,26 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       const el = await fixture<LitterRobotStatusPanelItem>(
         html`<litter-robot-status-panel-item
           item-type=${itemType}
-          .hass=${hass()}
+          .hass=${hass({ [STATUS]: state })}
           .entity=${itemType === 'vacuum' ? 'vacuum.lr_box' : `button.lr_${itemType}`}
           .statusEntity=${STATUS}
         ></litter-robot-status-panel-item>`,
       );
-      el['states'] = {
-        [STATUS]: {
-          entity_id: STATUS,
-          state,
-          attributes: {},
-          last_changed: '1970-01-01T00:00:00.000Z',
-          last_updated: '1970-01-01T00:00:00.000Z',
-        },
-      };
-      await el.updateComplete;
       return el;
+    };
+
+    /** The robot reports a new status. */
+    const report = async (
+      el: LitterRobotStatusPanelItem,
+      state: string,
+    ): Promise<void> => {
+      el.hass = hass({ [STATUS]: state });
+      await el.updateComplete;
     };
 
     it('moves the emphasis between enabled actions as the drawer status changes', async () => {
       const cycle = await mountWithStatus('vacuum', 'rdy');
       const drawer = await mountWithStatus('reset_waste_drawer', 'rdy');
-      const status = cycle['states'][STATUS]!;
       for (const [state, primary] of [
         ['rdy', 'vacuum'],
         ['df2', 'vacuum'],
@@ -135,24 +142,13 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
         ['rdy', 'vacuum'],
       ] as const) {
         for (const item of [cycle, drawer]) {
-          item['states'] = { [STATUS]: { ...status, state } };
-          await item.updateComplete;
+          await report(item, state);
           expect(button(item).hasAttribute('data-primary'), state).to.equal(
             item.itemType === primary,
           );
         }
       }
     });
-
-    const report = async (
-      el: LitterRobotStatusPanelItem,
-      state: string,
-    ): Promise<void> => {
-      el['states'] = {
-        [STATUS]: { ...el['states'][STATUS]!, state },
-      };
-      await el.updateComplete;
-    };
 
     it('keeps a cycle request acknowledged until the robot reports it', async () => {
       const el = await mountWithStatus('vacuum', 'rdy');

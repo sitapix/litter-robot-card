@@ -27,7 +27,7 @@ It lives inside the user's own Home Assistant dashboard, next to everything else
 The card is used in three places, all of which matter:
 
 - **Phone** — Home Assistant app, narrow single-column dashboard, quick glance.
-- **Wall tablet** — mounted or kiosk dashboard, read from a distance, often always-on. The `mini` layout exists for this.
+- **Wall tablet** — mounted or kiosk dashboard, read from a distance, often always-on. The `layout: mini` setting exists for this.
 - **Desktop browser** — wide multi-column dashboard.
 
 The card renders inside whatever Home Assistant theme the user has chosen, light or dark, and inherits its colours and type from that theme's variables. Its width is set by the dashboard grid, not the viewport.
@@ -37,14 +37,14 @@ The Whisker mobile app is the reference users compare the card against.
 ## Capabilities and Constraints
 
 - Requires the official `litterrobot` integration; all data comes from Home Assistant entities and the device registry.
-- Config: `device_id`, optional `title`, `color`, `footer`, `mini`, graph options, and `features` flags (`percentage`, `hide_image`, `hide_pets`).
+- Config: `device_id`, optional `title`, and one key per setting: layout and picture (`layout`, `picture`, `picture_side`, `color`, …), what shows (`gauges`, `actions`, `details`, `show_pets`, `stats`) and the `weight` / `visits` graph sections. `docs/configuration/OPTIONS.md` lists them all.
 - Robot artwork is bundled AVIF, selected by serial prefix / model and `color`.
 - Status derives from the `status_code` sensor; an active cycle is shown as a distinct state.
 - Interactions: tap runs the action (`vacuum.start`, `button.press`), hold opens Home Assistant's more-info dialog. Settings open on the card with a fixed header and scrollable entity rows.
 - Pets come from the account, not the robot: every robot card lists all pets.
 - Must work for any household: pet names, pet count, robot names, units and entity-state text are unknown and arrive in the viewer's language. Nothing may be tuned to one setup.
 - Ships as a single ES module, `dist/litter-robot-card.js`, loaded as a Lovelace resource (HACS or manual).
-- Card captions the card itself writes ("Clean", "Reset drawer", "Pets", footer labels) are English-only today. Localising them is undecided.
+- Captions the card itself writes ("Clean", "Reset drawer", "Pets", stat labels) come in English, German, French, Dutch and Spanish; other languages read English, except where Home Assistant has its own wording for the state.
 
 ## Brand Commitments
 

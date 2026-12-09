@@ -3,38 +3,20 @@ import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import { expect } from 'chai';
 import { html, nothing } from 'lit';
-import { stub, useFakeTimers } from 'sinon';
-
-const RESUBSCRIBE_DEBOUNCE_MS = 50;
+import { stub } from 'sinon';
 
 describe('cleaning.ts (LitterRobotCleaning)', () => {
   let mockHass: HomeAssistant;
-  let capturedSubscribeCallback: ((ev: unknown) => void) | null;
 
-  const deliverState = (entityId: string, state: string) => {
-    capturedSubscribeCallback?.({
-      a: {
-        [entityId]: {
-          s: state,
-          a: {},
-          c: '',
-          lc: 0,
-          lu: 0,
-        },
-      },
-      c: {},
-    });
-  };
+  /** The house where this entity is in this state. */
+  const withState = (entityId: string, state: string): HomeAssistant =>
+    ({
+      ...mockHass,
+      states: { [entityId]: { entity_id: entityId, state, attributes: {} } },
+    }) as unknown as HomeAssistant;
 
   beforeEach(() => {
-    capturedSubscribeCallback = null;
     mockHass = {
-      connection: {
-        subscribeMessage: (callback: (ev: unknown) => void) => {
-          capturedSubscribeCallback = callback;
-          return Promise.resolve(() => {});
-        },
-      },
       localize: (key: string, values?: Record<string, unknown>) => {
         if (key.endsWith('.tap')) return 'Tap:';
         if (key.endsWith('.more_info')) {
@@ -54,114 +36,84 @@ describe('cleaning.ts (LitterRobotCleaning)', () => {
   });
 
   it('renders nothing when the entity is inactive (off)', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = await fixture<LitterRobotCleaning>(
-        html`<litter-robot-cleaning
-          .hass=${mockHass}
-          .entity=${'input_boolean.litter_robots_needs_cleaned'}
-        ></litter-robot-cleaning>`,
-      );
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('input_boolean.litter_robots_needs_cleaned', 'off');
-      await el.updateComplete;
+    const el = await fixture<LitterRobotCleaning>(
+      html`<litter-robot-cleaning
+        .hass=${mockHass}
+        .entity=${'input_boolean.litter_robots_needs_cleaned'}
+      ></litter-robot-cleaning>`,
+    );
+    el.hass = withState('input_boolean.litter_robots_needs_cleaned', 'off');
+    await el.updateComplete;
 
-      expect(el.needsCleaning).to.be.false;
-      expect(el.shadowRoot?.querySelector('.chip')).to.be.null;
-    } finally {
-      clock.restore();
-    }
+    expect(el.needsCleaning).to.be.false;
+    expect(el.shadowRoot?.querySelector('.chip')).to.be.null;
   });
 
   it('renders the badge and reflects needs-cleaning when active (on)', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = await fixture<LitterRobotCleaning>(
-        html`<litter-robot-cleaning
-          .hass=${mockHass}
-          .entity=${'input_boolean.litter_robots_needs_cleaned'}
-        ></litter-robot-cleaning>`,
-      );
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('input_boolean.litter_robots_needs_cleaned', 'on');
-      await el.updateComplete;
+    const el = await fixture<LitterRobotCleaning>(
+      html`<litter-robot-cleaning
+        .hass=${mockHass}
+        .entity=${'input_boolean.litter_robots_needs_cleaned'}
+      ></litter-robot-cleaning>`,
+    );
+    el.hass = withState('input_boolean.litter_robots_needs_cleaned', 'on');
+    await el.updateComplete;
 
-      expect(el.needsCleaning).to.be.true;
-      expect(el.hasAttribute('needs-cleaning')).to.be.true;
-      const icon = el.shadowRoot?.querySelector('.chip ha-icon');
-      expect(icon?.getAttribute('icon')).to.equal('mdi:broom');
-    } finally {
-      clock.restore();
-    }
+    expect(el.needsCleaning).to.be.true;
+    expect(el.hasAttribute('needs-cleaning')).to.be.true;
+    const icon = el.shadowRoot?.querySelector('.chip ha-icon');
+    expect(icon?.getAttribute('icon')).to.equal('mdi:broom');
   });
 
   it('treats an acknowledged alert (off) as active', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = await fixture<LitterRobotCleaning>(
-        html`<litter-robot-cleaning
-          .hass=${mockHass}
-          .entity=${'alert.clean_litter_robots'}
-        ></litter-robot-cleaning>`,
-      );
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('alert.clean_litter_robots', 'off');
-      await el.updateComplete;
+    const el = await fixture<LitterRobotCleaning>(
+      html`<litter-robot-cleaning
+        .hass=${mockHass}
+        .entity=${'alert.clean_litter_robots'}
+      ></litter-robot-cleaning>`,
+    );
+    el.hass = withState('alert.clean_litter_robots', 'off');
+    await el.updateComplete;
 
-      expect(el.needsCleaning).to.be.true;
-      expect(el.shadowRoot?.querySelector('.chip')).to.not.be.null;
-    } finally {
-      clock.restore();
-    }
+    expect(el.needsCleaning).to.be.true;
+    expect(el.shadowRoot?.querySelector('.chip')).to.not.be.null;
   });
 
   it('treats an idle alert as inactive', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = await fixture<LitterRobotCleaning>(
-        html`<litter-robot-cleaning
-          .hass=${mockHass}
-          .entity=${'alert.clean_litter_robots'}
-        ></litter-robot-cleaning>`,
-      );
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('alert.clean_litter_robots', 'idle');
-      await el.updateComplete;
+    const el = await fixture<LitterRobotCleaning>(
+      html`<litter-robot-cleaning
+        .hass=${mockHass}
+        .entity=${'alert.clean_litter_robots'}
+      ></litter-robot-cleaning>`,
+    );
+    el.hass = withState('alert.clean_litter_robots', 'idle');
+    await el.updateComplete;
 
-      expect(el.needsCleaning).to.be.false;
-      expect(el.shadowRoot?.querySelector('.chip')).to.be.null;
-    } finally {
-      clock.restore();
-    }
+    expect(el.needsCleaning).to.be.false;
+    expect(el.shadowRoot?.querySelector('.chip')).to.be.null;
   });
 
   it('fires hass-more-info when the badge is clicked', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = await fixture<LitterRobotCleaning>(
-        html`<litter-robot-cleaning
-          .hass=${mockHass}
-          .entity=${'input_boolean.litter_robots_needs_cleaned'}
-        ></litter-robot-cleaning>`,
-      );
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('input_boolean.litter_robots_needs_cleaned', 'on');
-      await el.updateComplete;
+    const el = await fixture<LitterRobotCleaning>(
+      html`<litter-robot-cleaning
+        .hass=${mockHass}
+        .entity=${'input_boolean.litter_robots_needs_cleaned'}
+      ></litter-robot-cleaning>`,
+    );
+    el.hass = withState('input_boolean.litter_robots_needs_cleaned', 'on');
+    await el.updateComplete;
 
-      const badge = el.shadowRoot?.querySelector('.chip') as HTMLElement;
-      const dispatchStub = stub(el, 'dispatchEvent').returns(true);
-      badge.click();
+    const badge = el.shadowRoot?.querySelector('.chip') as HTMLElement;
+    const dispatchStub = stub(el, 'dispatchEvent').returns(true);
+    badge.click();
 
-      expect(dispatchStub.calledOnce).to.be.true;
-      const ev = dispatchStub.firstCall.args[0] as Event & {
-        detail: { entityId: string };
-      };
-      expect(ev.type).to.equal('hass-more-info');
-      expect(ev.detail).to.deep.equal({
-        entityId: 'input_boolean.litter_robots_needs_cleaned',
-      });
-    } finally {
-      clock.restore();
-    }
+    expect(dispatchStub.calledOnce).to.be.true;
+    const ev = dispatchStub.firstCall.args[0] as Event & {
+      detail: { entityId: string };
+    };
+    expect(ev.type).to.equal('hass-more-info');
+    expect(ev.detail).to.deep.equal({
+      entityId: 'input_boolean.litter_robots_needs_cleaned',
+    });
   });
 });

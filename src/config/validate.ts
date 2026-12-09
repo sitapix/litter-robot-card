@@ -1,15 +1,16 @@
 import {
   CHART_TYPES,
   CONFIG_CHOICES,
-  FEATURES,
-  FOOTER_ITEMS,
+  CONFIG_SWITCHES,
   GRAPH_PRESENTATIONS,
-  GRAPH_TYPES,
-  PET_DISPLAYS,
+  PET_METRICS,
+  STAT_ITEMS,
   STATISTIC_PERIODS,
   STATISTIC_TYPES,
   type Config,
+  type GraphSectionConfig,
   type PetConfig,
+  type SwitchKey,
 } from '@type/config';
 
 type Settings = Record<string, unknown>;
@@ -82,14 +83,35 @@ const list = (
   }
 };
 
+/** Every key a graph section takes. The section is the card's own, so any other is a mistake. */
+const GRAPH_KEYS = [
+  'presentation',
+  'entities',
+  'collapsed',
+  'hours_to_show',
+  'days_to_show',
+  'period',
+  'stat_types',
+  'chart_type',
+  'hide_names',
+  'whole_numbers',
+] as const satisfies readonly (keyof GraphSectionConfig)[];
+
 const graph = (config: Settings, key: string): void => {
   const value = config[key];
   if (value === undefined) return;
   const section = settings(value, `The setting ${key}`);
   const within = `${key}.`;
+  const stray = Object.keys(section).find(
+    (name) => !(GRAPH_KEYS as readonly string[]).includes(name),
+  );
+  if (stray !== undefined) {
+    throw new Error(
+      `The setting ${within}${stray} is not one this card knows. It takes: ${GRAPH_KEYS.join(', ')}.`,
+    );
+  }
   choice(section, 'presentation', GRAPH_PRESENTATIONS, within);
-  choice(section, 'graph_type', GRAPH_TYPES, within);
-  list(section, 'kitties', undefined, within);
+  list(section, 'entities', undefined, within);
   choice(section, 'period', STATISTIC_PERIODS, within);
   choice(section, 'chart_type', CHART_TYPES, within);
   list(section, 'stat_types', STATISTIC_TYPES, within);
@@ -99,6 +121,22 @@ const graph = (config: Settings, key: string): void => {
     flag(section, name, within);
   }
 };
+
+/** Checks what both cards share: their switches and their graph sections. */
+const shared = (card: Settings): void => {
+  for (const key of Object.keys(CONFIG_SWITCHES) as SwitchKey[]) {
+    flag(card, key);
+  }
+  for (const metric of PET_METRICS) graph(card, metric);
+};
+
+/*
+ * A card's top level also holds keys that are Home Assistant's (`type`,
+ * `grid_options`, `visibility`) or another card's (`view_layout`, `card_mod`),
+ * and Home Assistant adds more over time, so keys the card does not know are
+ * left alone there. Only the graph sections, which are the card's own, refuse
+ * them.
+ */
 
 /**
  * Refuses a robot card configuration the card could not draw from.
@@ -119,11 +157,8 @@ export function assertConfig(config: unknown): asserts config is Config {
   for (const [key, choices] of Object.entries(CONFIG_CHOICES)) {
     choice(card, key, choices);
   }
-  flag(card, 'mini');
-  list(card, 'features', FEATURES);
-  list(card, 'footer', FOOTER_ITEMS);
-  graph(card, 'chonk');
-  graph(card, 'visits');
+  list(card, 'stats', STAT_ITEMS);
+  shared(card);
 }
 
 /**
@@ -135,7 +170,5 @@ export function assertPetConfig(config: unknown): asserts config is PetConfig {
   const card = settings(config, 'Litter-Robot Pet Card');
   text(card, 'title');
   list(card, 'pets');
-  choice(card, 'display', PET_DISPLAYS);
-  graph(card, 'chonk');
-  graph(card, 'visits');
+  shared(card);
 }

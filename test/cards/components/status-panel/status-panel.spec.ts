@@ -1,16 +1,14 @@
-import { LitterRobotStatusPanel } from '@cards/components/status-panel/status-panel';
+import '@cards/components/status-panel/status-panel';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import { expect } from 'chai';
 import { html } from 'lit';
 
+type LitterRobotStatusPanel =
+  HTMLElementTagNameMap['litter-robot-status-panel'];
+
 describe('status-panel.ts (LitterRobotStatusPanel)', () => {
-  const hass = {
-    states: {},
-    connection: {
-      subscribeMessage: () => Promise.resolve(() => {}),
-    },
-  } as unknown as HomeAssistant;
+  const hass = { states: {} } as unknown as HomeAssistant;
 
   it('renders .panel and passes hass and entities to both face actions', async () => {
     const el = await fixture<LitterRobotStatusPanel>(

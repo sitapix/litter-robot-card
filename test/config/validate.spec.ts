@@ -12,14 +12,23 @@ describe('validate.ts', () => {
         device_id: 'lr-1',
         title: 'Laundry',
         color: 'black',
-        mini: false,
-        features: ['hide_pets', 'tank_gauges'],
-        footer: ['status', 'last_seen'],
-        chonk: { presentation: 'trend', kitties: ['sensor.ada_weight'] },
-        visits: { graph_type: 'statistics', days_to_show: 14 },
+        layout: 'full',
+        picture: 'small',
+        gauges: 'tanks',
+        details: 'expanded',
+        show_pets: false,
+        stats: ['status', 'last_seen'],
+        weight: { presentation: 'trend', entities: ['sensor.ada_weight'] },
+        visits: { presentation: 'statistics', days_to_show: 14 },
       }),
     ).not.to.throw();
-    expect(pet({ pets: ['pet-1'], display: 'both' })).not.to.throw();
+    expect(
+      pet({
+        pets: ['pet-1'],
+        show_pets: true,
+        weight: { presentation: 'trend' },
+      }),
+    ).not.to.throw();
     expect(pet({})).not.to.throw();
   });
 
@@ -33,35 +42,50 @@ describe('validate.ts', () => {
     expect(pet([])).to.throw('needs a card configuration');
   });
 
+  it('leaves keys that are Home Assistant’s or another card’s alone', () => {
+    expect(
+      robot({
+        device_id: 'lr-1',
+        grid_options: { columns: 6 },
+        visibility: [],
+        card_mod: { style: '' },
+      }),
+    ).not.to.throw();
+  });
+
   it('names the setting that is wrong, and what it may be', () => {
     const base = { device_id: 'lr-1' };
     expect(robot({ ...base, color: 'pink' })).to.throw(
       'The setting color must be one of: white, black.',
     );
-    expect(robot({ ...base, mini: 'yes' })).to.throw(
-      'The setting mini must be true or false.',
+    expect(robot({ ...base, layout: 'tiny' })).to.throw(
+      'The setting layout must be one of: full, mini.',
     );
-    expect(robot({ ...base, features: 'hide_pets' })).to.throw(
-      'The setting features must be a list.',
+    expect(robot({ ...base, layout: 'mini' })).not.to.throw();
+    expect(robot({ ...base, show_pets: 'yes' })).to.throw(
+      'The setting show_pets must be true or false.',
     );
-    expect(robot({ ...base, features: ['hide_pest'] })).to.throw(
-      'The setting features has "hide_pest"',
+    expect(robot({ ...base, animate_cleaning: 1 })).to.throw(
+      'The setting animate_cleaning must be true or false.',
     );
-    expect(robot({ ...base, footer: ['cycles'] })).to.throw(
-      'The setting footer has "cycles"',
+    expect(robot({ ...base, stats: 'status' })).to.throw(
+      'The setting stats must be a list.',
+    );
+    expect(robot({ ...base, stats: ['cycles'] })).to.throw(
+      'The setting stats has "cycles"',
     );
     expect(robot({ ...base, artwork: 'lr6' })).to.throw(
       'The setting artwork must be one of: auto, lr3, lr4, lr5, lr5-pro, lre.',
     );
     expect(robot({ ...base, artwork: 'lr5-pro' })).not.to.throw();
-    expect(robot({ ...base, picture_size: 'huge' })).to.throw(
-      'The setting picture_size must be one of: large, small.',
+    expect(robot({ ...base, picture: 'huge' })).to.throw(
+      'The setting picture must be one of: auto, large, small, none.',
     );
-    expect(robot({ ...base, picture_size: 'small' })).not.to.throw();
-    expect(robot({ ...base, picture_side: 'top' })).to.throw(
-      'The setting picture_side must be one of: left, right.',
+    expect(robot({ ...base, picture: 'none' })).not.to.throw();
+    expect(robot({ ...base, picture_side: 'right' })).to.throw(
+      'The setting picture_side must be one of: start, end.',
     );
-    expect(robot({ ...base, picture_side: 'right' })).not.to.throw();
+    expect(robot({ ...base, picture_side: 'end' })).not.to.throw();
     expect(robot({ ...base, button_style: 'blue' })).to.throw(
       'The setting button_style must be one of: tinted, filled.',
     );
@@ -70,37 +94,57 @@ describe('validate.ts', () => {
       'The setting hopper_artwork must be one of: auto, installed, none.',
     );
     expect(robot({ ...base, hopper_artwork: 'none' })).not.to.throw();
+    expect(robot({ ...base, hopper_status: 'never' })).to.throw(
+      'The setting hopper_status must be one of: attention, always.',
+    );
     expect(robot({ ...base, controls_style: 'drawer' })).to.throw(
       'The setting controls_style must be one of: card, auto, popover, sheet.',
     );
     expect(robot({ ...base, controls_style: 'sheet' })).not.to.throw();
-    expect(robot({ ...base, ramp: 'gray' })).to.throw(
-      'The setting ramp must be one of: none, auto, white, black.',
+    expect(robot({ ...base, ramp: 'auto' })).to.throw(
+      'The setting ramp must be one of: none, match, white, black.',
     );
-    expect(robot({ ...base, ramp: 'auto' })).not.to.throw();
-    expect(robot({ ...base, mini_levels: 'tall' })).to.throw(
-      'The setting mini_levels must be one of: stacked, side_by_side.',
+    expect(robot({ ...base, ramp: 'match' })).not.to.throw();
+    expect(robot({ ...base, levels: 'tall' })).to.throw(
+      'The setting levels must be one of: stacked, side_by_side.',
     );
-    expect(robot({ ...base, mini_levels: 'side_by_side' })).not.to.throw();
+    expect(robot({ ...base, gauges: 'dials' })).to.throw(
+      'The setting gauges must be one of: bars, tanks.',
+    );
+    expect(robot({ ...base, actions: 'off' })).to.throw(
+      'The setting actions must be one of: auto, shown, hidden.',
+    );
+    expect(robot({ ...base, details: 'open' })).to.throw(
+      'The setting details must be one of: collapsed, expanded.',
+    );
     expect(robot({ ...base, title: 5 })).to.throw(
       'The setting title must be text.',
     );
-    expect(pet({ display: 'all' })).to.throw(
-      'The setting display must be one of: states, graphs, both.',
+    expect(pet({ show_pets: 'no' })).to.throw(
+      'The setting show_pets must be true or false.',
     );
   });
 
   it('checks inside a graph section', () => {
     const base = { device_id: 'lr-1' };
-    expect(robot({ ...base, chonk: { presentation: 'chart' } })).to.throw(
-      'The setting chonk.presentation must be one of: off, trend, graph.',
+    expect(robot({ ...base, weight: { presentation: 'chart' } })).to.throw(
+      'The setting weight.presentation must be one of: off, trend, history, statistics.',
     );
     expect(robot({ ...base, visits: { days_to_show: 0 } })).to.throw(
       'The setting visits.days_to_show must be a number above 0.',
     );
-    expect(pet({ chonk: { collapsed: 'no' } })).to.throw(
-      'The setting chonk.collapsed must be true or false.',
+    expect(pet({ weight: { collapsed: 'no' } })).to.throw(
+      'The setting weight.collapsed must be true or false.',
     );
     expect(pet({ visits: 'on' })).to.throw('The setting visits needs');
+  });
+
+  it('refuses a key a graph section does not take, naming the ones it does', () => {
+    expect(
+      robot({ device_id: 'lr-1', visits: { graph_type: 'statistics' } }),
+    ).to.throw('The setting visits.graph_type is not one this card knows.');
+    expect(pet({ weight: { kitties: [] } })).to.throw(
+      'It takes: presentation, entities,',
+    );
   });
 });

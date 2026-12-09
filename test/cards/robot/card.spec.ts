@@ -4,11 +4,11 @@ import { LitterRobotCard } from '@cards/robot/card';
 import { styles } from '@cards/robot/styles';
 import * as herdModule from '@delegates/utils/herd-kitties';
 import * as scoopModule from '@delegates/utils/scoop-droppings';
+import type { CardHelpers } from '@hass/helpers/card-helpers';
 import * as cardHelpersModule from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { Config } from '@type/config';
-import type { CardHelpers } from '@type/lovelace';
 import type { DutyReport } from '@type/types';
 import { expect } from 'chai';
 import { type TemplateResult } from 'lit';
@@ -29,7 +29,7 @@ describe('card.ts', () => {
     herdStub = stub(herdModule, 'herdKitties').returns([]);
 
     // most tests look inside the details, so start with them open
-    mockConfig = { device_id: 'lr-1', features: ['expand_details'] };
+    mockConfig = { device_id: 'lr-1', details: 'expanded' };
     mockDuty = {
       name: 'Living Room LR',
       waste_drawer: 'sensor.waste',
@@ -137,19 +137,14 @@ describe('card.ts', () => {
       expect(el.querySelector('.card-title')?.textContent).to.equal(
         'Living Room LR',
       );
-      expect(el.querySelectorAll('litter-robot-robot-levels')).to.have.length(
-        1,
-      );
+      expect(el.querySelectorAll('litter-robot-levels')).to.have.length(1);
       expect(el.querySelector('litter-robot-status-panel')).to.not.be.null;
       expect(el.querySelector('litter-robot-hopper')).to.be.null;
-      expect(el.querySelector('litter-robot-card-footer')).to.not.be.null;
+      expect(el.querySelector('litter-robot-stats')).to.not.be.null;
     });
 
-    it('should drop only the robot photo when hide_image is set', async () => {
-      card.setConfig({
-        ...mockConfig,
-        features: ['hide_image', 'expand_details'],
-      });
+    it('should drop only the robot photo when the picture is none', async () => {
+      card.setConfig({ ...mockConfig, picture: 'none' });
       card.hass = mockHass;
 
       const el = await fixture(card.render() as TemplateResult);
@@ -158,10 +153,8 @@ describe('card.ts', () => {
       // the rest of the full layout stays
       expect(el.querySelector('litter-robot-status-panel')).to.not.be.null;
       expect(el.querySelector('litter-robot-controls-entity')).to.not.be.null;
-      expect(el.querySelectorAll('litter-robot-robot-levels')).to.have.length(
-        1,
-      );
-      expect(el.querySelector('litter-robot-card-footer')).to.not.be.null;
+      expect(el.querySelectorAll('litter-robot-levels')).to.have.length(1);
+      expect(el.querySelector('litter-robot-stats')).to.not.be.null;
     });
 
     describe('animate_cleaning', () => {
@@ -177,7 +170,7 @@ describe('card.ts', () => {
       const asked: Config = {
         device_id: 'lr-1',
         color: 'black',
-        features: ['animate_cleaning'],
+        animate_cleaning: true,
       };
 
       it('turns the globe over the photo of a cleaning Litter-Robot 5', async () => {
@@ -203,24 +196,20 @@ describe('card.ts', () => {
 
       it('is left out of the mini layout, photo or not', async () => {
         expect(
-          await motion(lr5, {
-            ...asked,
-            mini: true,
-            features: ['animate_cleaning', 'mini_image'],
-          }),
+          await motion(lr5, { ...asked, layout: 'mini', picture: 'small' }),
         ).to.be.null;
       });
     });
 
-    it('should render only the title row and gauges when mini is set', async () => {
-      scoopStub.returns({
-        ...mockDuty,
-        kitties: ['sensor.cat_weight'],
-        hopper_status: 'sensor.hopper',
-      });
+    it('should render only the title row and gauges on the mini layout', async () => {
+      herdStub.returns([
+        { id: 'pet-1', name: 'Cat', weight: 'sensor.cat_weight' },
+      ]);
+      scoopStub.returns({ ...mockDuty, hopper_status: 'sensor.hopper' });
       card.setConfig({
         ...mockConfig,
-        mini: true,
+        layout: 'mini',
+        weight: { presentation: 'statistics' },
         cleaning_entity: 'binary_sensor.needs_cleaning',
       });
       card.hass = mockHass;
@@ -232,27 +221,21 @@ describe('card.ts', () => {
       expect(el.querySelector('.card-title')?.textContent).to.equal(
         'Living Room LR',
       );
-      expect(el.querySelector('litter-robot-litter-status')).to.not.be.null;
+      expect(el.querySelector('litter-robot-status')).to.not.be.null;
       expect(el.querySelector('litter-robot-cleaning')).to.not.be.null;
       expect(el.querySelector('litter-robot-hopper')).to.not.be.null;
-      expect(el.querySelectorAll('litter-robot-robot-levels')).to.have.length(
-        1,
-      );
+      expect(el.querySelectorAll('litter-robot-levels')).to.have.length(1);
 
       // everything else is dropped
       expect(el.querySelector('.robot-image-stack')).to.be.null;
       expect(el.querySelector('litter-robot-status-panel')).to.be.null;
       expect(el.querySelector('litter-robot-controls-entity')).to.be.null;
       expect(el.querySelector('litter-robot-pet-graph')).to.be.null;
-      expect(el.querySelector('litter-robot-card-footer')).to.be.null;
+      expect(el.querySelector('litter-robot-stats')).to.be.null;
     });
 
-    it('should keep a small photo in mini when mini_image is set', async () => {
-      card.setConfig({
-        device_id: 'lr-1',
-        mini: true,
-        features: ['mini_image'],
-      });
+    it('should keep a small photo in mini when a picture is asked for', async () => {
+      card.setConfig({ device_id: 'lr-1', layout: 'mini', picture: 'small' });
       card.hass = mockHass;
 
       const el = await fixture(card.render() as TemplateResult);
@@ -261,20 +244,18 @@ describe('card.ts', () => {
       expect(el.querySelectorAll('.mini-image img')).to.have.length(1);
       expect(el.querySelector('.mini-body .card-title')).to.not.be.null;
       expect(
-        el.querySelectorAll('.mini-body litter-robot-robot-levels'),
+        el.querySelectorAll('.mini-body litter-robot-levels'),
       ).to.have.length(1);
       expect(el.querySelector('litter-robot-status-panel')).to.be.null;
     });
 
-    it('should keep the action buttons in mini when mini_actions is set', async () => {
-      for (const features of [
-        ['mini_actions'],
-        ['mini_actions', 'mini_image'],
-      ] as const) {
+    it('should keep the action buttons in mini when they are shown', async () => {
+      for (const picture of ['none', 'small'] as const) {
         card.setConfig({
           device_id: 'device_1',
-          mini: true,
-          features: [...features],
+          layout: 'mini',
+          picture,
+          actions: 'shown',
         });
         card.hass = mockHass;
 
@@ -287,75 +268,70 @@ describe('card.ts', () => {
       }
     });
 
+    type Graph = HTMLElement & {
+      metric?: string;
+      type?: string;
+      entities?: string[];
+    };
+    const graphsIn = (el: Element) =>
+      [...el.querySelectorAll('litter-robot-pet-graph')] as Graph[];
+    const cat = {
+      id: 'pet-1',
+      name: 'Cat',
+      weight: 'sensor.cat_weight',
+      visits: 'sensor.cat_visits',
+    };
+
     it('keeps a configured weight graph with auto-detected sensors', async () => {
-      card.setConfig({
-        ...mockConfig,
-        chonk: { presentation: 'graph', graph_type: 'statistics' },
-      });
-      scoopStub.returns({
-        ...mockDuty,
-        kitties: ['sensor.cat_weight'],
-      });
+      herdStub.returns([cat]);
+      card.setConfig({ ...mockConfig, weight: { presentation: 'statistics' } });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const graphs = el.querySelectorAll('litter-robot-pet-graph');
-      const weight = [...graphs].find(
-        (graph) =>
-          (graph as HTMLElement & { header?: string }).header === 'Pet weight',
-      ) as HTMLElement & { kitties?: string[] };
+      const weight = graphsIn(el).find((graph) => graph.metric === 'weight');
       expect(weight).to.exist;
-      expect(weight.kitties).to.deep.equal(['sensor.cat_weight']);
+      expect(weight!.type).to.equal('statistics');
+      expect(weight!.entities).to.deep.equal(['sensor.cat_weight']);
     });
 
-    it('should not render the weight graph when chonk is off', async () => {
-      card.setConfig({ ...mockConfig, chonk: { presentation: 'off' } });
+    it('should not render the weight graph when weight is off', async () => {
+      herdStub.returns([cat]);
+      card.setConfig({ ...mockConfig, weight: { presentation: 'off' } });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const headers = [...el.querySelectorAll('litter-robot-pet-graph')].map(
-        (graph) => (graph as HTMLElement & { header?: string }).header,
+      expect(graphsIn(el).map((graph) => graph.metric)).to.not.include(
+        'weight',
       );
-      expect(headers).to.not.include('Pet weight');
     });
 
     it('keeps a configured visits graph with auto-detected sensors', async () => {
+      herdStub.returns([cat]);
       card.setConfig({
         ...mockConfig,
-        visits: { presentation: 'graph', days_to_show: 14 },
-      });
-      scoopStub.returns({
-        ...mockDuty,
-        visits: ['sensor.ellie_visits_today'],
+        visits: { presentation: 'statistics', days_to_show: 14 },
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const visits = [...el.querySelectorAll('litter-robot-pet-graph')].find(
-        (graph) =>
-          (graph as HTMLElement & { header?: string }).header === 'Pet visits',
-      ) as HTMLElement & { kitties?: string[] };
+      const visits = graphsIn(el).find((graph) => graph.metric === 'visits');
       expect(visits).to.exist;
-      expect(visits.kitties).to.deep.equal(['sensor.ellie_visits_today']);
+      expect(visits!.entities).to.deep.equal(['sensor.cat_visits']);
     });
 
     it('should not render the visits graph when visits is off', async () => {
+      herdStub.returns([cat]);
       card.setConfig({ device_id: 'lr-1', visits: { presentation: 'off' } });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const headers = [...el.querySelectorAll('litter-robot-pet-graph')].map(
-        (graph) => (graph as HTMLElement & { header?: string }).header,
+      expect(graphsIn(el).map((graph) => graph.metric)).to.not.include(
+        'visits',
       );
-      expect(headers).to.not.include('Pet visits');
     });
 
     it('opts in to each seven-day trend independently', async () => {
-      scoopStub.returns({
-        ...mockDuty,
-        kitties: ['sensor.cat_weight'],
-        visits: ['sensor.cat_visits'],
-      });
+      herdStub.returns([cat]);
       for (const mode of ['neither', 'weight', 'visits', 'both']) {
         card.setConfig({
           ...mockConfig,
-          chonk:
+          weight:
             mode === 'weight' || mode === 'both'
               ? { presentation: 'trend' }
               : undefined,
@@ -382,22 +358,17 @@ describe('card.ts', () => {
     });
 
     it('should render both graphs independently', async () => {
-      scoopStub.returns({
-        ...mockDuty,
-        kitties: ['sensor.cat_weight'],
-        visits: ['sensor.ellie_visits_today'],
-      });
+      herdStub.returns([cat]);
       card.setConfig({
         ...mockConfig,
-        chonk: { presentation: 'off' },
-        visits: { presentation: 'graph' },
+        weight: { presentation: 'off' },
+        visits: { presentation: 'history' },
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const headers = [...el.querySelectorAll('litter-robot-pet-graph')].map(
-        (graph) => (graph as HTMLElement & { header?: string }).header,
-      );
-      expect(headers).to.deep.equal(['Pet visits']);
+      const graphs = graphsIn(el);
+      expect(graphs.map((graph) => graph.metric)).to.deep.equal(['visits']);
+      expect(graphs[0]!.type).to.equal('history');
     });
 
     it('should list pets under the hero when pets exist', async () => {
@@ -418,10 +389,10 @@ describe('card.ts', () => {
       expect(el.querySelector('.pets')).to.be.null;
     });
 
-    it('should skip pets entirely when hide_pets is set', async () => {
+    it('should skip pets entirely without show_pets', async () => {
       herdStub.returns([{ id: 'pet-1', name: 'Cat' }]);
       herdStub.resetHistory();
-      card.setConfig({ ...mockConfig, features: ['hide_pets'] });
+      card.setConfig({ ...mockConfig, show_pets: false });
       card.hass = mockHass;
 
       const el = await fixture(card.render() as TemplateResult);
@@ -429,7 +400,7 @@ describe('card.ts', () => {
       expect(el.querySelector('.pets')).to.be.null;
     });
 
-    it('should keep pets, graphs and footer behind a closed Details row by default', async () => {
+    it('should keep pets, graphs and stats behind a closed Details row by default', async () => {
       herdStub.returns([{ id: 'pet-1', name: 'Cat' }]);
       card.setConfig({ device_id: 'lr-1' });
       card.hass = mockHass;
@@ -438,12 +409,12 @@ describe('card.ts', () => {
       const toggle = el.querySelector('.details-toggle');
       expect(toggle?.getAttribute('aria-expanded')).to.equal('false');
       expect(el.querySelector('.details-body')).to.be.null;
-      expect(el.querySelector('litter-robot-card-footer')).to.be.null;
+      expect(el.querySelector('litter-robot-stats')).to.be.null;
       // the glance content stays on the card face
       expect(el.querySelector('.hero litter-robot-status-panel')).to.exist;
     });
 
-    it('groups the pet sections and footer under the activity disclosure heading', async () => {
+    it('groups the pet sections and stats under the activity disclosure heading', async () => {
       herdStub.returns([{ id: 'pet-1', name: 'Cat' }]);
       card.setConfig({ device_id: 'lr-1' });
       card.hass = mockHass;
@@ -463,7 +434,7 @@ describe('card.ts', () => {
       expect(label?.textContent?.trim()).to.equal('Activity & details');
       const body = root.getElementById(toggle.getAttribute('aria-controls')!)!;
       expect(body.querySelector('h4')?.textContent).to.equal('Pets');
-      expect(body.querySelector('litter-robot-card-footer')).to.exist;
+      expect(body.querySelector('litter-robot-stats')).to.exist;
       toggle.click();
       await card.updateComplete;
       expect(body.hidden).to.be.true;
@@ -471,38 +442,34 @@ describe('card.ts', () => {
 
     it('should render the level meters inside the hero', async () => {
       const el = await fixture(card.render() as TemplateResult);
-      expect(el.querySelector('.hero litter-robot-robot-levels')).to.exist;
+      expect(el.querySelector('.hero litter-robot-levels')).to.exist;
     });
 
+    const levelsLayout = (el: Element) =>
+      el.querySelector<HTMLElementTagNameMap['litter-robot-levels']>(
+        'litter-robot-levels',
+      )!.layout;
+
     it('stacks the levels on the plain mini card only', async () => {
-      const inline = async (features: Config['features']) => {
-        card.setConfig({ ...mockConfig, mini: true, features });
+      const layout = async (picture: Config['picture']) => {
+        card.setConfig({ ...mockConfig, layout: 'mini', picture });
         card.hass = mockHass;
-        const el = await fixture(card.render() as TemplateResult);
-        return (
-          el.querySelector('litter-robot-robot-levels') as HTMLElement & {
-            stacked: boolean;
-          }
-        ).stacked;
+        return levelsLayout(await fixture(card.render() as TemplateResult));
       };
-      expect(await inline([])).to.be.true;
+      expect(await layout('none')).to.equal('stacked');
       // beside its picture the mini card has the full card's large readings
-      expect(await inline(['mini_image'])).to.be.false;
+      expect(await layout('small')).to.equal('large');
     });
 
     it('puts the mini levels side by side when asked', async () => {
       card.setConfig({
         ...mockConfig,
-        mini: true,
-        mini_levels: 'side_by_side',
+        layout: 'mini',
+        levels: 'side_by_side',
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
-      const levels = el.querySelector(
-        'litter-robot-robot-levels',
-      ) as HTMLElement & { stacked: boolean; inline: boolean };
-      expect(levels.stacked).to.be.false;
-      expect(levels.inline).to.be.true;
+      expect(levelsLayout(el)).to.equal('inline');
     });
 
     it('should render hopper badge in the title row when hopper entities exist', async () => {
@@ -581,14 +548,12 @@ describe('card.ts', () => {
         'Reinsert waste drawer',
         'Clean laser sensors',
       ]);
-      expect(card.shadowRoot!.querySelector('litter-robot-litter-status')).to.be
-        .null;
+      expect(card.shadowRoot!.querySelector('litter-robot-status')).to.be.null;
       await update('off', 'on');
       expect(labels()).to.deep.equal(['Clean laser sensors']);
       await update('off', 'off');
       expect(labels()).to.be.empty;
-      expect(card.shadowRoot!.querySelector('litter-robot-litter-status')).to
-        .exist;
+      expect(card.shadowRoot!.querySelector('litter-robot-status')).to.exist;
     });
 
     describe('connection, sleep and power', () => {
@@ -620,7 +585,7 @@ describe('card.ts', () => {
           { online: 'binary_sensor.online' },
           { 'binary_sensor.online': 'off' },
         );
-        expect(status.querySelector('litter-robot-litter-status')).to.be.null;
+        expect(status.querySelector('litter-robot-status')).to.be.null;
         expect(text(status.querySelector('.chip'))).to.equal('Offline');
         expect(text(status.querySelector('.status-advice'))).to.equal(
           "Check the robot's power and Wi-Fi.",
@@ -632,7 +597,7 @@ describe('card.ts', () => {
           { sleeping: 'binary_sensor.sleeping' },
           { 'binary_sensor.sleeping': 'on' },
         );
-        expect(status.querySelector('litter-robot-litter-status')).to.be.null;
+        expect(status.querySelector('litter-robot-status')).to.be.null;
         expect(text(status.querySelector('.chip'))).to.equal('Sleeping');
       });
 
@@ -641,7 +606,7 @@ describe('card.ts', () => {
           { sleeping: 'binary_sensor.sleeping' },
           { 'binary_sensor.sleeping': 'on', 'sensor.lr_status': 'dfs' },
         );
-        expect(status.querySelector('litter-robot-litter-status')).to.exist;
+        expect(status.querySelector('litter-robot-status')).to.exist;
       });
 
       it('raises battery backup when mains power is off', async () => {
@@ -667,7 +632,7 @@ describe('card.ts', () => {
             'binary_sensor.power': 'on',
           },
         );
-        expect(status.querySelector('litter-robot-litter-status')).to.exist;
+        expect(status.querySelector('litter-robot-status')).to.exist;
         expect(status.querySelector('.device-alert')).to.be.null;
         expect(status.querySelector('.status-advice')).to.be.null;
       });
@@ -757,8 +722,8 @@ describe('card.ts', () => {
       scoopStub.returns({ ...mockDuty, model: 'Litter-Robot 4' });
       card.setConfig({
         ...mockConfig,
-        mini: true,
-        features: ['mini_image'],
+        layout: 'mini',
+        picture: 'small',
         ramp: 'black',
         hopper_artwork: 'installed',
       });
@@ -812,8 +777,8 @@ describe('card.ts', () => {
       card.setConfig({
         ...mockConfig,
         color: 'black',
-        ramp: 'auto',
-        features: ['animate_cleaning'],
+        ramp: 'match',
+        animate_cleaning: true,
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
@@ -836,7 +801,7 @@ describe('card.ts', () => {
       for (const [color, rampColor, expectedRamp] of [
         ['white', 'black', 'black'],
         ['black', 'white', 'white'],
-        ['black', 'auto', 'black'],
+        ['black', 'match', 'black'],
       ] as const) {
         card.setConfig({
           ...mockConfig,
@@ -854,24 +819,24 @@ describe('card.ts', () => {
       }
     });
 
-    it('shows the mini photo when asked, whatever the full card hides', async () => {
-      card.setConfig({
-        ...mockConfig,
-        mini: true,
-        features: ['mini_image', 'hide_image'],
-      });
+    it('draws a large picture small on the mini card, and none by default', async () => {
+      card.setConfig({ ...mockConfig, layout: 'mini', picture: 'large' });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
       expect(el.querySelector('.mini-image img')).to.exist;
+      expect(el.querySelector('.hero.side')).to.be.null;
+      card.setConfig({ ...mockConfig, layout: 'mini' });
+      const plain = await fixture(card.render() as TemplateResult);
+      expect(plain.querySelector('.mini-image')).to.be.null;
     });
 
     it('draws the LR4 stairs in mini when its photo is visible', async () => {
       scoopStub.returns({ ...mockDuty, model: null, serial_number: 'LR4-01' });
       card.setConfig({
         ...mockConfig,
-        mini: true,
-        ramp: 'auto',
-        features: ['mini_image'],
+        layout: 'mini',
+        picture: 'small',
+        ramp: 'match',
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
@@ -880,21 +845,17 @@ describe('card.ts', () => {
       ).to.equal('ramp:lr4|white');
     });
 
-    for (const [model, ramp, features] of [
-      ['Litter-Robot 3', 'black', []],
-      ['Evo', 'black', []],
-      ['Whisker', 'black', []],
-      ['Litter-Robot 4', 'none', []],
-      ['Litter-Robot 4', undefined, []],
-      ['Litter-Robot 5', 'black', ['hide_image']],
+    for (const [model, ramp, picture] of [
+      ['Litter-Robot 3', 'black', 'auto'],
+      ['Evo', 'black', 'auto'],
+      ['Whisker', 'black', 'auto'],
+      ['Litter-Robot 4', 'none', 'auto'],
+      ['Litter-Robot 4', undefined, 'auto'],
+      ['Litter-Robot 5', 'black', 'none'],
     ] as const) {
-      it(`omits the ramp image for ${model}, ramp ${ramp}, features [${features}]`, async () => {
+      it(`omits the ramp image for ${model}, ramp ${ramp}, picture ${picture}`, async () => {
         scoopStub.returns({ ...mockDuty, model, serial_number: null });
-        card.setConfig({
-          ...mockConfig,
-          ramp,
-          features: [...features],
-        });
+        card.setConfig({ ...mockConfig, ramp, picture });
         card.hass = mockHass;
         const el = await fixture(card.render() as TemplateResult);
         expect(el.querySelector('.ramped-photo')).to.be.null;
@@ -910,8 +871,8 @@ describe('card.ts', () => {
       card.setConfig({
         ...mockConfig,
         artwork: 'lr5',
-        ramp: 'auto',
-        features: ['animate_cleaning'],
+        ramp: 'match',
+        animate_cleaning: true,
       });
       card.hass = mockHass;
       const el = await fixture(card.render() as TemplateResult);
@@ -927,8 +888,8 @@ describe('card.ts', () => {
       card.setConfig({
         ...mockConfig,
         artwork: 'auto',
-        ramp: 'auto',
-        features: ['animate_cleaning'],
+        ramp: 'match',
+        animate_cleaning: true,
       });
       const own = await fixture(card.render() as TemplateResult);
       expect(own.querySelector('img')?.getAttribute('src')).to.match(
@@ -956,36 +917,24 @@ describe('card.ts', () => {
       expect(el.querySelector('.hero.side.start')).to.exist;
       card.setConfig({
         ...mockConfig,
-        picture_size: 'large',
-        picture_side: 'right',
+        picture: 'large',
+        picture_side: 'end',
       });
       const right = await fixture(card.render() as TemplateResult);
       expect(right.querySelector('.hero.side.end')).to.exist;
-      expect(
-        (
-          el.querySelector('litter-robot-robot-levels') as HTMLElement & {
-            stacked: boolean;
-          }
-        ).stacked,
-      ).to.be.true;
+      expect(levelsLayout(el)).to.equal('stacked');
 
       // a thumbnail keeps the levels side by side
-      card.setConfig({ ...mockConfig, picture_size: 'small' });
+      card.setConfig({ ...mockConfig, picture: 'small' });
       const small = await fixture(card.render() as TemplateResult);
       expect(small.querySelector('.hero.side')).to.be.null;
       expect(small.querySelector('.robot-image-stack')).to.exist;
 
       // with no picture to enlarge, the card is laid out as usual
-      card.setConfig({ ...mockConfig, features: ['hide_image'] });
+      card.setConfig({ ...mockConfig, picture: 'none' });
       const plain = await fixture(card.render() as TemplateResult);
       expect(plain.querySelector('.hero.side')).to.be.null;
-      expect(
-        (
-          plain.querySelector('litter-robot-robot-levels') as HTMLElement & {
-            stacked: boolean;
-          }
-        ).stacked,
-      ).to.be.false;
+      expect(levelsLayout(plain)).to.equal('large');
     });
 
     it('should resolve the robot image from duty model/serial and config color', async () => {
@@ -1061,7 +1010,7 @@ describe('card.ts', () => {
           ),
         ).to.exist;
         expect(styles.cssText).to.include(
-          '--litter-robot-controls-end: var(--litter-robot-controls-top)',
+          '--_lr-controls-end: var(--_lr-controls-top)',
         );
       } finally {
         card.remove();
@@ -1073,11 +1022,9 @@ describe('card.ts', () => {
         if (layout !== 'full')
           card.setConfig({
             ...mockConfig,
-            mini: true,
-            features:
-              layout === 'mini'
-                ? ['mini_actions']
-                : ['mini_image', 'mini_actions'],
+            layout: 'mini',
+            actions: 'shown',
+            picture: layout === 'mini' ? 'none' : 'small',
           });
         scoopStub.returns({
           ...mockDuty,
@@ -1181,6 +1128,56 @@ describe('card.ts', () => {
     });
   });
 
+  describe('redrawing', () => {
+    const stateOf = (state: string) => ({ state, attributes: {} });
+    const redrawsFor = (id: string) => {
+      const update = stub(card, 'requestUpdate');
+      try {
+        card.hass = {
+          ...mockHass,
+          states: { ...mockHass.states, [id]: stateOf('changed') },
+        } as unknown as HomeAssistant;
+        return update.called;
+      } finally {
+        update.restore();
+      }
+    };
+
+    // the parts draw from the `hass` the card hands them when it draws, so
+    // the card draws again for every entity any of them reads
+    it('draws again for the robot, its pets, their graphs and the cleaning badge', () => {
+      herdStub.returns([
+        {
+          id: 'pet-1',
+          name: 'Cat',
+          weight: 'sensor.cat_weight',
+          visits: 'sensor.cat_visits',
+          image: 'image.cat',
+        },
+      ]);
+      card.setConfig({
+        ...mockConfig,
+        cleaning_entity: 'input_boolean.needs_cleaning',
+        weight: { presentation: 'trend', entities: ['sensor.scale'] },
+      });
+      for (const id of [
+        'sensor.waste',
+        'sensor.lr_status',
+        'sensor.cat_weight',
+        'sensor.cat_visits',
+        'image.cat',
+        'sensor.scale',
+        'input_boolean.needs_cleaning',
+      ]) {
+        expect(redrawsFor(id), id).to.be.true;
+      }
+    });
+
+    it('does not draw again for an entity nothing on it reads', () => {
+      expect(redrawsFor('light.kitchen')).to.be.false;
+    });
+  });
+
   describe('getConfigElement()', () => {
     it('should return a litter-robot-card-editor element', () => {
       const el = LitterRobotCard.getConfigElement();
@@ -1198,17 +1195,13 @@ describe('card.ts', () => {
     it('estimates a masonry height from the layout', () => {
       card.setConfig({ device_id: 'lr-1' });
       expect(card.getCardSize()).to.equal(6);
-      card.setConfig({ device_id: 'lr-1', features: ['expand_details'] });
+      card.setConfig({ device_id: 'lr-1', details: 'expanded' });
       expect(card.getCardSize()).to.equal(10);
-      card.setConfig({ device_id: 'lr-1', features: ['hide_image'] });
+      card.setConfig({ device_id: 'lr-1', picture: 'none' });
       expect(card.getCardSize()).to.equal(4);
-      card.setConfig({ device_id: 'lr-1', mini: true });
+      card.setConfig({ device_id: 'lr-1', layout: 'mini' });
       expect(card.getCardSize()).to.equal(2);
-      card.setConfig({
-        device_id: 'lr-1',
-        mini: true,
-        features: ['mini_actions'],
-      });
+      card.setConfig({ device_id: 'lr-1', layout: 'mini', actions: 'shown' });
       expect(card.getCardSize()).to.equal(3);
     });
 

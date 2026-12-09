@@ -21,7 +21,7 @@ export const petStatesStyles = css`
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     gap: 0 32px;
-    padding: 4px var(--litter-robot-inset, 16px) 10px;
+    padding: 4px var(--_lr-inset, 16px) 10px;
   }
 
   /**
@@ -88,7 +88,7 @@ export const petStatesStyles = css`
     position: relative;
     max-width: 100%;
     border-radius: 4px;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     font-size: 0.9375rem;
     line-height: 1.3;
     text-align: start;

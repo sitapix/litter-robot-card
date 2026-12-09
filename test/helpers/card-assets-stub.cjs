@@ -33,7 +33,7 @@ const ASSETS = {
     lr4: ramp('lr4', [-8, -108, 832, 1040]),
     lr5: ramp('lr5', [-4, -45, 720, 900]),
   },
-  GLOBE_CLIPS: { white: 'clip:white', black: 'clip:black' },
+  GLOBE_CLIPS: { 'lr5-white': 'clip:white', 'lr5-black': 'clip:black' },
   GLOBE_OPENING: 'mask',
 };
 

@@ -9,6 +9,7 @@ import {
   type SpringCurve,
 } from '@common/popover';
 import { fireEvent } from '@hass/common/dom/fire_event';
+import type { ControlsStyle } from '@type/config';
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { LitterRobotControlsEntity } from './controls-entity';
@@ -86,10 +87,10 @@ export class LitterRobotControlsSheet extends LitElement {
       border: 0;
       border-radius: 26px;
       overflow: hidden;
-      background: var(--litter-robot-sheet);
+      background: var(--_lr-sheet);
       color: inherit;
       box-shadow:
-        0 0 0 0.5px var(--litter-robot-hairline),
+        0 0 0 0.5px var(--_lr-hairline),
         0 12px 44px rgb(0 0 0 / 22%);
       overscroll-behavior: contain;
     }
@@ -109,8 +110,8 @@ export class LitterRobotControlsSheet extends LitElement {
       background: rgb(0 0 0 / 32%);
     }
     ::slotted(*) {
-      --litter-robot-controls-top: 12px;
-      --litter-robot-controls-end: 12px;
+      --_lr-controls-top: 12px;
+      --_lr-controls-end: 12px;
       display: block;
       block-size: 100%;
     }
@@ -130,7 +131,7 @@ export class LitterRobotControlsSheet extends LitElement {
    * once, as it opens.
    */
   @property()
-  mode: 'auto' | 'popover' | 'sheet' = 'auto';
+  mode: Exclude<ControlsStyle, 'card'> = 'auto';
 
   private _dialog?: HTMLDialogElement;
   private _closing = false;

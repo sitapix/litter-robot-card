@@ -29,10 +29,10 @@ Replace `YOUR_DEVICE_ID` with the id from the device page in Home Assistant, or 
 - Human-readable status with a colored icon, next to the litter and waste levels
 - Start cycle and Mark drawer empty on the face, with Reset robot in Device controls
 - Device controls for lighting, cycle delay, panel lock, and supported LR5 maintenance and sleep settings
-- A **Details** row that opens the pet list, today's visits, optional weight and visit histories, and the footer stats
+- A **Details** row that opens the pet list, today's visits, optional weight and visit histories, and the stats
 - Pet weight graph — history or long-term statistics (auto-detects multiple cats)
-- **LitterHopper status badge** on LR4 and LR5 when a LitterHopper is attached (optional hopper footer items too)
-- Gauge percentages and a customizable footer
+- **LitterHopper status badge** on LR4 and LR5 when a LitterHopper is attached (optional hopper stats too)
+- Gauge percentages and customizable stats
 - A separate **pet card** that shows each cat's weight and visits once, however many robots you have
 
 ![The card with Details open: pets, today, weight and visit history, and totals](assets/details.webp)

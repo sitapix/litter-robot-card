@@ -1,3 +1,4 @@
+import { computeDomain } from '@hass/common/entity/compute_domain';
 import type { EntityRegistryDisplayEntry } from '@hass/data/entity/entity_registry';
 import type { HomeAssistant } from '@hass/types';
 
@@ -92,7 +93,7 @@ export const isPetVisitsEntity = (
 
 /** Whether an entity is a pet's photo from the Whisker app. */
 export const isPetImageEntity = (entity: EntityRegistryDisplayEntry): boolean =>
-  entity.entity_id.startsWith(`${PET_IMAGE_DOMAIN}.`);
+  computeDomain(entity.entity_id) === PET_IMAGE_DOMAIN;
 
 /**
  * A device's name: the one the user gave it in Home Assistant, else the

@@ -1,11 +1,10 @@
 import type { PetReport } from '@/types/types';
+import { HassElement } from '@cards/components/hass-element';
 import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
-import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
 import { stateDisplay } from '@hass/render/state-display';
-import type { EntityState } from '@type/entity';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import type { HassEntity } from '@hass/ws/types';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { petAvatar, petAvatarStyles } from './avatar';
@@ -16,10 +15,12 @@ import { petStatesStyles as styles } from './styles';
  * sensor's own unit is always "visits", which would read "1 visits"; and a
  * sensor with no count to give ("Unavailable") is not "today" anything, so
  * that case is left to the plain state.
- * @param {EntityState} state - The visits sensor state
+ * @param {HassEntity} state - The visits sensor state
  * @returns {string | undefined} The caption, or undefined without a count
  */
-export const visitsToday = (state: EntityState): string | undefined => {
+export const visitsToday = (
+  state: Pick<HassEntity, 'state'>,
+): string | undefined => {
   const count = Number(state.state);
   if (state.state.trim() === '' || !Number.isFinite(count)) return undefined;
   return localize(
@@ -30,25 +31,15 @@ export const visitsToday = (state: EntityState): string | undefined => {
 
 /** One row per pet: its name, visits today, and current weight. */
 @customElement('litter-robot-pet-states')
-export class LitterRobotPetStates extends SubscribeEntityStateMixin(
-  HassConfigMixin(LitElement),
-) {
+export class LitterRobotPetStates extends HassElement {
   static override readonly styles = [petAvatarStyles, styles];
 
   /** Pets to list, in display order. */
   @property({ attribute: false })
   pets: PetReport[] = [];
 
-  /**
-   * Populate the mixin's entity list before it subscribes (same pattern as the
-   * hopper badge). Pets come from the device registry, so the list is settled
-   * by the time the card renders this element.
-   */
-  override connectedCallback(): void {
-    this.entities = this.pets.flatMap((pet) =>
-      [pet.weight, pet.visits, pet.image].filter((id): id is string => !!id),
-    );
-    super.connectedCallback();
+  protected override get watched() {
+    return this.pets.flatMap((pet) => [pet.weight, pet.visits, pet.image]);
   }
 
   /**
@@ -67,7 +58,7 @@ export class LitterRobotPetStates extends SubscribeEntityStateMixin(
           (pet) => pet.id,
           (pet, index) => html`
             <div class="pet">
-              ${petAvatar(this.hass, pet, index, this.states[pet.image ?? ''])}
+              ${petAvatar(this.hass, pet, index, this.stateOf(pet.image))}
               <div class="pet-text">
                 <span class="pet-name">${pet.name}</span>
                 ${this._renderStat(pet.visits, 'pet-visits')}
@@ -83,7 +74,6 @@ export class LitterRobotPetStates extends SubscribeEntityStateMixin(
   /**
    * Renders one metric as a button that opens the sensor's more-info dialog,
    * or nothing when the pet has no such sensor (or it has not reported yet).
-   * Reading through `states` keeps the value live.
    * @param {string | undefined} entityId - The pet sensor to render
    * @param {'pet-visits' | 'pet-weight'} kind - The metric, also its class
    * @returns {TemplateResult} The rendered metric
@@ -92,7 +82,7 @@ export class LitterRobotPetStates extends SubscribeEntityStateMixin(
     entityId: string | undefined,
     kind: 'pet-visits' | 'pet-weight',
   ): TemplateResult | typeof nothing {
-    const state = entityId ? this.states[entityId] : undefined;
+    const state = this.stateOf(entityId);
     if (!entityId || !state) {
       return nothing;
     }

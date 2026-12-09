@@ -1,83 +1,89 @@
-import type { Config, GraphSectionConfig } from '@/types/config';
 import type { PetReport } from '@/types/types';
 import '@cards/components/collapsible-section';
 import { graphStyles as styles } from '@cards/components/graph-styles';
+import { HassElement } from '@cards/components/hass-element';
 import { localize } from '@common/localize';
 import {
   buildGraphConfig,
   graphPresentation,
-  VISITS_GRAPH_DEFAULTS,
-  WEIGHT_GRAPH_DEFAULTS,
-  type GraphDefaults,
-  type GraphOptions,
 } from '@delegates/utils/graph-config';
-import type { PetMetric } from '@delegates/utils/pet-trend';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
 import { createCardElement } from '@hass/render/create-card-element';
 import type { HomeAssistant } from '@hass/types';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import {
+  GRAPH_DEFAULTS,
+  type GraphSectionConfig,
+  type GraphType,
+  type PetMetric,
+} from '@type/config';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import './pet-trend';
 
-/** The robot and standalone pet card share the same history display options. */
+/**
+ * One pet graph section, as either card shows it: nothing, the trend, or one
+ * of Home Assistant's graphs.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @param {PetMetric} metric - What the section plots
+ * @param {GraphSectionConfig | undefined} section - The section's config
+ * @param {string[]} entities - What it plots, from `graphEntities`; the
+ * caller keeps the list while it is unchanged, so a graph is not built again
+ * @param {PetReport[]} pets - The household's pets
+ * @returns {TemplateResult | typeof nothing} The section
+ */
 export function renderPetHistory(
   hass: HomeAssistant,
   metric: PetMetric,
-  entities: string[] | undefined,
-  options: GraphSectionConfig | undefined,
-  pets: PetReport[] = [],
-  fallback: 'off' | 'graph' = 'off',
+  section: GraphSectionConfig | undefined,
+  entities: string[],
+  pets: PetReport[],
 ): TemplateResult | typeof nothing {
-  const display = graphPresentation(options, fallback);
-  if (display === 'off' || !entities?.length) return nothing;
-  if (display === 'trend') {
+  const presentation = graphPresentation(section);
+  if (presentation === 'off' || !entities.length) return nothing;
+  if (presentation === 'trend') {
     return html`<litter-robot-pet-trend
       .hass=${hass}
       .entities=${entities}
       .pets=${pets}
       .metric=${metric}
-      .collapsed=${!!options?.collapsed}
+      .collapsed=${!!section?.collapsed}
     ></litter-robot-pet-trend>`;
   }
   return html`<litter-robot-pet-graph
     .hass=${hass}
-    .kitties=${entities}
-    .header=${localize(metric === 'weight' ? 'graph.weight' : 'graph.visits')}
-    .options=${options}
-    .defaults=${metric === 'weight' ? WEIGHT_GRAPH_DEFAULTS : VISITS_GRAPH_DEFAULTS}
+    .entities=${entities}
+    .metric=${metric}
+    .type=${presentation}
+    .options=${section}
   ></litter-robot-pet-graph>`;
 }
 
 /**
  * Renders a pet metric graph by wrapping one of HA's built-in graph cards.
- * Shared by weight and visits — callers pass the section header, entities,
- * user options, and per-graph defaults.
+ * Shared by weight and visits; the metric names the section and picks the
+ * graph's defaults.
  */
 @customElement('litter-robot-pet-graph')
-export class LitterRobotPetGraph extends HassConfigMixin<
-  typeof LitElement,
-  Config
->(LitElement) {
+export class LitterRobotPetGraph extends HassElement {
   /**
    * Returns the component's styles
    */
   static override readonly styles = styles;
 
-  /** Title shown on the collapsible section. */
+  /** What the graph plots, which names the section and picks its defaults. */
   @property({ attribute: false })
-  header = '';
+  metric: PetMetric = 'weight';
+
+  /** Which of Home Assistant's graphs to wrap. */
+  @property({ attribute: false })
+  type: GraphType = 'statistics';
 
   /** Entity ids to plot. */
   @property({ attribute: false })
-  kitties: string[] = [];
+  entities: string[] = [];
 
-  /** User-supplied graph options for this section. */
+  /** The section's options. */
   @property({ attribute: false })
-  options?: GraphOptions;
-
-  /** Fallbacks for unset options. */
-  @property({ attribute: false })
-  defaults!: GraphDefaults;
+  options?: GraphSectionConfig;
 
   /**
    * Set once the viewer expands the section. While the section is collapsed,
@@ -94,7 +100,7 @@ export class LitterRobotPetGraph extends HassConfigMixin<
    * @returns {TemplateResult} The rendered HTML template
    */
   override render(): TemplateResult | typeof nothing {
-    if (!this.kitties.length || !this.defaults) {
+    if (!this.entities.length) {
       return nothing;
     }
 
@@ -102,7 +108,7 @@ export class LitterRobotPetGraph extends HassConfigMixin<
     const revealed = this._revealed || !this.options?.collapsed;
 
     return html`<litter-robot-collapsible-section
-      .header=${this.header}
+      .header=${localize(this.metric === 'weight' ? 'graph.weight' : 'graph.visits')}
       .collapsed=${!!this.options?.collapsed}
       @expanded-will-change=${this._onExpandedWillChange}
     >
@@ -111,7 +117,12 @@ export class LitterRobotPetGraph extends HassConfigMixin<
           ? html`<div class="graph">
               ${createCardElement(
                 this.hass,
-                buildGraphConfig(this.kitties, this.options, this.defaults),
+                buildGraphConfig(
+                  this.entities,
+                  this.type,
+                  this.options,
+                  GRAPH_DEFAULTS[this.metric],
+                ),
               )}
             </div>`
           : nothing

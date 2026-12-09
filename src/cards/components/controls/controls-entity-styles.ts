@@ -34,16 +34,16 @@ export const controlsEntityStyles = css`
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--litter-robot-glass);
+    background: var(--_lr-glass);
     /* no drawn edge: a soft shadow is what lifts the disc off a white card */
     box-shadow:
       inset 0 0 0 0.5px
         color-mix(
           in srgb,
-          var(--primary-text-color) var(--litter-robot-glass-edge, 4%),
+          var(--primary-text-color) var(--_lr-glass-edge, 4%),
           transparent
         ),
-      var(--litter-robot-glass-rim, 0 0 transparent),
+      var(--_lr-glass-rim, 0 0 transparent),
       0 1px 3px rgb(0 0 0 / 7%),
       0 5px 18px rgb(0 0 0 / 10%);
     ${pressRelease}
@@ -54,7 +54,7 @@ export const controlsEntityStyles = css`
       background: color-mix(
         in srgb,
         var(--primary-text-color) 4%,
-        var(--litter-robot-glass)
+        var(--_lr-glass)
       );
     }
   }
@@ -62,7 +62,7 @@ export const controlsEntityStyles = css`
     background: color-mix(
       in srgb,
       var(--primary-text-color) 8%,
-      var(--litter-robot-glass)
+      var(--_lr-glass)
     );
     ${pressReleaseActive}
   }
@@ -72,27 +72,23 @@ export const controlsEntityStyles = css`
   .controls-view {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--litter-robot-controls-top) auto minmax(0, 1fr);
+    grid-template-rows: var(--_lr-controls-top) auto minmax(0, 1fr);
     block-size: 100%;
-    background: var(--litter-robot-sheet);
+    background: var(--_lr-sheet);
   }
   /* The material covers the top inset and the heading. The rows slide underneath both. */
   .controls-view[data-scrolled]::before {
     content: '';
     grid-area: 1 / 1 / 3;
     z-index: 1;
-    background: var(--litter-robot-sheet);
-    box-shadow: inset 0 -0.5px var(--litter-robot-hairline);
+    background: var(--_lr-sheet);
+    box-shadow: inset 0 -0.5px var(--_lr-hairline);
   }
   @supports (
     (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))
   ) {
     .controls-view[data-scrolled]::before {
-      background: color-mix(
-        in srgb,
-        var(--litter-robot-sheet) 58%,
-        transparent
-      );
+      background: color-mix(in srgb, var(--_lr-sheet) 58%, transparent);
       -webkit-backdrop-filter: blur(12px) saturate(140%);
       backdrop-filter: blur(12px) saturate(140%);
     }
@@ -103,8 +99,8 @@ export const controlsEntityStyles = css`
     .controls-view[data-scrolled]::before {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-      background: var(--litter-robot-sheet);
-      border-block-end: 1px solid var(--litter-robot-hairline);
+      background: var(--_lr-sheet);
+      border-block-end: 1px solid var(--_lr-hairline);
       box-shadow: none;
     }
   }
@@ -115,7 +111,7 @@ export const controlsEntityStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-inline: 20px var(--litter-robot-controls-end, 20px);
+    padding-inline: 20px var(--_lr-controls-end, 20px);
   }
   .panel-heading h2 {
     flex: 1;
@@ -123,7 +119,7 @@ export const controlsEntityStyles = css`
     margin: 0;
     font: inherit;
     font-size: 1.1875rem;
-    font-weight: var(--litter-robot-headline-weight);
+    font-weight: var(--_lr-headline-weight);
     letter-spacing: -0.015em;
     color: var(--primary-text-color);
   }
@@ -134,11 +130,7 @@ export const controlsEntityStyles = css`
     (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))
   ) {
     .controls-button span {
-      background: color-mix(
-        in srgb,
-        var(--litter-robot-glass) 70%,
-        transparent
-      );
+      background: color-mix(in srgb, var(--_lr-glass) 70%, transparent);
       -webkit-backdrop-filter: blur(14px) saturate(180%);
       backdrop-filter: blur(14px) saturate(180%);
     }
@@ -149,8 +141,8 @@ export const controlsEntityStyles = css`
     .controls-button span {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-      background: var(--litter-robot-glass);
-      box-shadow: inset 0 0 0 1px var(--litter-robot-hairline);
+      background: var(--_lr-glass);
+      box-shadow: inset 0 0 0 1px var(--_lr-hairline);
     }
   }
   .controls-rows {
@@ -162,7 +154,7 @@ export const controlsEntityStyles = css`
     overflow-y: auto;
     overflow-anchor: none;
     overscroll-behavior: contain;
-    scroll-padding-block-start: calc(var(--litter-robot-controls-top) + 44px);
+    scroll-padding-block-start: calc(var(--_lr-controls-top) + 44px);
     /*
      * The rows scroll under the heading, so the scroller is as tall as the card
      * and any scrollbar runs behind the heading and into the round corners. Like
@@ -192,20 +184,20 @@ export const controlsEntityStyles = css`
     min-width: 0;
     padding-inline: 14px;
     border-radius: 14px;
-    background: var(--litter-robot-group);
+    background: var(--_lr-group);
   }
   .group > * + * {
-    border-block-start: 0.5px solid var(--litter-robot-hairline);
+    border-block-start: 0.5px solid var(--_lr-hairline);
   }
   @media (forced-colors: active), (prefers-contrast: more) {
     .group {
-      border: 1px solid var(--litter-robot-hairline);
+      border: 1px solid var(--_lr-hairline);
     }
   }
   /* an action on the sheet itself is filled like the groups beside it */
   .controls-list > litter-robot-status-panel-item,
   .paired > litter-robot-status-panel-item {
-    --litter-robot-fill: var(--litter-robot-group);
+    --_lr-fill: var(--_lr-group);
   }
   /* a group and the action that belongs to it, closer than two groups are */
   .paired {
@@ -215,10 +207,10 @@ export const controlsEntityStyles = css`
   }
   .controls-list > p {
     margin: 8px 4px;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   .day + .day {
-    border-block-start: 0.5px solid var(--litter-robot-hairline);
+    border-block-start: 0.5px solid var(--_lr-hairline);
   }
   .day h3 {
     margin: 12px 0 0;

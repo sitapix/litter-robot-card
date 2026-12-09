@@ -9,8 +9,6 @@ import {
 } from '@common/pet-entities';
 import type { HomeAssistant } from '@hass/types';
 
-/** Name used when a pet device has none of its own. */
-
 /**
  * Collects the household's pets from Home Assistant. The integration gives each
  * pet its own device, so entities are grouped by `device_id` and the device
@@ -62,12 +60,3 @@ export const herdKitties = (
 
   return [...byDevice.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
-
-/**
- * Names every sensor a list of pets reads. A component that subscribes when
- * it is mounted is keyed on this, so a pet arriving later is picked up.
- */
-export const petKey = (pets: PetReport[]): string =>
-  pets
-    .map((pet) => `${pet.id}:${pet.weight}:${pet.visits}:${pet.image}`)
-    .join('|');

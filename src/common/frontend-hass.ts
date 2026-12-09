@@ -1,28 +1,15 @@
 import { memo } from '@common/memo';
 import type { HomeAssistant } from '@hass/types';
 
-/**
- * Parts of the frontend's `hass` object that the vendored `HomeAssistant`
- * type does not declare. Read them through the helpers below so the gap is
- * described once rather than cast at every use.
+/*
+ * Home Assistant always hands over a whole `hass`. A card in the picker's
+ * preview, the demo and the tests hand over part of one, so what is not
+ * there yet is read with care here, once.
  */
-interface FrontendHass {
-  /** Resolves a path against the Home Assistant server. */
-  hassUrl?: (path: string) => string;
-  config?: { time_zone?: string };
-
-  locale?: {
-    /** The viewer's clock preference: '12', '24', or a follow-locale value. */
-    time_format?: string;
-
-    /** Whose clock times are shown on: 'local' (the browser's) or 'server'. */
-    time_zone?: string;
-  };
-}
 
 /** Recorder groups daily statistics in the server's time zone. */
 export const recorderTimeZone = (hass: HomeAssistant): string | undefined =>
-  (hass as FrontendHass).config?.time_zone;
+  hass.config?.time_zone;
 
 /**
  * Resolves a server path (an `entity_picture`, say) to a URL that loads from
@@ -32,7 +19,7 @@ export const recorderTimeZone = (hass: HomeAssistant): string | undefined =>
  * @returns {string} The URL to load
  */
 export const hassUrl = (hass: HomeAssistant, path: string): string =>
-  (hass as FrontendHass).hassUrl?.(path) ?? path;
+  hass.hassUrl?.(path) ?? path;
 
 /** The language the viewer reads Home Assistant in. */
 export const viewerLanguage = (hass: HomeAssistant): string | undefined =>
@@ -45,13 +32,11 @@ export const viewerLanguage = (hass: HomeAssistant): string | undefined =>
  * @returns {string} The time of day
  */
 export const formatTime = (hass: HomeAssistant, time: number): string => {
-  const format = (hass as FrontendHass).locale?.time_format;
+  const format = hass.locale?.time_format;
   const hour12 = format === '12' ? true : format === '24' ? false : undefined;
 
   const timeZone =
-    (hass as FrontendHass).locale?.time_zone === 'server'
-      ? recorderTimeZone(hass)
-      : undefined;
+    hass.locale?.time_zone === 'server' ? recorderTimeZone(hass) : undefined;
   const language = viewerLanguage(hass);
   return memo(
     timeFormats,

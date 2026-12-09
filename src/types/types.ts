@@ -112,12 +112,6 @@ export interface DutyReport {
 
   /** On while mains power is connected (`translation_key` power_status; LR3 and LR4) */
   power_status?: string;
-
-  /** Pet weight sensor entity ids (configured, else auto-detected) */
-  kitties?: string[];
-
-  /** Pet `visits_today` sensor entity ids (configured, else auto-detected) */
-  visits?: string[];
 }
 
 /**

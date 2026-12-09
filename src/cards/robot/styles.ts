@@ -2,9 +2,10 @@ import { BELOW_ROOMY, ROOMY, WIDE } from '@cards/components/breakpoints';
 import {
   buttonReset,
   disclosureChevron,
-  focusRing,
+  hitPadding,
   pressDim,
   pressDimActive,
+  pressStates,
 } from '@cards/components/button-styles';
 import { css } from 'lit';
 
@@ -19,7 +20,7 @@ export const styles = css`
    * than to the viewport.
    */
   ha-card {
-    --litter-robot-controls-top: 6px;
+    --_lr-controls-top: 6px;
     position: relative;
     container-type: inline-size;
   }
@@ -41,8 +42,8 @@ export const styles = css`
      * How far the full card's content stands in from its edges, the details
      * under the fold included: far enough to sit clear of its round corners.
      */
-    --litter-robot-inset: 20px;
-    transition: opacity var(--litter-robot-arrive) ease-out;
+    --_lr-inset: 20px;
+    transition: opacity var(--_lr-arrive) ease-out;
   }
   .card-face[inert] {
     visibility: hidden;
@@ -57,10 +58,10 @@ export const styles = css`
     border-radius: var(--ha-card-border-radius, 24px);
     corner-shape: squircle;
     overflow: hidden;
-    transition: opacity var(--litter-robot-arrive) ease-out;
+    transition: opacity var(--_lr-arrive) ease-out;
     /* its close button takes the place of the button that opened it, which
        sits as far from the card's side as from its top */
-    --litter-robot-controls-end: var(--litter-robot-controls-top);
+    --_lr-controls-end: var(--_lr-controls-top);
   }
   @starting-style {
     ha-card > litter-robot-controls-entity[panel] {
@@ -70,12 +71,12 @@ export const styles = css`
 
   /* tinted, as it is unless told otherwise, the primary button is a grey one with its label in the accent */
   ha-card[data-buttons='tinted'] {
-    --litter-robot-primary-fill: var(--litter-robot-fill);
-    --litter-robot-primary-label: var(--litter-robot-tint);
+    --_lr-primary-fill: var(--_lr-fill);
+    --_lr-primary-label: var(--_lr-tint);
   }
 
   .device-alert svg {
-    color: var(--litter-robot-warning);
+    color: var(--_lr-warning);
     flex: none;
   }
   .hero {
@@ -90,9 +91,9 @@ export const styles = css`
      */
     column-gap: 12px;
     row-gap: 16px;
-    --litter-robot-heading-inset: var(--litter-robot-inset);
-    --litter-robot-side-inset: var(--litter-robot-inset);
-    padding: var(--litter-robot-inset);
+    --_lr-heading-inset: var(--_lr-inset);
+    --_lr-side-inset: var(--_lr-inset);
+    padding: var(--_lr-inset);
   }
   /* the thumbnail gives some of its width back to the name on a narrow card */
   .hero:has(.robot-image-stack) {
@@ -152,7 +153,7 @@ export const styles = css`
   }
   .status-advice p {
     margin: 0;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     text-wrap: pretty;
   }
   /*
@@ -163,23 +164,17 @@ export const styles = css`
    */
   .help {
     position: relative;
-    color: var(--litter-robot-tint);
+    color: var(--_lr-tint);
     text-decoration: none;
+    border-radius: 4px;
     -webkit-tap-highlight-color: transparent;
+    ${pressDim}
   }
   /* a finger's worth of target around one line of small text */
   .help::after {
-    content: '';
-    position: absolute;
-    inset: -13px -8px;
+    ${hitPadding}
   }
-  .help:active {
-    opacity: 0.5;
-  }
-  .help:focus-visible {
-    ${focusRing}
-    border-radius: 4px;
-  }
+  ${pressStates(['.help'])}
   @media (forced-colors: active) {
     .help {
       text-decoration: underline;
@@ -227,16 +222,12 @@ export const styles = css`
     height: 0;
     align-self: start;
     position: relative;
-    inset-block-start: calc(
-      var(--litter-robot-controls-top) - var(--litter-robot-heading-inset)
-    );
+    inset-block-start: calc(var(--_lr-controls-top) - var(--_lr-heading-inset));
     /* as far from the card's side as from its top, so it sits in the corner */
-    inset-inline-end: calc(
-      var(--litter-robot-controls-top) - var(--litter-robot-side-inset)
-    );
+    inset-inline-end: calc(var(--_lr-controls-top) - var(--_lr-side-inset));
   }
-  .hero litter-robot-robot-levels,
-  .mini-body litter-robot-robot-levels {
+  .hero litter-robot-levels,
+  .mini-body litter-robot-levels {
     grid-area: levels;
     min-width: 0;
   }
@@ -334,10 +325,8 @@ export const styles = css`
   @container (min-width: ${ROOMY}) {
     .hero.side {
       position: relative;
-      --litter-robot-art: clamp(112px, 34cqi, 168px);
-      grid-template-columns: minmax(0, 1fr) calc(
-          var(--litter-robot-art) + 28px
-        );
+      --_lr-art: clamp(112px, 34cqi, 168px);
+      grid-template-columns: minmax(0, 1fr) calc(var(--_lr-art) + 28px);
       grid-template-areas: 'heading art' 'levels art' 'actions actions';
       column-gap: 16px;
     }
@@ -366,14 +355,14 @@ export const styles = css`
     /* as tall as its place, and no wider than its column */
     .hero.side .robot-photo {
       flex: none;
-      height: min(100%, var(--litter-robot-art) * 1.25);
+      height: min(100%, var(--_lr-art) * 1.25);
       aspect-ratio: 4 / 5;
     }
     /* out of the heading's flow, so the name has the whole of its column */
     .hero.side .hero-heading litter-robot-controls-entity {
       position: absolute;
-      inset-block-start: var(--litter-robot-controls-top);
-      inset-inline-end: var(--litter-robot-controls-top);
+      inset-block-start: var(--_lr-controls-top);
+      inset-inline-end: var(--_lr-controls-top);
       height: auto;
     }
   }
@@ -386,7 +375,7 @@ export const styles = css`
   @container (min-width: ${WIDE}) {
     .hero.side {
       /* the picture is as tall as three rows here, and no wider than that makes it */
-      --litter-robot-art: 152px;
+      --_lr-art: 152px;
       grid-template-areas: 'heading art' 'levels art' 'actions art';
       row-gap: 16px;
       column-gap: 20px;
@@ -414,7 +403,7 @@ export const styles = css`
    */
   @container (min-width: ${ROOMY}) {
     .hero.side.start {
-      grid-template-columns: var(--litter-robot-art) minmax(0, 1fr);
+      grid-template-columns: var(--_lr-art) minmax(0, 1fr);
       grid-template-areas: 'art heading' 'art levels' 'actions actions';
     }
     .hero.side.start .robot-photo-fit {
@@ -424,11 +413,9 @@ export const styles = css`
     .hero.side.start .hero-heading litter-robot-controls-entity {
       position: relative;
       inset-block-start: calc(
-        var(--litter-robot-controls-top) - var(--litter-robot-heading-inset)
+        var(--_lr-controls-top) - var(--_lr-heading-inset)
       );
-      inset-inline-end: calc(
-        var(--litter-robot-controls-top) - var(--litter-robot-side-inset)
-      );
+      inset-inline-end: calc(var(--_lr-controls-top) - var(--_lr-side-inset));
       height: 0;
     }
   }
@@ -440,7 +427,7 @@ export const styles = css`
   @container (max-width: ${BELOW_ROOMY}) {
     /* a narrow card has less to give its edges */
     .card-face {
-      --litter-robot-inset: 16px;
+      --_lr-inset: 16px;
     }
     /* a narrow card gives the status the width under the button as well */
     .hero-heading:has(litter-robot-controls-entity) {
@@ -453,7 +440,7 @@ export const styles = css`
   }
 
   .details {
-    border-top: 0.5px solid var(--litter-robot-hairline);
+    border-top: 0.5px solid var(--_lr-hairline);
   }
 
   .details-heading {
@@ -468,10 +455,10 @@ export const styles = css`
     width: 100%;
     min-height: 48px;
     /* its highlight reaches 8px past the words, which sit on the card's inset */
-    padding: 4px calc(var(--litter-robot-inset) - 8px);
+    padding: 4px calc(var(--_lr-inset) - 8px);
     color: var(--primary-text-color);
     font-size: 1.0625rem;
-    font-weight: var(--litter-robot-headline-weight);
+    font-weight: var(--_lr-headline-weight);
     text-align: start;
   }
 
@@ -501,10 +488,10 @@ export const styles = css`
 
   .details-toggle:focus-visible {
     outline: none;
-    color: var(--litter-robot-on-prominent);
+    color: var(--_lr-on-prominent);
   }
   .details-toggle:focus-visible .details-row {
-    background: var(--litter-robot-prominent);
+    background: var(--_lr-prominent);
   }
   .details-toggle:focus-visible svg {
     color: inherit;
@@ -519,15 +506,15 @@ export const styles = css`
 
   /* a disclosure chevron: points right when closed, turns down when open */
   .details-toggle svg {
-    color: var(--litter-robot-label-tertiary);
+    color: var(--_lr-label-tertiary);
   }
 
   ${disclosureChevron('.details-toggle svg', ".details-toggle[aria-expanded='true'] svg")}
 
   .details-body {
-    --litter-robot-trend-heading-weight: 500;
+    --_lr-trend-heading-weight: 500;
     padding-block-end: 4px;
-    transition: opacity var(--litter-robot-arrive) ease-out;
+    transition: opacity var(--_lr-arrive) ease-out;
   }
   @starting-style {
     .details-body {
@@ -536,14 +523,14 @@ export const styles = css`
   }
 
   .details-body > * + * {
-    border-block-start: 0.5px solid var(--litter-robot-hairline);
+    border-block-start: 0.5px solid var(--_lr-hairline);
   }
 
   /* a list section header: small, quiet, sentence case */
   .section-title {
     margin: 0;
-    padding: 16px var(--litter-robot-inset, 16px) 4px;
-    color: var(--litter-robot-label-secondary);
+    padding: 16px var(--_lr-inset, 16px) 4px;
+    color: var(--_lr-label-secondary);
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.3;
@@ -560,26 +547,25 @@ export const styles = css`
   }
 
   ha-card.mini {
-    --litter-robot-status-size: 0.875rem;
+    --_lr-status-size: 0.875rem;
   }
   .mini-header {
-    --litter-robot-heading-inset: 13px;
-    --litter-robot-side-inset: 16px;
-    padding: var(--litter-robot-heading-inset) var(--litter-robot-side-inset)
-      8px;
+    --_lr-heading-inset: 13px;
+    --_lr-side-inset: 16px;
+    padding: var(--_lr-heading-inset) var(--_lr-side-inset) 8px;
   }
   ha-card.mini .card-title-row,
   ha-card.mini .card-title {
     font-size: 1.0625rem;
   }
-  ha-card.mini litter-robot-robot-levels {
+  ha-card.mini litter-robot-levels {
     display: block;
   }
   /* without a picture the levels are the card: a size under its name */
-  ha-card.mini:not(.with-image) litter-robot-robot-levels {
-    --litter-robot-levels-padding: 0 16px 14px;
-    --litter-robot-inline-label-size: 0.8125rem;
-    --litter-robot-inline-reading-size: 1.0625rem;
+  ha-card.mini:not(.with-image) litter-robot-levels {
+    --_lr-levels-padding: 0 16px 14px;
+    --_lr-inline-label-size: 0.8125rem;
+    --_lr-inline-reading-size: 1.0625rem;
   }
   ha-card.mini.with-image > .card-face {
     display: grid;
@@ -587,9 +573,9 @@ export const styles = css`
     grid-template-areas: 'art heading' 'levels levels' 'actions actions';
     align-items: center;
     gap: 10px;
-    --litter-robot-heading-inset: 14px;
-    --litter-robot-side-inset: 16px;
-    padding: var(--litter-robot-heading-inset) var(--litter-robot-side-inset);
+    --_lr-heading-inset: 14px;
+    --_lr-side-inset: 16px;
+    padding: var(--_lr-heading-inset) var(--_lr-side-inset);
   }
   ha-card.mini.with-image > .card-face:not(:has(litter-robot-status-panel)) {
     grid-template-areas: 'art heading' 'levels levels';

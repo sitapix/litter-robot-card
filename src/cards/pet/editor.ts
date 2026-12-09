@@ -1,11 +1,12 @@
+import { dropDefaults, switchOf } from '@/config/choice';
 import {
   cleanGraphSections,
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { localizedOptions, selectSchema } from '@cards/editors/select-options';
+import { booleanSchema } from '@cards/editors/select-options';
 import { viewerLanguage } from '@common/frontend-hass';
-import { localize, setLanguage, type TranslationKey } from '@common/localize';
+import { localize, setLanguage } from '@common/localize';
 import { deviceName } from '@common/pet-entities';
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import { fireEvent } from '@hass/common/dom/fire_event';
@@ -13,24 +14,13 @@ import type { HaFormSchema } from '@hass/components/ha-form/types';
 // declares the `config-changed` event fired below
 import '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
-import {
-  DEFAULT_PET_DISPLAY,
-  PET_DISPLAYS,
-  type PetConfig,
-  type PetDisplay,
-} from '@type/config';
+import type { PetConfig } from '@type/config';
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
 
-const DISPLAY_LABELS: Record<PetDisplay, TranslationKey> = {
-  states: 'editor.display.states',
-  graphs: 'editor.display.graphs',
-  both: 'editor.display.both',
-};
-
 /**
- * Builds the pet card schema. The graph sections only appear once the card is
- * actually showing graphs, and swap fields with each section's `graph_type`.
+ * Builds the pet card schema. Each graph section swaps fields with its
+ * presentation.
  * @param {PetConfig} [config] - The current card config
  * @param {{ value: string; label: string }[]} pets - The pets to choose from
  * @returns {HaFormSchema[]} The ha-form schema
@@ -38,33 +28,25 @@ const DISPLAY_LABELS: Record<PetDisplay, TranslationKey> = {
 const getSchema = (
   config: PetConfig | undefined,
   pets: { value: string; label: string }[],
-): HaFormSchema[] => {
-  const display = config?.display ?? DEFAULT_PET_DISPLAY;
-
-  return [
-    {
-      name: 'title',
-      label: localize('editor.title'),
-      required: false,
-      selector: { text: {} },
+): HaFormSchema[] => [
+  {
+    name: 'title',
+    label: localize('editor.title'),
+    required: false,
+    selector: { text: {} },
+  },
+  {
+    name: 'pets',
+    label: localize('editor.pets'),
+    selector: {
+      // Home Assistant's device picker cannot tell a pet from a robot (both
+      // are devices of the integration), so the pets are listed by name
+      select: { multiple: true, options: pets },
     },
-    {
-      name: 'pets',
-      label: localize('editor.pets'),
-      selector: {
-        // Home Assistant's device picker cannot tell a pet from a robot (both
-        // are devices of the integration), so the pets are listed by name
-        select: { multiple: true, options: pets },
-      },
-    },
-    selectSchema(
-      'display',
-      localize('editor.display'),
-      localizedOptions(PET_DISPLAYS, DISPLAY_LABELS),
-    ),
-    ...(display === 'states' ? [] : graphSectionSchemas(config, 'graph')),
-  ];
-};
+  },
+  booleanSchema('show_pets', localize('editor.show_pets')),
+  ...graphSectionSchemas(config),
+];
 
 export class LitterRobotPetCardEditor extends LitElement {
   @state()
@@ -79,7 +61,10 @@ export class LitterRobotPetCardEditor extends LitElement {
     // the editor may open before a card on the page has set the language
     setLanguage(viewerLanguage(this.hass));
 
-    const data = graphFormData(this._config, 'graph');
+    const data = {
+      ...graphFormData(this._config),
+      show_pets: switchOf(this._config, 'show_pets'),
+    };
     return html`
       <ha-form
         .hass=${this.hass}
@@ -119,17 +104,9 @@ export class LitterRobotPetCardEditor extends LitElement {
   private _valueChanged(ev: CustomEvent) {
     const config = ev.detail.value as PetConfig;
 
-    cleanGraphSections(config, 'graph');
-
-    // handle pets
-    if (!config.pets?.length) {
-      delete config.pets;
-    }
-
-    // handle display
-    if (!config.display || config.display === DEFAULT_PET_DISPLAY) {
-      delete config.display;
-    }
+    cleanGraphSections(config);
+    dropDefaults(config);
+    if (!config.pets?.length) delete config.pets;
 
     fireEvent(this, 'config-changed', { config });
   }

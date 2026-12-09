@@ -35,7 +35,7 @@ export const settingFieldStates = css`
 /** Declarations for the line that says a setting could not be saved. */
 export const settingError = css`
   font-size: 0.8125rem;
-  color: var(--litter-robot-error);
+  color: var(--_lr-error);
 `;
 
 export const groupStyles = css`
@@ -57,7 +57,7 @@ export const groupStyles = css`
   }
   .summary-value,
   summary > svg {
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   ${summaryChevron}
   summary:focus-visible {

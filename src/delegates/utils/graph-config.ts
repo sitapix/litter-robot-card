@@ -1,92 +1,50 @@
+import type { PetReport } from '@/types/types';
 import type { LovelaceCardConfig } from '@hass/data/lovelace/config/card';
 import {
-  DEFAULT_VISITS_CHART_TYPE,
-  DEFAULT_VISITS_DAYS_TO_SHOW,
-  DEFAULT_VISITS_GRAPH_TYPE,
-  DEFAULT_VISITS_HOURS_TO_SHOW,
-  DEFAULT_VISITS_PERIOD,
-  DEFAULT_VISITS_STAT_TYPES,
-  DEFAULT_WEIGHT_CHART_TYPE,
-  DEFAULT_WEIGHT_DAYS_TO_SHOW,
-  DEFAULT_WEIGHT_GRAPH_TYPE,
-  DEFAULT_WEIGHT_HOURS_TO_SHOW,
-  DEFAULT_WEIGHT_PERIOD,
-  DEFAULT_WEIGHT_STAT_TYPES,
   WHOLE_NUMBER_AXIS_MIN_MAX,
-  type ChartType,
+  type GraphDefaults,
+  type GraphPresentation,
   type GraphSectionConfig,
   type GraphType,
-  type StatisticPeriod,
-  type StatisticType,
+  type PetMetric,
 } from '@type/config';
 
-/**
- * The user-supplied graph slice of the card config. Both `config.chonk` and
- * `config.visits` satisfy this structurally; `kitties` is deliberately
- * omitted since the card resolves it before rendering.
- */
-export type GraphOptions = Pick<
-  GraphSectionConfig,
-  | 'graph_type'
-  | 'hours_to_show'
-  | 'days_to_show'
-  | 'period'
-  | 'stat_types'
-  | 'chart_type'
-  | 'hide_names'
-  | 'collapsed'
-  | 'whole_numbers'
->;
-
-/** How a section is shown: as it asks, or as its card shows one left unset. */
+/** How a graph section shows its metric, `off` until it is asked to. */
 export const graphPresentation = (
   section: GraphSectionConfig | undefined,
-  fallback: 'off' | 'graph' = 'off',
-): NonNullable<GraphSectionConfig['presentation']> =>
-  section?.presentation ?? fallback;
-
-/** Fallbacks applied when the matching {@link GraphOptions} key is unset. */
-export interface GraphDefaults {
-  graph_type: GraphType;
-  hours_to_show: number;
-  days_to_show: number;
-  period: StatisticPeriod;
-  stat_types: StatisticType[];
-  chart_type: ChartType;
-}
-
-/** Fallbacks for unset `chonk` graph options. */
-export const WEIGHT_GRAPH_DEFAULTS: GraphDefaults = {
-  graph_type: DEFAULT_WEIGHT_GRAPH_TYPE,
-  hours_to_show: DEFAULT_WEIGHT_HOURS_TO_SHOW,
-  days_to_show: DEFAULT_WEIGHT_DAYS_TO_SHOW,
-  period: DEFAULT_WEIGHT_PERIOD,
-  stat_types: DEFAULT_WEIGHT_STAT_TYPES,
-  chart_type: DEFAULT_WEIGHT_CHART_TYPE,
-};
-
-/** Fallbacks for unset `visits` graph options. */
-export const VISITS_GRAPH_DEFAULTS: GraphDefaults = {
-  graph_type: DEFAULT_VISITS_GRAPH_TYPE,
-  hours_to_show: DEFAULT_VISITS_HOURS_TO_SHOW,
-  days_to_show: DEFAULT_VISITS_DAYS_TO_SHOW,
-  period: DEFAULT_VISITS_PERIOD,
-  stat_types: DEFAULT_VISITS_STAT_TYPES,
-  chart_type: DEFAULT_VISITS_CHART_TYPE,
-};
+): GraphPresentation => section?.presentation ?? 'off';
 
 /**
- * Builds the wrapped HA card config for a graph, picking `history-graph` or
- * `statistics-graph` from the configured `graph_type`. Pure — the caller owns
- * both the entity list and the per-graph defaults.
+ * The sensors a graph section plots: the ones it lists, else every pet's
+ * sensor for its metric, in the pets' order.
+ * @param {GraphSectionConfig | undefined} section - The section's config
+ * @param {PetReport[]} pets - The household's pets
+ * @param {PetMetric} metric - What the section plots
+ * @returns {string[]} Entity ids
+ */
+export const graphEntities = (
+  section: GraphSectionConfig | undefined,
+  pets: PetReport[],
+  metric: PetMetric,
+): string[] =>
+  section?.entities?.length
+    ? section.entities
+    : pets.flatMap((pet) => pet[metric] ?? []);
+
+/**
+ * Builds the wrapped HA card config for a graph: `history-graph` or
+ * `statistics-graph`, as the section's presentation says. Pure — the caller
+ * owns both the entity list and the metric's defaults.
  * @param {string[]} entities - Entity ids to plot
- * @param {GraphOptions} [options] - User-supplied graph options
+ * @param {GraphType} type - Which of Home Assistant's graphs
+ * @param {GraphSectionConfig | undefined} options - The section's options
  * @param {GraphDefaults} defaults - Fallbacks for unset options
  * @returns {LovelaceCardConfig} The history-graph or statistics-graph config
  */
 export const buildGraphConfig = (
   entities: string[],
-  options: GraphOptions | undefined,
+  type: GraphType,
+  options: GraphSectionConfig | undefined,
   defaults: GraphDefaults,
 ): LovelaceCardConfig => {
   // both graph cards take the same y-axis bounds; fit_y_data lets the axis
@@ -95,7 +53,7 @@ export const buildGraphConfig = (
     ? { min_y_axis: 0, max_y_axis: WHOLE_NUMBER_AXIS_MIN_MAX, fit_y_data: true }
     : {};
 
-  if ((options?.graph_type ?? defaults.graph_type) === 'statistics') {
+  if (type === 'statistics') {
     return {
       type: 'statistics-graph',
       entities,

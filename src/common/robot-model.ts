@@ -49,23 +49,6 @@ export const MODEL_LABELS = Object.fromEntries(
 export const familyOf = (model: ModelKey): RobotFamily => MODELS[model].family;
 
 /**
- * Whether a device is known to be the standard Litter-Robot 5. Unlike
- * {@link detectModelKey} this never guesses: the Pro shares the LR5's serial
- * prefix, so the model has to name a 5 that is not a Pro.
- */
-export const isStandardLr5 = (
-  model: string | null | undefined,
-  serial: string | null | undefined,
-  artwork?: ModelKey,
-): boolean => {
-  // a picture chosen in the config is known for what it is
-  if (artwork) return !!MODELS[artwork].motion;
-  const s = (serial ?? '').trim().toUpperCase();
-  const m = (model ?? '').toLowerCase();
-  return m.includes('5') && !m.includes('pro') && (!s || s.startsWith('LR5'));
-};
-
-/**
  * The model a config asks the picture to show, if it asks for one.
  * @param {{ artwork?: RobotArtwork }} [config] - The card config
  * @returns {ModelKey | undefined} The chosen model; none when automatic
@@ -106,6 +89,33 @@ export const identifyModelKey = (
   return undefined;
 };
 
+/**
+ * The model the picture shows: the one chosen in the config, else the
+ * device's own, when it can be told.
+ */
+export const pictureModel = (
+  model: string | null | undefined,
+  serial: string | null | undefined,
+  artwork?: ModelKey,
+): ModelKey | undefined => artwork ?? identifyModelKey(model, serial);
+
+/**
+ * Whether the picture can show the globe turning, which only a model with
+ * the clip can (`MODELS[].motion`). A model chosen in the config is known for
+ * what it is; a device's own is not guessed at.
+ */
+export const hasGlobeMotion = (
+  model: string | null | undefined,
+  serial: string | null | undefined,
+  artwork?: ModelKey,
+): boolean => {
+  const key = pictureModel(model, serial, artwork);
+  if (!key || !MODELS[key].motion) return false;
+  // the Pro shares the LR5's serial prefix: only a model string that names
+  // the 5 (and not the Pro, or it would be identified as one) tells them apart
+  return !!artwork || key !== 'lr5' || (model ?? '').includes('5');
+};
+
 /** Select the original LR5 still when the registry cannot identify the robot. */
 export const detectModelKey = (
   model: string | null | undefined,
@@ -121,7 +131,7 @@ export const accessoryFamily = (
   serial: string | null | undefined,
   artwork?: ModelKey,
 ): AccessoryFamily | undefined => {
-  const key = artwork ?? identifyModelKey(model, serial);
+  const key = pictureModel(model, serial, artwork);
   return key && MODELS[key].accessories
     ? (MODELS[key].family as AccessoryFamily)
     : undefined;

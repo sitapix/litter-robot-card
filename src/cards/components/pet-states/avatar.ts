@@ -142,5 +142,5 @@ export const avatarRowSeparator = css`
   position: absolute;
   inset-block-start: 0;
   inset-inline: 40px 0;
-  border-block-start: 0.5px solid var(--litter-robot-hairline);
+  border-block-start: 0.5px solid var(--_lr-hairline);
 `;

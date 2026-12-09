@@ -20,15 +20,15 @@ Nothing the viewer reads is written in the code. It is a key in `src/translation
 ## Notable utilities
 
 - **`map-entities.ts`** — maps Whisker integration `translation_key` values onto `DutyReport` fields.
-- **`resolve-footer-items.ts`** — resolves configured footer slots from `DutyReport` entity ids.
+- **`stat-slots.ts`** — `resolveStatSlots(config, duty)`: the configured `stats` (or `DEFAULT_STATS`) the robot has an entity for, in order.
 - **`litterrobot-status.ts`** — one descriptor per `status_code` (severity, sign, wording, cycle phase, advice) and the predicates read from it (`isLitterRobotSettled`, `canLitterRobotCycle`, …). A new code is one row here; components never compare status codes or colours themselves. `litterRobotEffectiveStatus()` is the one place that decides a robot is offline.
 - **`robot-headline.ts`** — `robotHeadline(duty, states)`: the alerts, the robot's own line (offline / sleeping / status / none), its advice and help link, and whether the waste gauge's sign is already said. The card only renders it.
 - **`litterrobot-help.ts`** — Whisker support article per status and robot family.
-- **`robot-model.ts`** — `detectModelKey()` and `familyOf()`.
+- **`robot-model.ts`** — `MODELS` (one row per model), `identifyModelKey()` / `detectModelKey()` from the device's model and serial, `pictureModel()` (the model the picture shows), `accessoryFamily()` and `hasGlobeMotion()`.
 - **`level-severity.ts`** — the thresholds that make a litter or waste level a caution, warning or error.
 - **`hopper-status.ts`** — hopper state → label and severity.
 - **`shared-request.ts`** — `sharedRequest()`, so cards that show the same pets share one recorder read.
 - **`pet-entities.ts`** — how a pet's weight / visits / photo entities are recognized, shared by the duty report and the pet card. `litterRobotEntities(hass)` returns the integration's entities, filtered once per `hass.entities` registry object; scan that, not the whole registry.
 - **`frontend-hass.ts`** — `hassUrl()` and `formatTime()`, the one place that reads `hass` fields the vendored type does not declare.
-- **`hass-changed.ts`** — `entitiesChanged(previous, hass, ids)`, the one test a component's `shouldUpdate` uses to ignore `hass` updates that touch none of its entities.
+- **`hass-changed.ts`** — `entitiesChanged(previous, hass, ids)`, the one test `HassElement` (and each card's `hass` setter) uses to ignore `hass` updates that touch none of its entities.
 - **`day.ts`** — days in a time zone: `calendarDay()` (a sortable label), `startOfDay()` (the midnight it began, exact across clock changes) and `watchDay()`, the timer a view of "today" uses to notice midnight on a dashboard left open.

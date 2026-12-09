@@ -9,17 +9,12 @@ import {
 } from '@cards/components/pet-states/pet-states';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import type { CardHelpers } from '@type/lovelace';
 import type { PetReport } from '@type/types';
 import { expect } from 'chai';
 import { html, nothing } from 'lit';
-import { stub, useFakeTimers } from 'sinon';
-
-const RESUBSCRIBE_DEBOUNCE_MS = 50;
 
 describe('pet-states.ts (LitterRobotPetStates)', () => {
   let mockHass: HomeAssistant;
-  let capturedSubscribeCallback: ((ev: unknown) => void) | null;
 
   const pets: PetReport[] = [
     {
@@ -31,28 +26,20 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
     { id: 'pet-2', name: 'Aster', weight: 'sensor.aster_weight' },
   ];
 
-  const deliverState = (entityId: string, state: string) => {
-    capturedSubscribeCallback?.({
-      a: { [entityId]: { s: state, a: {}, c: '', lc: 0, lu: 0 } },
-      c: {},
-    });
-  };
+  /** The house with these sensor states. */
+  const withStates = (states: Record<string, string>): HomeAssistant =>
+    ({
+      ...mockHass,
+      states: Object.fromEntries(
+        Object.entries(states).map(([entity_id, state]) => [
+          entity_id,
+          { entity_id, state, attributes: {} },
+        ]),
+      ),
+    }) as unknown as HomeAssistant;
 
   beforeEach(() => {
-    globalThis.litterRobotCardHelpers = {
-      createCardElement: stub(),
-      createRowElement: stub(),
-      createHuiElement: stub().callsFake(() => document.createElement('div')),
-    } as CardHelpers;
-
-    capturedSubscribeCallback = null;
     mockHass = {
-      connection: {
-        subscribeMessage: (callback: (ev: unknown) => void) => {
-          capturedSubscribeCallback = callback;
-          return Promise.resolve(() => {});
-        },
-      },
       localize: (key: string) => key,
       states: {},
     } as unknown as HomeAssistant;
@@ -69,38 +56,48 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
   });
 
   it('renders a row per pet, with only the metrics that have state', async () => {
-    const clock = useFakeTimers();
-    try {
-      const el = (await fixture(
-        html`<litter-robot-pet-states
-          .hass=${mockHass}
-          .pets=${pets}
-        ></litter-robot-pet-states>`,
-      )) as LitterRobotPetStates;
+    const el = (await fixture(
+      html`<litter-robot-pet-states
+        .hass=${mockHass}
+        .pets=${pets}
+      ></litter-robot-pet-states>`,
+    )) as LitterRobotPetStates;
 
-      // subscribes to every pet sensor
-      expect(el.entities).to.deep.equal([
-        'sensor.ziggy_weight',
-        'sensor.ziggy_visits',
-        'sensor.aster_weight',
-      ]);
+    el.hass = withStates({
+      'sensor.ziggy_weight': '12.4',
+      'sensor.ziggy_visits': '3',
+    });
+    await el.updateComplete;
 
-      clock.tick(RESUBSCRIBE_DEBOUNCE_MS);
-      deliverState('sensor.ziggy_weight', '12.4');
-      deliverState('sensor.ziggy_visits', '3');
-      await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('.pet');
+    expect(rows).to.have.length(2);
+    expect(rows[0]!.querySelector('.pet-name')?.textContent).to.equal('Ziggy');
+    expect(rows[0]!.querySelectorAll('.pet-stat')).to.have.length(2);
+    // Aster's weight has not arrived yet, so nothing is rendered for it
+    expect(rows[1]!.querySelectorAll('.pet-stat')).to.have.length(0);
+  });
 
-      const rows = el.shadowRoot!.querySelectorAll('.pet');
-      expect(rows).to.have.length(2);
-      expect(rows[0]!.querySelector('.pet-name')?.textContent).to.equal(
-        'Ziggy',
-      );
-      expect(rows[0]!.querySelectorAll('.pet-stat')).to.have.length(2);
-      // Aster's weight has not arrived yet, so nothing is rendered for it
-      expect(rows[1]!.querySelectorAll('.pet-stat')).to.have.length(0);
-    } finally {
-      clock.restore();
-    }
+  it("draws again for its pets' sensors, and not for the rest of the house", async () => {
+    const el = await fixture<LitterRobotPetStates>(
+      html`<litter-robot-pet-states
+        .hass=${withStates({ 'sensor.aster_weight': '4.1' })}
+        .pets=${pets}
+      ></litter-robot-pet-states>`,
+    );
+    const weight = () =>
+      el.shadowRoot!.querySelectorAll('.pet')[1]!.querySelector('.pet-weight');
+
+    el.hass = withStates({
+      'sensor.aster_weight': '4.1',
+      'light.kitchen': 'on',
+    });
+    // nothing it shows changed, so it does not draw again
+    expect(await el.updateComplete).to.be.true;
+    expect(weight()).to.exist;
+
+    el.hass = withStates({});
+    await el.updateComplete;
+    expect(weight()).to.be.null;
   });
 
   it('derives an avatar initial from any pet name', () => {
@@ -148,15 +145,18 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
 
     // Home Assistant replaces the signed link every five minutes. The list
     // watches the image entity, so the photo follows it and shows again.
-    (el as unknown as { states: Record<string, unknown> }).states = {
-      'image.ziggy': {
-        entity_id: 'image.ziggy',
-        state: 'y',
-        attributes: {
-          entity_picture: '/api/image_proxy/image.ziggy?token=new',
+    el.hass = {
+      ...mockHass,
+      states: {
+        'image.ziggy': {
+          entity_id: 'image.ziggy',
+          state: 'y',
+          attributes: {
+            entity_picture: '/api/image_proxy/image.ziggy?token=new',
+          },
         },
       },
-    };
+    } as unknown as HomeAssistant;
     await el.updateComplete;
     expect(photo.getAttribute('src')).to.equal(
       '/api/image_proxy/image.ziggy?token=new',
@@ -166,22 +166,14 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
   });
 
   it('words the visits count itself, whatever unit the sensor carries', () => {
-    const base = { entity_id: 'sensor.v', attributes: {} };
-    expect(visitsToday({ ...base, state: '3' })).to.equal('3 visits today');
-    expect(
-      visitsToday({
-        ...base,
-        state: '1',
-        attributes: { unit_of_measurement: 'visits' },
-      }),
-    ).to.equal('1 visit today');
-    expect(visitsToday({ ...base, state: '0' })).to.equal('0 visits today');
+    expect(visitsToday({ state: '3' })).to.equal('3 visits today');
+    expect(visitsToday({ state: '1' })).to.equal('1 visit today');
+    expect(visitsToday({ state: '0' })).to.equal('0 visits today');
   });
 
   it('leaves a sensor with no count to its plain state', () => {
-    const base = { entity_id: 'sensor.v', attributes: {} };
-    expect(visitsToday({ ...base, state: 'unavailable' })).to.equal(undefined);
-    expect(visitsToday({ ...base, state: 'unknown' })).to.equal(undefined);
-    expect(visitsToday({ ...base, state: '' })).to.equal(undefined);
+    expect(visitsToday({ state: 'unavailable' })).to.equal(undefined);
+    expect(visitsToday({ state: 'unknown' })).to.equal(undefined);
+    expect(visitsToday({ state: '' })).to.equal(undefined);
   });
 });

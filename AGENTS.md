@@ -10,12 +10,10 @@ Read the **nearest** `AGENTS.md` before editing files in a subdirectory. Scoped 
 | ---------------------------------------------------- | ----------------------------------------- |
 | [test/AGENTS.md](./test/AGENTS.md)                   | Mocha setup, test commands, asset stubs   |
 | [src/cards/AGENTS.md](./src/cards/AGENTS.md)         | Lit card UI, editor, components           |
-| [src/delegates/AGENTS.md](./src/delegates/AGENTS.md) | Business logic, retrievers, subscriptions |
+| [src/delegates/AGENTS.md](./src/delegates/AGENTS.md) | Business logic, retrievers                |
 | [src/hass/AGENTS.md](./src/hass/AGENTS.md)           | Vendored Home Assistant frontend code     |
-| [src/html/AGENTS.md](./src/html/AGENTS.md)           | Lit template helpers                      |
 | [src/common/AGENTS.md](./src/common/AGENTS.md)       | Cross-cutting utilities                   |
-| [src/config/AGENTS.md](./src/config/AGENTS.md)       | Feature flags and config helpers          |
-| [src/types/AGENTS.md](./src/types/AGENTS.md)         | TypeScript contracts                      |
+| [src/types/AGENTS.md](./src/types/AGENTS.md)         | Config contracts and how to add a setting |
 
 When a change spans layers (e.g. config type + editor schema + card render), read every scoped file that touches those folders.
 

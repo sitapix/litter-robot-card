@@ -1,6 +1,6 @@
-import type { EntityState } from '@/types/entity';
 import { scoopDroppings } from '@delegates/utils/scoop-droppings';
 import type { HomeAssistant } from '@hass/types';
+import type { HassEntity } from '@hass/ws/types';
 import type { Config } from '@type/config';
 import { expect } from 'chai';
 
@@ -9,12 +9,13 @@ const e = (
   name: string,
   state: string = 'on',
   attributes = {},
-): EntityState => ({
-  entity_id: `${domain}.${name}`,
-  state,
-  attributes,
-  last_changed: '2024-06-01T12:00:00+00:00',
-});
+): HassEntity =>
+  ({
+    entity_id: `${domain}.${name}`,
+    state,
+    attributes,
+    last_changed: '2024-06-01T12:00:00+00:00',
+  }) as HassEntity;
 
 describe('scoop-droppings.ts', () => {
   const deviceId = 'lr-device-1';
@@ -87,8 +88,21 @@ describe('scoop-droppings.ts', () => {
 
   const config: Config = {
     device_id: deviceId,
-    chonk: { presentation: 'trend' },
+    weight: { presentation: 'trend' },
     visits: { presentation: 'trend' },
+  };
+
+  /** What the robot of {@link mockHass} reports. */
+  const robot = {
+    name: 'Living Room LR',
+    model: null,
+    serial_number: null,
+    waste_drawer: 'sensor.lr_waste',
+    litter_level: 'sensor.lr_litter',
+    status: 'sensor.lr_status',
+    pet_weight: 'sensor.lr_pet_weight',
+    last_seen: 'sensor.lr_last_seen',
+    total_cycles: 'sensor.lr_total_cycles',
   };
 
   it('should return undefined when device is missing', () => {
@@ -96,54 +110,44 @@ describe('scoop-droppings.ts', () => {
   });
 
   it('should map device name and only matching device entities to levels', () => {
-    const report = scoopDroppings(mockHass, config);
-    expect(report).to.deep.equal({
-      name: 'Living Room LR',
-      model: null,
-      serial_number: null,
-      kitties: [],
-      visits: [],
-      waste_drawer: 'sensor.lr_waste',
-      litter_level: 'sensor.lr_litter',
-      status: 'sensor.lr_status',
-      pet_weight: 'sensor.lr_pet_weight',
-      last_seen: 'sensor.lr_last_seen',
-      total_cycles: 'sensor.lr_total_cycles',
-    });
+    expect(scoopDroppings(mockHass, config)).to.deep.equal(robot);
   });
 
-  it('should auto-detect weight entities from other devices into kitties', () => {
+  it("should report the device's model and serial number", () => {
     const hass = {
       ...mockHass,
-      entities: {
-        ...mockHass.entities,
-        'sensor.cat_weight': {
-          entity_id: 'sensor.cat_weight',
-          device_id: 'other',
-          platform: 'litterrobot',
+      devices: {
+        [deviceId]: {
+          id: deviceId,
+          name: 'Living Room LR',
+          model: 'Litter-Robot 5',
+          serial_number: 'LR5-0001',
         },
-      },
-      states: {
-        ...mockHass.states,
-        'sensor.cat_weight': e('sensor', 'cat_weight', '11.2', {
-          device_class: 'weight',
-        }),
       },
     } as unknown as HomeAssistant;
 
     const report = scoopDroppings(hass, config);
-    expect(report?.kitties).to.deep.equal(['sensor.cat_weight']);
+    expect(report?.model).to.equal('Litter-Robot 5');
+    expect(report?.serial_number).to.equal('LR5-0001');
   });
 
-  it('should not auto-detect weight entities when chonk entities are configured', () => {
+  // the pets are their own devices, found by herdKitties; the robot's report
+  // is the robot alone, whatever its graphs show
+  it("should leave the pets' sensors out of the robot's report", () => {
     const hass = {
       ...mockHass,
       entities: {
         ...mockHass.entities,
         'sensor.cat_weight': {
           entity_id: 'sensor.cat_weight',
-          device_id: 'other',
+          device_id: 'pet-1',
           platform: 'litterrobot',
+        },
+        'sensor.ellie_visits_today': {
+          entity_id: 'sensor.ellie_visits_today',
+          device_id: 'pet-1',
+          platform: 'litterrobot',
+          translation_key: 'visits_today',
         },
       },
       states: {
@@ -151,81 +155,17 @@ describe('scoop-droppings.ts', () => {
         'sensor.cat_weight': e('sensor', 'cat_weight', '11.2', {
           device_class: 'weight',
         }),
+        'sensor.ellie_visits_today': e('sensor', 'ellie_visits_today', '3'),
       },
     } as unknown as HomeAssistant;
 
-    const report = scoopDroppings(hass, {
-      device_id: deviceId,
-      chonk: { presentation: 'graph', kitties: ['sensor.my_cat'] },
-    });
-    expect(report?.kitties).to.deep.equal(['sensor.my_cat']);
-  });
-
-  /** hass fixture with a pet device exposing both weight and visits sensors */
-  const hassWithPet = {
-    ...mockHass,
-    entities: {
-      ...mockHass.entities,
-      'sensor.cat_weight': {
-        entity_id: 'sensor.cat_weight',
-        device_id: 'pet-1',
-        platform: 'litterrobot',
-      },
-      'sensor.ellie_visits_today': {
-        entity_id: 'sensor.ellie_visits_today',
-        device_id: 'pet-1',
-        platform: 'litterrobot',
-        translation_key: 'visits_today',
-      },
-    },
-    states: {
-      ...mockHass.states,
-      'sensor.cat_weight': e('sensor', 'cat_weight', '11.2', {
-        device_class: 'weight',
+    expect(scoopDroppings(hass, config)).to.deep.equal(robot);
+    expect(
+      scoopDroppings(hass, {
+        device_id: deviceId,
+        weight: { presentation: 'history', entities: ['sensor.my_cat'] },
       }),
-      'sensor.ellie_visits_today': e('sensor', 'ellie_visits_today', '3', {
-        state_class: 'total',
-        unit_of_measurement: 'visits',
-      }),
-    },
-  } as unknown as HomeAssistant;
-
-  it('collects only explicitly enabled history and leaves an empty configured list intact', () => {
-    const raw = { device_id: deviceId };
-    const off = scoopDroppings(hassWithPet, raw);
-    expect(off?.kitties).to.deep.equal([]);
-    expect(off?.visits).to.deep.equal([]);
-    const chonk: Config['chonk'] = {
-      presentation: 'trend',
-      kitties: [],
-    };
-    const mixed = scoopDroppings(hassWithPet, {
-      ...raw,
-      chonk,
-      visits: { presentation: 'off', kitties: ['sensor.visits'] },
-    });
-    expect(mixed?.kitties).to.deep.equal(['sensor.cat_weight']);
-    expect(mixed?.visits).to.deep.equal([]);
-    expect(chonk.kitties).to.deep.equal([]);
-  });
-
-  it('should auto-detect visits entities from other devices into visits', () => {
-    const report = scoopDroppings(hassWithPet, config);
-    expect(report?.visits).to.deep.equal(['sensor.ellie_visits_today']);
-  });
-
-  it('should keep weight and visits detection separate', () => {
-    const report = scoopDroppings(hassWithPet, config);
-    expect(report?.kitties).to.deep.equal(['sensor.cat_weight']);
-    expect(report?.visits).to.deep.equal(['sensor.ellie_visits_today']);
-  });
-
-  it('should not auto-detect visits entities when they are configured', () => {
-    const report = scoopDroppings(hassWithPet, {
-      device_id: deviceId,
-      visits: { presentation: 'graph', kitties: ['sensor.my_cat_visits'] },
-    });
-    expect(report?.visits).to.deep.equal(['sensor.my_cat_visits']);
+    ).to.deep.equal(robot);
   });
 
   it('should ignore a visits_today entity on the configured device', () => {
@@ -246,49 +186,6 @@ describe('scoop-droppings.ts', () => {
       },
     } as unknown as HomeAssistant;
 
-    const report = scoopDroppings(hass, config);
-    expect(report?.visits).to.deep.equal([]);
-  });
-
-  it('should not collect entities for a hidden visits graph', () => {
-    const report = scoopDroppings(hassWithPet, {
-      ...config,
-      visits: { presentation: 'off', kitties: ['sensor.my_cat_visits'] },
-    });
-    expect(report?.visits).to.deep.equal([]);
-    // the weight graph is unaffected
-    expect(report?.kitties).to.deep.equal(['sensor.cat_weight']);
-  });
-
-  it('should not collect entities for a hidden weight graph', () => {
-    const report = scoopDroppings(hassWithPet, {
-      ...config,
-      chonk: { presentation: 'off', kitties: ['sensor.my_cat'] },
-    });
-    expect(report?.kitties).to.deep.equal([]);
-    // the visits graph is unaffected
-    expect(report?.visits).to.deep.equal(['sensor.ellie_visits_today']);
-  });
-
-  it('should ignore visits entities from other integrations', () => {
-    const hass = {
-      ...mockHass,
-      entities: {
-        ...mockHass.entities,
-        'sensor.other_visits': {
-          entity_id: 'sensor.other_visits',
-          device_id: 'pet-1',
-          platform: 'some_other_integration',
-          translation_key: 'visits_today',
-        },
-      },
-      states: {
-        ...mockHass.states,
-        'sensor.other_visits': e('sensor', 'other_visits', '5'),
-      },
-    } as unknown as HomeAssistant;
-
-    const report = scoopDroppings(hass, config);
-    expect(report?.visits).to.deep.equal([]);
+    expect(scoopDroppings(hass, config)).to.deep.equal(robot);
   });
 });

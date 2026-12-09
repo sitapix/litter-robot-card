@@ -18,9 +18,7 @@ test('draws the robot, its status and both levels', async ({ page }) => {
   await expect(
     card.getByRole('heading', { name: 'Laundry Robot' }),
   ).toBeVisible();
-  await expect(card.locator('litter-robot-litter-status')).toContainText(
-    'Ready',
-  );
+  await expect(card.locator('litter-robot-status')).toContainText('Ready');
   await expect(card.locator('litter-robot-gauge')).toHaveCount(2);
   await expect(card.locator('img')).toBeVisible();
 });
@@ -29,9 +27,9 @@ test('draws the robot, its status and both levels', async ({ page }) => {
 // a phone to a full one on a wide screen
 for (const width of [240, 320, 480, 720]) {
   test(`fits a ${width}px column without spilling`, async ({ page }) => {
-    await mount(page, { ...robot, features: ['expand_details'] }, {}, width);
+    await mount(page, { ...robot, details: 'expanded' }, {}, width);
     expect(await overflows(page)).toBe(false);
-    await mount(page, { ...robot, mini: true }, {}, width);
+    await mount(page, { ...robot, layout: 'mini' }, {}, width);
     expect(await overflows(page)).toBe(false);
   });
 }
@@ -39,11 +37,11 @@ for (const width of [240, 320, 480, 720]) {
 test('the mini layout is shorter than the full card', async ({ page }) => {
   await mount(page, robot);
   const full = (await page.locator('litter-robot-card').boundingBox())!.height;
-  await mount(page, { ...robot, mini: true });
+  await mount(page, { ...robot, layout: 'mini' });
   const mini = (await page.locator('litter-robot-card').boundingBox())!.height;
   // its two levels sit one above the other, so it is not quite half the height
   expect(mini).toBeLessThan((full * 2) / 3);
-  await mount(page, { ...robot, mini: true, mini_levels: 'side_by_side' });
+  await mount(page, { ...robot, layout: 'mini', levels: 'side_by_side' });
   const short = (await page.locator('litter-robot-card').boundingBox())!.height;
   expect(short).toBeLessThan(full / 2);
 });
@@ -95,9 +93,9 @@ test('the pet card lists the household', async ({ page }) => {
 // says, never where its label, number and rail sit or how tall the card is.
 for (const [name, config] of [
   ['bars', robot],
-  ['tanks', { ...robot, features: ['tank_gauges'] }],
-  ['mini', { ...robot, mini: true }],
-  ['short mini', { ...robot, mini: true, mini_levels: 'side_by_side' }],
+  ['tanks', { ...robot, gauges: 'tanks' }],
+  ['mini', { ...robot, layout: 'mini' }],
+  ['short mini', { ...robot, layout: 'mini', levels: 'side_by_side' }],
 ] as const) {
   for (const width of [240, 320, 720]) {
     test(`the ${name} gauges stand still at ${width}px whatever they read`, async ({
@@ -121,7 +119,7 @@ for (const [name, config] of [
           await page.evaluate(() => {
             const card = document.querySelector('#column > *')!;
             const levels = card.shadowRoot!.querySelector(
-              'litter-robot-robot-levels',
+              'litter-robot-levels',
             )!;
             const top = levels.getBoundingClientRect().top;
             const gauges = [
@@ -147,8 +145,8 @@ for (const [name, config] of [
 }
 
 for (const [name, config] of [
-  ['full', { ...robot, features: ['hopper_status'] }],
-  ['mini', { ...robot, mini: true, features: ['hopper_status'] }],
+  ['full', { ...robot, hopper_status: 'always' }],
+  ['mini', { ...robot, layout: 'mini', hopper_status: 'always' }],
 ] as const) {
   for (const width of [240, 420, 720]) {
     test(`the hopper has its own line on the ${name} card at ${width}px`, async ({
@@ -161,9 +159,7 @@ for (const [name, config] of [
         width,
       );
       const card = page.locator('litter-robot-card');
-      const status = await card
-        .locator('litter-robot-litter-status')
-        .boundingBox();
+      const status = await card.locator('litter-robot-status').boundingBox();
       const hopper = await card.locator('litter-robot-hopper').boundingBox();
       expect(hopper!.y).toBeGreaterThanOrEqual(status!.y + status!.height);
     });

@@ -1,5 +1,3 @@
-import '@cards/components/toilet-levels/gauge';
-import '@cards/components/toilet-levels/levels';
 import { LitterRobotPetCard } from '@cards/pet/card';
 import { LitterRobotPetCardEditor } from '@cards/pet/editor';
 import { LitterRobotCard } from '@cards/robot/card';

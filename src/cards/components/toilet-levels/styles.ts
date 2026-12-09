@@ -36,16 +36,16 @@ export const gaugeStyles = css`
     flex-shrink: 0;
     width: 15px;
     height: 15px;
-    color: var(--litter-robot-warning);
+    color: var(--_lr-warning);
     line-height: 1;
   }
 
   .cue[data-severity='caution'] {
-    color: var(--litter-robot-caution);
+    color: var(--_lr-caution);
   }
 
   .cue[data-severity='error'] {
-    color: var(--litter-robot-error);
+    color: var(--_lr-error);
   }
 
   .pct {
@@ -61,7 +61,7 @@ export const gaugeStyles = css`
     width: 100%;
     /* thick enough to read from across a room on a wall tablet */
     height: 6px;
-    background: var(--litter-robot-fill);
+    background: var(--_lr-fill);
     border-radius: 3px;
     overflow: hidden;
   }
@@ -76,8 +76,8 @@ export const gaugeStyles = css`
     width: 100%;
     transform: translateX(calc(var(--fill, 0%) - 100%));
     border-radius: 3px;
-    background-color: var(--litter-robot-green);
-    transition: transform 0.4s var(--litter-robot-ease);
+    background-color: var(--_lr-green);
+    transition: transform 0.4s var(--_lr-ease);
   }
 
   /* on a right-to-left page the level grows from the right, as the text does */
@@ -86,15 +86,15 @@ export const gaugeStyles = css`
   }
 
   .bar[data-severity='caution']::after {
-    background-color: var(--litter-robot-caution-fill);
+    background-color: var(--_lr-caution-fill);
   }
 
   .bar[data-severity='warning']::after {
-    background-color: var(--litter-robot-warning);
+    background-color: var(--_lr-warning);
   }
 
   .bar[data-severity='error']::after {
-    background-color: var(--litter-robot-error);
+    background-color: var(--_lr-error);
   }
 
   .meter {
@@ -118,7 +118,7 @@ export const gaugeStyles = css`
     grid-area: label;
     font-size: 0.8125rem;
     line-height: 1.3;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   /*
    * A reading is always the same lines at the same heights, whatever it says:
@@ -137,7 +137,7 @@ export const gaugeStyles = css`
      * the robot reports: a gauge does not move when its number changes.
      */
     min-width: var(
-      --litter-robot-reading-reserve,
+      --_lr-reading-reserve,
       calc(19px + 4.75ch + 4px + 4.8 * 0.8125rem)
     );
     min-height: 1.15em;
@@ -167,7 +167,7 @@ export const gaugeStyles = css`
     font-size: 0.8125rem;
     font-weight: 400;
     letter-spacing: 0;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   /* a thick, fully rounded rail, the weight iOS gives a battery or storage bar */
   .meter .bar {
@@ -191,16 +191,16 @@ export const gaugeStyles = css`
     min-height: 44px;
   }
   :host([inline]) .meter:not(.tanks) .label {
-    font-size: var(--litter-robot-inline-label-size, 0.9375rem);
+    font-size: var(--_lr-inline-label-size, 0.9375rem);
   }
   :host([inline]) .meter:not(.tanks) .pct {
     justify-content: flex-end;
-    font-size: var(--litter-robot-inline-reading-size, 1.25rem);
+    font-size: var(--_lr-inline-reading-size, 1.25rem);
     font-weight: 600;
   }
   /* the word after the number is the first thing a short card goes without */
   :host([inline]) .meter:not(.tanks) .pct small {
-    display: var(--litter-robot-inline-qualifier, block);
+    display: var(--_lr-inline-qualifier, block);
   }
   /*
    * The tank style draws each level as the Whisker app does: the drawer as a
@@ -219,10 +219,7 @@ export const gaugeStyles = css`
     align-items: flex-start;
     gap: 0;
     /* "100%", or the longest warning with its sign, whichever is wider */
-    min-width: var(
-      --litter-robot-reading-reserve,
-      max(4.75ch, 16px + 5.4 * 0.75rem)
-    );
+    min-width: var(--_lr-reading-reserve, max(4.75ch, 16px + 5.4 * 0.75rem));
   }
   .meter.tanks:dir(rtl) .pct {
     align-items: flex-end;
@@ -269,7 +266,7 @@ export const gaugeStyles = css`
     inset-inline: 0;
     top: calc(50% - 1.5px);
     height: 3px;
-    background: var(--litter-robot-surface);
+    background: var(--_lr-surface);
     --dashes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='3'%3E%3Crect x='1.5' width='6' height='3' rx='1.5'/%3E%3C/svg%3E");
     -webkit-mask: var(--dashes) center / 9px 3px repeat-x;
     mask: var(--dashes) center / 9px 3px repeat-x;
@@ -293,19 +290,19 @@ export const gaugeStyles = css`
     font-weight: 400;
     letter-spacing: 0;
     line-height: 1.991;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   .pct:has(.cue) {
     font-weight: 600;
   }
   .pct:has([data-severity='caution']) {
-    color: var(--litter-robot-caution);
+    color: var(--_lr-caution);
   }
   .pct:has([data-severity='warning']) {
-    color: var(--litter-robot-warning);
+    color: var(--_lr-warning);
   }
   .pct:has([data-severity='error']) {
-    color: var(--litter-robot-error);
+    color: var(--_lr-error);
   }
   /*
    * Words in place of the number keep the line the number had: an empty

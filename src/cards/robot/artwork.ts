@@ -1,11 +1,11 @@
 import {
   DEFAULT_MODEL,
-  identifyModelKey,
-  isStandardLr5,
+  hasGlobeMotion,
+  pictureModel,
   type AccessoryFamily,
   type ModelKey,
 } from '@common/robot-model';
-import { DEFAULT_COLOR, type RobotColor } from '@type/config';
+import { CONFIG_DEFAULTS, type RobotColor } from '@type/config';
 import {
   FITTED_IMAGES,
   GLOBE_CLIPS,
@@ -36,7 +36,7 @@ const percent = (part: number, whole: number): string =>
  */
 export const resolveRamp = (
   family: AccessoryFamily,
-  color: RobotColor = DEFAULT_COLOR,
+  color: RobotColor = CONFIG_DEFAULTS.color,
 ): Ramp => {
   const art = RAMP_ART[family];
   const [x, y, width, height] = art.viewBox;
@@ -57,19 +57,20 @@ export interface GlobeMotion {
 }
 
 /**
- * The cleaning illustration for a robot, which exists only for a device known
- * to be a standard Litter-Robot 5. Any other robot, or one that cannot be
- * told apart, has none and keeps its photo.
+ * The cleaning illustration for a robot, which exists only for a model known
+ * to have its clip. Any other robot, or one that cannot be told apart, has
+ * none and keeps its photo.
  */
 export const resolveGlobeMotion = (
   model: string | null | undefined,
   serial: string | null | undefined,
-  color: RobotColor = DEFAULT_COLOR,
+  color: RobotColor = CONFIG_DEFAULTS.color,
   artwork?: ModelKey,
-): GlobeMotion | undefined =>
-  isStandardLr5(model, serial, artwork)
-    ? { clip: GLOBE_CLIPS[color], mask: GLOBE_OPENING }
-    : undefined;
+): GlobeMotion | undefined => {
+  if (!hasGlobeMotion(model, serial, artwork)) return undefined;
+  const clip = GLOBE_CLIPS[`${pictureModel(model, serial, artwork)!}-${color}`];
+  return clip ? { clip, mask: GLOBE_OPENING } : undefined;
+};
 
 /**
  * Resolves the robot image URL for a device's model/serial and the configured
@@ -79,15 +80,15 @@ export const resolveGlobeMotion = (
 export const resolveRobotImage = (
   model: string | null | undefined,
   serial: string | null | undefined,
-  color: RobotColor = DEFAULT_COLOR,
+  color: RobotColor = CONFIG_DEFAULTS.color,
   withHopper = false,
   artwork?: ModelKey,
 ): string => {
-  const known = artwork ?? identifyModelKey(model, serial);
+  const known = pictureModel(model, serial, artwork);
   const key = `${known ?? DEFAULT_MODEL}-${color}` as const;
   return (
     (withHopper && known ? FITTED_IMAGES[key] : undefined) ??
     ROBOT_IMAGES[key] ??
-    ROBOT_IMAGES[`${DEFAULT_MODEL}-${DEFAULT_COLOR}`]
+    ROBOT_IMAGES[`${DEFAULT_MODEL}-${CONFIG_DEFAULTS.color}`]
   );
 };

@@ -3,7 +3,8 @@ import {
   artworkChoice,
   DEFAULT_MODEL,
   detectModelKey,
-  isStandardLr5,
+  hasGlobeMotion,
+  pictureModel,
 } from '@common/robot-model';
 import { expect } from 'chai';
 
@@ -82,19 +83,32 @@ describe('robot-model.ts', () => {
     });
   });
 
-  describe('isStandardLr5', () => {
+  describe('hasGlobeMotion', () => {
     it('is true only for a device that says it is a Litter-Robot 5', () => {
-      expect(isStandardLr5('Litter-Robot 5', 'LR5C000001')).to.be.true;
-      expect(isStandardLr5('Litter-Robot 5', undefined)).to.be.true;
+      expect(hasGlobeMotion('Litter-Robot 5', 'LR5C000001')).to.be.true;
+      expect(hasGlobeMotion('Litter-Robot 5', undefined)).to.be.true;
     });
 
     it('does not guess: a Pro, another robot and an unknown device are not', () => {
-      expect(isStandardLr5('Litter-Robot 5 Pro', 'LR5P000001')).to.be.false;
-      expect(isStandardLr5('Litter-Robot 4', 'LR4C000001')).to.be.false;
+      expect(hasGlobeMotion('Litter-Robot 5 Pro', 'LR5P000001')).to.be.false;
+      expect(hasGlobeMotion('Litter-Robot 4', 'LR4C000001')).to.be.false;
       // the serial prefix alone could be a Pro
-      expect(isStandardLr5(undefined, 'LR5C000001')).to.be.false;
-      expect(isStandardLr5(undefined, undefined)).to.be.false;
-      expect(isStandardLr5('Litter-Robot 5', 'LR4C000001')).to.be.false;
+      expect(hasGlobeMotion(undefined, 'LR5C000001')).to.be.false;
+      expect(hasGlobeMotion(undefined, undefined)).to.be.false;
+      expect(hasGlobeMotion('Litter-Robot 5', 'LR4C000001')).to.be.false;
+    });
+  });
+
+  describe('pictureModel', () => {
+    it('is the model chosen for the picture, else the device identified', () => {
+      expect(pictureModel('Litter-Robot 5', 'LR5C000001', 'lr3')).to.equal(
+        'lr3',
+      );
+      expect(pictureModel('Litter-Robot 4', 'LR4C000001')).to.equal('lr4');
+    });
+
+    it('does not guess at a device it cannot identify', () => {
+      expect(pictureModel('Whisker', null)).to.be.undefined;
     });
   });
 
@@ -112,8 +126,8 @@ describe('robot-model.ts', () => {
       ).to.equal('lr5');
       expect(accessoryFamily('Litter-Robot 5', 'LR5C000001', 'lre')).to.be
         .undefined;
-      expect(isStandardLr5('Litter-Robot 4', 'LR4C000001', 'lr5')).to.be.true;
-      expect(isStandardLr5('Litter-Robot 5', 'LR5C000001', 'lr5-pro')).to.be
+      expect(hasGlobeMotion('Litter-Robot 4', 'LR4C000001', 'lr5')).to.be.true;
+      expect(hasGlobeMotion('Litter-Robot 5', 'LR5C000001', 'lr5-pro')).to.be
         .false;
     });
   });

@@ -1,8 +1,8 @@
-import { resolveFooterSlots } from '@common/resolve-footer-items';
+import { resolveStatSlots } from '@common/stat-slots';
 import type { DutyReport } from '@type/types';
 import { expect } from 'chai';
 
-describe('resolve-footer-items.ts', () => {
+describe('stat-slots.ts', () => {
   const duty: DutyReport = {
     name: 'LR',
     waste_drawer: 'sensor.waste',
@@ -16,8 +16,8 @@ describe('resolve-footer-items.ts', () => {
     hopper_connected: 'binary_sensor.hopper_connected',
   };
 
-  it('uses DEFAULT_FOOTER when config footer is omitted', () => {
-    const slots = resolveFooterSlots({ device_id: 'd1' }, duty);
+  it('uses DEFAULT_STATS when config stats is omitted', () => {
+    const slots = resolveStatSlots({ device_id: 'd1' }, duty);
     expect(slots.map((slot) => slot.key)).to.deep.equal([
       'total_cycles',
       'status_changed',
@@ -25,27 +25,27 @@ describe('resolve-footer-items.ts', () => {
     ]);
   });
 
-  it('adds the reported scoop count to defaults and respects an explicit footer', () => {
+  it('adds the reported scoop count to defaults and respects explicit stats', () => {
     const lr5 = { ...duty, scoops_saved: 'sensor.scoops' };
-    expect(resolveFooterSlots(undefined, lr5)[0]).to.deep.equal({
+    expect(resolveStatSlots(undefined, lr5)[0]).to.deep.equal({
       key: 'scoops_saved',
       entity: 'sensor.scoops',
     });
     expect(
-      resolveFooterSlots({ device_id: 'lr5', footer: ['total_cycles'] }, lr5),
+      resolveStatSlots({ device_id: 'lr5', stats: ['total_cycles'] }, lr5),
     ).to.deep.equal([{ key: 'total_cycles', entity: 'sensor.total_cycles' }]);
   });
 
-  it('shows no footer for an empty list, and the defaults only when it is absent', () => {
+  it('shows no stats for an empty list, and the defaults only when it is absent', () => {
     expect(
-      resolveFooterSlots({ device_id: 'd1', footer: [] }, duty),
+      resolveStatSlots({ device_id: 'd1', stats: [] }, duty),
     ).to.deep.equal([]);
-    expect(resolveFooterSlots({ device_id: 'd1' }, duty)).to.not.be.empty;
+    expect(resolveStatSlots({ device_id: 'd1' }, duty)).to.not.be.empty;
   });
 
-  it('uses configured footer items when set', () => {
-    const slots = resolveFooterSlots(
-      { device_id: 'd1', footer: ['pet_weight', 'status'] },
+  it('uses configured stats when set', () => {
+    const slots = resolveStatSlots(
+      { device_id: 'd1', stats: ['pet_weight', 'status'] },
       duty,
     );
     expect(slots.map((slot) => slot.key)).to.deep.equal([
@@ -54,11 +54,11 @@ describe('resolve-footer-items.ts', () => {
     ]);
   });
 
-  it('resolves entity-backed footer slots from duty', () => {
-    const slots = resolveFooterSlots(
+  it('resolves entity-backed stat slots from duty', () => {
+    const slots = resolveStatSlots(
       {
         device_id: 'd1',
-        footer: ['last_seen', 'status_changed', 'pet_weight', 'total_cycles'],
+        stats: ['last_seen', 'status_changed', 'pet_weight', 'total_cycles'],
       },
       duty,
     );
@@ -74,9 +74,9 @@ describe('resolve-footer-items.ts', () => {
     ]);
   });
 
-  it('resolves hopper footer slots and omits them when absent', () => {
-    const slots = resolveFooterSlots(
-      { device_id: 'd1', footer: ['hopper_status', 'hopper_connected'] },
+  it('resolves hopper stat slots and omits them when absent', () => {
+    const slots = resolveStatSlots(
+      { device_id: 'd1', stats: ['hopper_status', 'hopper_connected'] },
       duty,
     );
     expect(slots).to.deep.equal([
@@ -84,23 +84,23 @@ describe('resolve-footer-items.ts', () => {
       { key: 'hopper_connected', entity: 'binary_sensor.hopper_connected' },
     ]);
 
-    const noHopper = resolveFooterSlots(
-      { device_id: 'd1', footer: ['hopper_status', 'hopper_connected'] },
+    const noHopper = resolveStatSlots(
+      { device_id: 'd1', stats: ['hopper_status', 'hopper_connected'] },
       { ...duty, hopper_status: undefined, hopper_connected: undefined },
     );
     expect(noHopper).to.have.length(0);
   });
 
-  it('omits unavailable footer slots', () => {
+  it('omits unavailable stat slots', () => {
     const sparseDuty = {
       ...duty,
       last_seen: undefined,
       total_cycles: undefined,
     };
-    const slots = resolveFooterSlots(
+    const slots = resolveStatSlots(
       {
         device_id: 'd1',
-        footer: ['total_cycles', 'status_changed', 'last_seen'],
+        stats: ['total_cycles', 'status_changed', 'last_seen'],
       },
       sparseDuty,
     );

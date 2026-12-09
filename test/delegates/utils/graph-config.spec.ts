@@ -1,12 +1,14 @@
+import type { PetReport } from '@/types/types';
 import {
   buildGraphConfig,
-  type GraphDefaults,
+  graphEntities,
+  graphPresentation,
 } from '@delegates/utils/graph-config';
+import type { GraphDefaults } from '@type/config';
 import { expect } from 'chai';
 
 describe('graph-config.ts', () => {
   const defaults: GraphDefaults = {
-    graph_type: 'statistics',
     hours_to_show: 168,
     days_to_show: 30,
     period: 'day',
@@ -16,9 +18,64 @@ describe('graph-config.ts', () => {
 
   const entities = ['sensor.cat_weight'];
 
+  describe('graphPresentation', () => {
+    it('is off until the section asks for something', () => {
+      expect(graphPresentation(undefined)).to.equal('off');
+      expect(graphPresentation({})).to.equal('off');
+    });
+
+    it('is what the section asks for', () => {
+      expect(graphPresentation({ presentation: 'trend' })).to.equal('trend');
+      expect(graphPresentation({ presentation: 'history' })).to.equal(
+        'history',
+      );
+      expect(graphPresentation({ presentation: 'statistics' })).to.equal(
+        'statistics',
+      );
+    });
+  });
+
+  describe('graphEntities', () => {
+    const pets = [
+      { id: 'a', name: 'Ellie', weight: 'sensor.ellie_weight' },
+      {
+        id: 'b',
+        name: 'Milo',
+        weight: 'sensor.milo_weight',
+        visits: 'sensor.milo_visits',
+      },
+      { id: 'c', name: 'Nala' },
+    ] as PetReport[];
+
+    it("plots every pet's sensor for the metric, in the pets' order", () => {
+      expect(graphEntities(undefined, pets, 'weight')).to.deep.equal([
+        'sensor.ellie_weight',
+        'sensor.milo_weight',
+      ]);
+      expect(graphEntities({}, pets, 'visits')).to.deep.equal([
+        'sensor.milo_visits',
+      ]);
+    });
+
+    it('plots the listed entities in place of the pets', () => {
+      expect(
+        graphEntities({ entities: ['sensor.other'] }, pets, 'weight'),
+      ).to.deep.equal(['sensor.other']);
+    });
+
+    it("falls back to the pets' sensors when the list is empty", () => {
+      expect(graphEntities({ entities: [] }, pets, 'weight')).to.deep.equal([
+        'sensor.ellie_weight',
+        'sensor.milo_weight',
+      ]);
+    });
+  });
+
   describe('statistics graph', () => {
     it('should build a statistics-graph from defaults when no options are set', () => {
-      expect(buildGraphConfig(entities, undefined, defaults)).to.deep.equal({
+      expect(
+        buildGraphConfig(entities, 'statistics', undefined, defaults),
+      ).to.deep.equal({
         type: 'statistics-graph',
         entities,
         days_to_show: 30,
@@ -32,8 +89,9 @@ describe('graph-config.ts', () => {
     it('should pass configured options through', () => {
       const result = buildGraphConfig(
         entities,
+        'statistics',
         {
-          graph_type: 'statistics',
+          presentation: 'statistics',
           days_to_show: 90,
           period: 'week',
           stat_types: ['change'],
@@ -55,7 +113,12 @@ describe('graph-config.ts', () => {
     });
 
     it('should fall back to default stat_types when configured empty', () => {
-      const result = buildGraphConfig(entities, { stat_types: [] }, defaults);
+      const result = buildGraphConfig(
+        entities,
+        'statistics',
+        { stat_types: [] },
+        defaults,
+      );
 
       expect(result.stat_types).to.deep.equal(['mean', 'max', 'min']);
     });
@@ -70,6 +133,7 @@ describe('graph-config.ts', () => {
       expect(
         buildGraphConfig(
           ['sensor.ellie_visits_today'],
+          'statistics',
           undefined,
           visitsDefaults,
         ),
@@ -86,10 +150,11 @@ describe('graph-config.ts', () => {
   });
 
   describe('history graph', () => {
-    it('should build a history-graph when graph_type is history', () => {
+    it('should build a history-graph when the type is history', () => {
       const result = buildGraphConfig(
         entities,
-        { graph_type: 'history' },
+        'history',
+        { presentation: 'history' },
         defaults,
       );
 
@@ -104,7 +169,8 @@ describe('graph-config.ts', () => {
     it('should use the configured hours_to_show', () => {
       const result = buildGraphConfig(
         entities,
-        { graph_type: 'history', hours_to_show: 48 },
+        'history',
+        { hours_to_show: 48 },
         defaults,
       );
 
@@ -114,7 +180,8 @@ describe('graph-config.ts', () => {
     it('should invert hide_names into show_names', () => {
       const result = buildGraphConfig(
         entities,
-        { graph_type: 'history', hide_names: true },
+        'history',
+        { hide_names: true },
         defaults,
       );
 
@@ -127,30 +194,23 @@ describe('graph-config.ts', () => {
       expect(
         buildGraphConfig(
           entities,
-          { graph_type: 'history', whole_numbers: true },
+          'history',
+          { whole_numbers: true },
           defaults,
         ),
       ).to.include(axis);
       expect(
         buildGraphConfig(
           entities,
-          { graph_type: 'statistics', whole_numbers: true },
+          'statistics',
+          { whole_numbers: true },
           defaults,
         ),
       ).to.include(axis);
       // off by default: HA keeps auto-scaling the axis
       expect(
-        buildGraphConfig(entities, undefined, defaults),
+        buildGraphConfig(entities, 'statistics', undefined, defaults),
       ).to.not.have.any.keys('min_y_axis', 'max_y_axis', 'fit_y_data');
-    });
-
-    it('should default to history when the defaults say so', () => {
-      const result = buildGraphConfig(entities, undefined, {
-        ...defaults,
-        graph_type: 'history',
-      });
-
-      expect(result.type).to.equal('history-graph');
     });
   });
 });

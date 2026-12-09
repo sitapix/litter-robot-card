@@ -15,7 +15,7 @@ export const petTrendStyles = css`
     display: block;
     min-width: 0;
     container-type: inline-size;
-    padding: 2px var(--litter-robot-inset, 16px) 10px;
+    padding: 2px var(--_lr-inset, 16px) 10px;
     box-sizing: border-box;
     color: var(--primary-text-color);
   }
@@ -31,11 +31,11 @@ export const petTrendStyles = css`
     justify-content: space-between;
     gap: 8px;
     text-align: start;
-    font-weight: var(--litter-robot-trend-heading-weight, 600);
+    font-weight: var(--_lr-trend-heading-weight, 600);
   }
   .heading svg,
   summary > svg {
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     flex: none;
   }
   ${disclosureChevron('.heading svg', ".heading[aria-expanded='true'] svg")}
@@ -60,7 +60,7 @@ export const petTrendStyles = css`
   p,
   dt,
   .empty > :last-child {
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     font-size: 0.8125rem;
   }
   .period {
@@ -129,11 +129,11 @@ export const petTrendStyles = css`
     display: block;
     width: 100%;
     height: auto;
-    color: var(--litter-robot-tint);
+    color: var(--_lr-tint);
     fill: currentColor;
   }
   .plot .slot {
-    fill: var(--litter-robot-fill);
+    fill: var(--_lr-fill);
   }
   .reading,
   dd {
@@ -168,10 +168,10 @@ export const petTrendStyles = css`
   }
   /* a day with no data is a quiet dash, not a count: it is not "0 visits" */
   dd > .none {
-    color: var(--litter-robot-label-tertiary);
+    color: var(--_lr-label-tertiary);
   }
   .retry {
-    color: var(--litter-robot-tint);
+    color: var(--_lr-tint);
     text-decoration: underline;
     min-height: 44px;
   }

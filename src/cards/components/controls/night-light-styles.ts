@@ -40,10 +40,10 @@ export const nightLightStyles = css`
     --filled: calc(18px + (100% - 36px) * var(--share, 0));
     --rail-fill: linear-gradient(
       to right,
-      var(--litter-robot-tint) var(--filled),
+      var(--_lr-tint) var(--filled),
       var(--rail) var(--filled)
     );
-    --knob: var(--litter-robot-knob);
+    --knob: var(--_lr-knob);
     --knob-shadow: 0 0.5px 4px rgb(0 0 0 / 12%), 0 3px 8px rgb(0 0 0 / 15%);
     --knob-size: none;
     --knob-change:
@@ -60,7 +60,7 @@ export const nightLightStyles = css`
     -webkit-tap-highlight-color: transparent;
   }
   input[type='range']:enabled:active {
-    --knob: color-mix(in srgb, var(--litter-robot-surface) 30%, transparent);
+    --knob: color-mix(in srgb, var(--_lr-surface) 30%, transparent);
     --knob-shadow:
       inset 0 0 0 0.5px
         color-mix(in srgb, var(--primary-text-color) 22%, transparent),
@@ -75,7 +75,7 @@ export const nightLightStyles = css`
   input[type='range']:dir(rtl) {
     --rail-fill: linear-gradient(
       to left,
-      var(--litter-robot-tint) var(--filled),
+      var(--_lr-tint) var(--filled),
       var(--rail) var(--filled)
     );
   }
@@ -137,11 +137,11 @@ export const nightLightStyles = css`
     padding: 0;
   }
   input[type='color']::-webkit-color-swatch {
-    border: 0.5px solid var(--litter-robot-hairline);
+    border: 0.5px solid var(--_lr-hairline);
     border-radius: 50%;
   }
   input[type='color']::-moz-color-swatch {
-    border: 0.5px solid var(--litter-robot-hairline);
+    border: 0.5px solid var(--_lr-hairline);
     border-radius: 50%;
   }
   ${settingFieldStates}
@@ -156,7 +156,7 @@ export const nightLightStyles = css`
     width: 100%;
     border-radius: 4px;
     font-size: 1rem;
-    color: var(--litter-robot-tint);
+    color: var(--_lr-tint);
     text-align: start;
   }
   ${pressStates(['button.setting'], true)}

@@ -12,6 +12,6 @@ export const styles = css`
   litter-robot-pet-graph {
     display: block;
     padding-bottom: 8px;
-    border-top: 0.5px solid var(--litter-robot-hairline);
+    border-top: 0.5px solid var(--_lr-hairline);
   }
 `;

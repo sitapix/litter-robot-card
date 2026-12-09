@@ -1,8 +1,8 @@
 import { calendarDay } from '@common/day';
 import { sharedRequest } from '@common/shared-request';
 import type { HomeAssistant } from '@hass/types';
+import type { PetMetric } from '@type/config';
 
-export type PetMetric = 'weight' | 'visits';
 export interface PetTrend {
   days: number[];
   readings: Record<string, (number | null)[]>;

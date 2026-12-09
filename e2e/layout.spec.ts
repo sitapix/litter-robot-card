@@ -8,14 +8,14 @@ const robot = { device_id: ROBOT };
 /** Every arrangement the card can be asked for. */
 const ARRANGEMENTS: [string, object][] = [
   ['picture left', robot],
-  ['picture right', { ...robot, picture_side: 'right' }],
-  ['thumbnail', { ...robot, picture_size: 'small' }],
-  ['no picture', { ...robot, features: ['hide_image'] }],
-  ['mini', { ...robot, mini: true }],
-  ['short mini', { ...robot, mini: true, mini_levels: 'side_by_side' }],
+  ['picture right', { ...robot, picture_side: 'end' }],
+  ['thumbnail', { ...robot, picture: 'small' }],
+  ['no picture', { ...robot, picture: 'none' }],
+  ['mini', { ...robot, layout: 'mini' }],
+  ['short mini', { ...robot, layout: 'mini', levels: 'side_by_side' }],
   [
     'mini with picture and actions',
-    { ...robot, mini: true, features: ['mini_image', 'mini_actions'] },
+    { ...robot, layout: 'mini', picture: 'small', actions: 'shown' },
   ],
 ];
 
@@ -37,15 +37,15 @@ for (const [arrangement, config] of ARRANGEMENTS) {
       test(`${arrangement}, ${gauges}, ${reading}: keeps the layout rules at every width`, async ({
         page,
       }) => {
-        const features = [
-          ...((config as { features?: string[] }).features ?? []),
-          'expand_details',
-          'hopper_status',
-          ...(gauges === 'tanks' ? ['tank_gauges'] : []),
-        ];
         await mount(
           page,
-          { ...config, title: 'Upstairs Laundry Robot', features },
+          {
+            ...config,
+            title: 'Upstairs Laundry Robot',
+            details: 'expanded',
+            hopper_status: 'always',
+            gauges,
+          },
           { states, hopper: true },
         );
         const broken: Record<string, number[]> = {};
@@ -68,14 +68,9 @@ for (const [arrangement, config] of ARRANGEMENTS) {
   test(`${arrangement}: keeps the layout rules with larger text`, async ({
     page,
   }) => {
-    const features = [
-      ...((config as { features?: string[] }).features ?? []),
-      'expand_details',
-      'tank_gauges',
-    ];
     await mount(
       page,
-      { ...config, features },
+      { ...config, details: 'expanded', gauges: 'tanks' },
       { states: { litter_level: '100', waste_drawer: '82' } },
     );
     await page.evaluate(() => {

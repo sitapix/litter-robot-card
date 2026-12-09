@@ -12,7 +12,21 @@ export enum NumberFormat {
   none = 'none',
 }
 
+export enum TimeFormat {
+  language = 'language',
+  system = 'system',
+  am_pm = '12',
+  twenty_four = '24',
+}
+
+export enum TimeZone {
+  local = 'local',
+  server = 'server',
+}
+
 export interface FrontendLocaleData {
   language: string;
   number_format: NumberFormat;
+  time_format: TimeFormat;
+  time_zone: TimeZone;
 }

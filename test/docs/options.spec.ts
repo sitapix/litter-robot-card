@@ -1,9 +1,9 @@
 import {
   CONFIG_CHOICES,
-  FEATURES,
-  FOOTER_ITEMS,
+  CONFIG_SWITCHES,
   GRAPH_PRESENTATIONS,
-  PET_DISPLAYS,
+  PET_METRICS,
+  STAT_ITEMS,
 } from '@type/config';
 import { expect } from 'chai';
 import { readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { join } from 'node:path';
 describe('docs/configuration', () => {
   const read = (file: string): string =>
     readFileSync(join(__dirname, '../../docs/configuration', file), 'utf8');
-  const docs = ['OPTIONS.md', 'FEATURE-FLAGS.md', 'PET-CARD.md']
+  const docs = ['OPTIONS.md', 'LAYOUT.md', 'STATS.md', 'PET-CARD.md']
     .map(read)
     .join('\n');
   const named = (word: string): boolean => docs.includes(`\`${word}\``);
@@ -31,12 +31,17 @@ describe('docs/configuration', () => {
     }
   });
 
-  it('names every feature, footer item, graph display and pet display', () => {
+  it('names every on/off setting', () => {
+    for (const key of Object.keys(CONFIG_SWITCHES)) {
+      expect(named(key), key).to.be.true;
+    }
+  });
+
+  it('names every stat, graph section and graph presentation', () => {
     for (const word of [
-      ...FEATURES,
-      ...FOOTER_ITEMS,
+      ...STAT_ITEMS,
+      ...PET_METRICS,
       ...GRAPH_PRESENTATIONS,
-      ...PET_DISPLAYS,
     ]) {
       expect(named(word), word).to.be.true;
     }

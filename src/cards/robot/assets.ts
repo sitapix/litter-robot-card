@@ -106,13 +106,19 @@ export const RAMP_ART: Record<AccessoryFamily, RampArt> = {
   },
 };
 
-/** The globe turning, per colour: a small silent clip of the globe alone. */
-export const GLOBE_CLIPS: Record<RobotColor, string> = {
-  // @ts-ignore
-  white: new URL('../../assets/lr5-white-globe.mp4', import.meta.url).href,
-  // @ts-ignore
-  black: new URL('../../assets/lr5-black-globe.mp4', import.meta.url).href,
-};
+/**
+ * The globe turning, per model and colour: a small silent clip of the globe
+ * alone. A model with clips says so in `MODELS` (`motion`).
+ */
+export const GLOBE_CLIPS: Partial<Record<`${ModelKey}-${RobotColor}`, string>> =
+  {
+    // @ts-ignore
+    'lr5-white': new URL('../../assets/lr5-white-globe.mp4', import.meta.url)
+      .href,
+    // @ts-ignore
+    'lr5-black': new URL('../../assets/lr5-black-globe.mp4', import.meta.url)
+      .href,
+  };
 
 /** The shape of the globe's opening, which both clips are cut to. */
 export const GLOBE_OPENING = new URL(

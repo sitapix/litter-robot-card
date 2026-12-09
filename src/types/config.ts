@@ -2,8 +2,8 @@
  * Card configuration and Litter Robot state types.
  */
 
-/** Every footer item, in the order the editor offers them. */
-export const FOOTER_ITEMS = [
+/** Every stat the details can list, in the order the editor offers them. */
+export const STAT_ITEMS = [
   'scoops_saved',
   'total_cycles',
   'status_changed',
@@ -16,11 +16,11 @@ export const FOOTER_ITEMS = [
   'hopper_connected',
 ] as const;
 
-/** Footer row item keys (order in `footer` array controls display order). */
-export type FooterItem = (typeof FOOTER_ITEMS)[number];
+/** A stat in the details (order in `stats` controls display order). */
+export type StatItem = (typeof STAT_ITEMS)[number];
 
-/** Default footer when `footer` is omitted: cycle counts, status last changed, last seen. */
-export const DEFAULT_FOOTER: FooterItem[] = [
+/** Stats when `stats` is omitted: cycle counts, status last changed, last seen. */
+export const DEFAULT_STATS: StatItem[] = [
   'scoops_saved',
   'total_cycles',
   'status_changed',
@@ -29,26 +29,34 @@ export const DEFAULT_FOOTER: FooterItem[] = [
 
 /** Every robot artwork color. */
 export const ROBOT_COLORS = ['white', 'black'] as const;
-
-/** Robot artwork color variant. Defaults to {@link DEFAULT_COLOR}. */
 export type RobotColor = (typeof ROBOT_COLORS)[number];
 
-/** Color used when `color` is omitted (preserves the original white artwork). */
-export const DEFAULT_COLOR: RobotColor = 'white';
-
 /**
- * The ramp in the picture: none, one matching the robot (`auto`), or one in
- * its own color.
+ * The ramp in the picture: none, one matching the robot's color, or one in a
+ * color of its own.
  */
-export const RAMPS = ['none', 'auto', ...ROBOT_COLORS] as const;
+export const RAMPS = ['none', 'match', ...ROBOT_COLORS] as const;
 export type Ramp = (typeof RAMPS)[number];
 
+/** The two pet metrics a graph section can show. */
+export const PET_METRICS = ['weight', 'visits'] as const;
+export type PetMetric = (typeof PET_METRICS)[number];
+
 /**
- * Which underlying HA card a graph wraps. `history` uses the live
- * `history-graph`; `statistics` uses the long-term-statistics `statistics-graph`.
+ * How a graph section shows its metric: not at all, as the card's seven-day
+ * trend, or as Home Assistant's own `history-graph` (live states) or
+ * `statistics-graph` (long-term statistics).
  */
-export const GRAPH_TYPES = ['history', 'statistics'] as const;
-export type GraphType = (typeof GRAPH_TYPES)[number];
+export const GRAPH_PRESENTATIONS = [
+  'off',
+  'trend',
+  'history',
+  'statistics',
+] as const;
+export type GraphPresentation = (typeof GRAPH_PRESENTATIONS)[number];
+
+/** The presentations that wrap one of Home Assistant's graph cards. */
+export type GraphType = Extract<GraphPresentation, 'history' | 'statistics'>;
 
 /** Aggregation period for a statistics graph. `auto` lets HA pick. */
 export const STATISTIC_PERIODS = [
@@ -76,113 +84,54 @@ export type StatisticType = (typeof STATISTIC_TYPES)[number];
 export const CHART_TYPES = ['line', 'line-stack', 'bar', 'bar-stack'] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
-/** Default `hours_to_show` for the pet weight graph when not configured. */
-export const DEFAULT_WEIGHT_HOURS_TO_SHOW = 24 * 7;
-
-/** Weight graph type used when `graph_type` is omitted. */
-export const DEFAULT_WEIGHT_GRAPH_TYPE: GraphType = 'statistics';
-
-/** Default `days_to_show` for the statistics weight graph when not configured. */
-export const DEFAULT_WEIGHT_DAYS_TO_SHOW = 30;
-
-/** Chart style used when the weight graph's `chart_type` is omitted. */
-export const DEFAULT_WEIGHT_CHART_TYPE: ChartType = 'line';
-
-/** Aggregation period used when the weight graph's `period` is omitted. */
-export const DEFAULT_WEIGHT_PERIOD: StatisticPeriod = 'day';
-
-/** Statistic series used when the weight graph's `stat_types` is omitted. */
-export const DEFAULT_WEIGHT_STAT_TYPES: StatisticType[] = [
-  'mean',
-  'max',
-  'min',
-];
-
-/** Visits graph type used when `graph_type` is omitted. */
-export const DEFAULT_VISITS_GRAPH_TYPE: GraphType = 'statistics';
-
-/** Default `hours_to_show` for the history visits graph when not configured. */
-export const DEFAULT_VISITS_HOURS_TO_SHOW = 24 * 7;
-
-/** Default `days_to_show` for the statistics visits graph when not configured. */
-export const DEFAULT_VISITS_DAYS_TO_SHOW = 30;
-
 /**
- * Chart style used when the visits graph's `chart_type` is omitted. Stacked
- * bars suit a daily-reset counter better than a continuous line, and show the
- * household's total visits per day alongside each cat's share.
- */
-export const DEFAULT_VISITS_CHART_TYPE: ChartType = 'bar-stack';
-
-/** Aggregation period used when the visits graph's `period` is omitted. */
-export const DEFAULT_VISITS_PERIOD: StatisticPeriod = 'day';
-
-/**
- * Statistic series used when the visits graph's `stat_types` is omitted.
- * `visits_today` is a `total` sensor that resets daily, so `change` (visits per
- * period) is the only meaningful aggregation — mean/min/max say nothing useful.
- */
-export const DEFAULT_VISITS_STAT_TYPES: StatisticType[] = ['change'];
-
-/** What a graph section can show: nothing, the seven-day trend, or the HA graph. */
-export const GRAPH_PRESENTATIONS = ['off', 'trend', 'graph'] as const;
-
-/**
- * Shared options for a pet graph section (`chonk` / `visits`). Both graphs
- * render inside a titled collapsible section; `collapsed` only controls the
- * initial open/closed state.
+ * Options for one pet graph section (`weight` / `visits`), on either card.
+ * Each one shown sits in a titled section that opens and closes.
  */
 export interface GraphSectionConfig {
-  /** Show a compact seven-day trend, the detailed HA graph, or neither. */
-  presentation?: (typeof GRAPH_PRESENTATIONS)[number];
+  /** How the section shows its metric. Defaults to `off`. */
+  presentation?: GraphPresentation;
 
   /**
-   * Entity ids to plot. When omitted, the card auto-detects matching pet
-   * sensors from the integration.
+   * Entity ids to plot. When omitted, the card uses every pet's sensor for
+   * the metric.
    */
-  kitties?: string[];
+  entities?: string[];
 
   /**
-   * Which graph to render. `history` wraps HA's `history-graph`; `statistics`
-   * wraps `statistics-graph` (long-term statistics).
-   */
-  graph_type?: GraphType;
-
-  /** (history graph) Hours of history shown. */
-  hours_to_show?: number;
-
-  /** (statistics graph) Days of statistics shown. */
-  days_to_show?: number;
-
-  /** (statistics graph) Aggregation period. */
-  period?: StatisticPeriod;
-
-  /** (statistics graph) Statistic series to plot. */
-  stat_types?: StatisticType[];
-
-  /** (statistics graph) Chart style. */
-  chart_type?: ChartType;
-
-  /**
-   * Start the graph's collapsible section closed. Viewers can expand it; the
-   * choice lasts for the session and resets on reload. Defaults to `false`
-   * (section starts open).
+   * Start the section closed. Viewers can open it; the choice lasts for the
+   * session and resets on reload. Defaults to `false`.
    */
   collapsed?: boolean;
 
+  /** (history) Hours of history shown. */
+  hours_to_show?: number;
+
+  /** (statistics) Days of statistics shown. */
+  days_to_show?: number;
+
+  /** (statistics) Aggregation period. */
+  period?: StatisticPeriod;
+
+  /** (statistics) Statistic series to plot. */
+  stat_types?: StatisticType[];
+
+  /** (statistics) Chart style. */
+  chart_type?: ChartType;
+
   /**
-   * Whether to hide entity names in the graph. For the history graph this sets
-   * `show_names: false`; for the statistics graph it sets `hide_legend: true`.
+   * (history, statistics) Hide entity names: the history graph's
+   * `show_names: false`, the statistics graph's `hide_legend: true`.
    * Defaults to `false`.
    */
   hide_names?: boolean;
 
   /**
-   * (visits) Keep the y-axis on whole numbers. Visit counts are integers, but
-   * HA's graph cards pick fractional ticks (0.5, 1.5…) when the busiest day is
-   * low. Turning this on pins the axis to start at 0 and reach at least
-   * {@link WHOLE_NUMBER_AXIS_MIN_MAX}, still growing to fit busier days.
-   * Defaults to `false`.
+   * (history, statistics) Keep the y-axis on whole numbers. Visit counts are
+   * integers, but HA's graph cards pick fractional ticks (0.5, 1.5…) when the
+   * busiest day is low. Turning this on pins the axis to start at 0 and reach
+   * at least {@link WHOLE_NUMBER_AXIS_MIN_MAX}, still growing to fit busier
+   * days. Defaults to `false`.
    */
   whole_numbers?: boolean;
 }
@@ -194,14 +143,37 @@ export interface GraphSectionConfig {
  */
 export const WHOLE_NUMBER_AXIS_MIN_MAX = 4;
 
-/** Every pet card display. */
-export const PET_DISPLAYS = ['states', 'graphs', 'both'] as const;
+/** What a graph assumes for each option left unset. */
+export interface GraphDefaults {
+  hours_to_show: number;
+  days_to_show: number;
+  period: StatisticPeriod;
+  stat_types: StatisticType[];
+  chart_type: ChartType;
+}
 
-/** What the pet card renders. Defaults to {@link DEFAULT_PET_DISPLAY}. */
-export type PetDisplay = (typeof PET_DISPLAYS)[number];
-
-/** Display used when the pet card's `display` is omitted — compact by default. */
-export const DEFAULT_PET_DISPLAY: PetDisplay = 'states';
+/**
+ * Each metric's graph defaults. Weight is a continuous measurement, drawn as
+ * its daily mean, max and min. `visits_today` is a counter that resets daily,
+ * so only `change` (visits per period) means anything, and stacked bars show
+ * the household's day alongside each cat's share of it.
+ */
+export const GRAPH_DEFAULTS: Record<PetMetric, GraphDefaults> = {
+  weight: {
+    hours_to_show: 24 * 7,
+    days_to_show: 30,
+    period: 'day',
+    stat_types: ['mean', 'max', 'min'],
+    chart_type: 'line',
+  },
+  visits: {
+    hours_to_show: 24 * 7,
+    days_to_show: 30,
+    period: 'day',
+    stat_types: ['change'],
+    chart_type: 'bar-stack',
+  },
+};
 
 /**
  * Config for the standalone pet card (`litter-robot-pet-card`), which shows the
@@ -209,7 +181,7 @@ export const DEFAULT_PET_DISPLAY: PetDisplay = 'states';
  * per robot, so this card stands apart from the device card.
  */
 export interface PetConfig {
-  /** Optional display title. Defaults to "Cats". */
+  /** Optional display title. Defaults to "Pets". */
   title?: string;
 
   /**
@@ -218,13 +190,13 @@ export interface PetConfig {
    */
   pets?: string[];
 
-  /** Whether to show pet states, the graphs, or both. */
-  display?: PetDisplay;
+  /** List the pets with their visits and weight. Defaults to `true`. */
+  show_pets?: boolean;
 
-  /** Options for the pet weight chonk */
-  chonk?: GraphSectionConfig;
+  /** The pets' weight graph */
+  weight?: GraphSectionConfig;
 
-  /** Options for the pet visits graph (daily litter box visits per cat) */
+  /** The pets' daily litter box visits graph */
   visits?: GraphSectionConfig;
 }
 
@@ -241,39 +213,60 @@ export const ROBOT_ARTWORK = ['auto', ...MODEL_KEYS] as const;
 export type RobotArtwork = (typeof ROBOT_ARTWORK)[number];
 
 /**
- * How large the robot's picture is on the full card.
- * - `small` — a thumbnail beside the name, with the levels side by side
- * - `large` — down one side of the card, with the levels stacked beside it
+ * How much of the card shows.
+ * - `full` — the picture, levels, actions and the details
+ * - `mini` — the name, a status line and the levels, for wall-mount
+ *   dashboards
  */
-export const PICTURE_SIZES = ['large', 'small'] as const;
-export type PictureSize = (typeof PICTURE_SIZES)[number];
+export const LAYOUTS = ['full', 'mini'] as const;
+export type Layout = (typeof LAYOUTS)[number];
 
 /**
- * Which side of the card a large picture takes. The sides are those of a
- * left-to-right dashboard; a right-to-left one mirrors them.
+ * The robot's picture.
+ * - `auto` — `large` on the full card, `none` on mini
+ * - `large` — down one side of the full card, with the levels stacked beside it
+ * - `small` — a thumbnail beside the name
+ * - `none` — no picture
+ *
+ * Mini has room for the thumbnail only, so `large` is drawn `small` there.
  */
-export const PICTURE_SIDES = ['left', 'right'] as const;
+export const PICTURES = ['auto', 'large', 'small', 'none'] as const;
+export type Picture = (typeof PICTURES)[number];
+
+/**
+ * Which side of the card a large picture takes: the start of a line, which is
+ * the left on a left-to-right dashboard, or its end.
+ */
+export const PICTURE_SIDES = ['start', 'end'] as const;
 export type PictureSide = (typeof PICTURE_SIDES)[number];
 
+/** The LitterHopper in the picture: as the robot reports, always, or never. */
+export const HOPPER_ARTWORK = ['auto', 'installed', 'none'] as const;
+export type HopperArtwork = (typeof HOPPER_ARTWORK)[number];
+
 /**
- * How the mini card without a picture lays out its two levels.
+ * How the litter and waste levels are drawn.
+ * - `bars` — a bar each
+ * - `tanks` — a globe and a bin, as the Whisker app draws them (full layout)
+ */
+export const GAUGES = ['bars', 'tanks'] as const;
+export type Gauges = (typeof GAUGES)[number];
+
+/**
+ * How mini without a picture lays out its two levels.
  * - `stacked` — one above the other, each with its reading and its word
  * - `side_by_side` — sharing a line where the card is wide enough, for a
  *   shorter card
  */
-export const MINI_LEVELS = ['stacked', 'side_by_side'] as const;
-export type MiniLevels = (typeof MINI_LEVELS)[number];
+export const LEVELS = ['stacked', 'side_by_side'] as const;
+export type Levels = (typeof LEVELS)[number];
 
 /**
- * How the likeliest action's button is drawn.
- * - `tinted` — the grey of the other buttons, with its label in the accent
- * - `filled` — the accent as its background, with a white label
+ * The action buttons and the ⋯ device controls.
+ * - `auto` — shown on the full card, hidden on mini
  */
-export const BUTTON_STYLES = ['tinted', 'filled'] as const;
-export type ButtonStyle = (typeof BUTTON_STYLES)[number];
-
-export const HOPPER_ARTWORK = ['auto', 'installed', 'none'] as const;
-export type HopperArtwork = (typeof HOPPER_ARTWORK)[number];
+export const ACTIONS = ['auto', 'shown', 'hidden'] as const;
+export type Actions = (typeof ACTIONS)[number];
 
 /**
  * Where the device controls open from the ⋯ button.
@@ -286,36 +279,32 @@ export type HopperArtwork = (typeof HOPPER_ARTWORK)[number];
 export const CONTROLS_STYLES = ['card', 'auto', 'popover', 'sheet'] as const;
 export type ControlsStyle = (typeof CONTROLS_STYLES)[number];
 
+/**
+ * How the likeliest action's button is drawn.
+ * - `tinted` — the grey of the other buttons, with its label in the accent
+ * - `filled` — the accent as its background, with a white label
+ */
+export const BUTTON_STYLES = ['tinted', 'filled'] as const;
+export type ButtonStyle = (typeof BUTTON_STYLES)[number];
+
+/**
+ * When the LitterHopper's state shows beside the robot's status.
+ * - `attention` — only when it needs attention (empty, disabled, a fault)
+ * - `always` — whatever its state
+ */
+export const HOPPER_STATUSES = ['attention', 'always'] as const;
+export type HopperStatus = (typeof HOPPER_STATUSES)[number];
+
+/** Whether the details (pets, graphs, stats) start closed or open. */
+export const DETAILS = ['collapsed', 'expanded'] as const;
+export type Details = (typeof DETAILS)[number];
+
 export interface Config {
   /** Unique identifier for the device */
   device_id: string;
 
-  /** Optional display title */
+  /** Optional display title. Defaults to the device's name. */
   title?: string;
-
-  /** Robot artwork color variant. Defaults to {@link DEFAULT_COLOR}. */
-  color?: RobotColor;
-
-  /** Robot model the picture shows. Defaults to the device's own. */
-  artwork?: RobotArtwork;
-
-  /** Size of the picture on the full card. Defaults to {@link CONFIG_DEFAULTS}. */
-  picture_size?: PictureSize;
-
-  /** Side a large picture takes. Defaults to {@link CONFIG_DEFAULTS}. */
-  picture_side?: PictureSide;
-
-  /** Levels on the mini card without a picture. Defaults to {@link CONFIG_DEFAULTS}. */
-  mini_levels?: MiniLevels;
-
-  /** How the primary action button is drawn. Defaults to {@link CONFIG_DEFAULTS}. */
-  button_style?: ButtonStyle;
-
-  /** Ramp in the LR4, LR5 or LR5 Pro artwork. Defaults to {@link CONFIG_DEFAULTS}. */
-  ramp?: Ramp;
-
-  /** Physical LitterHopper shown in the photo. Defaults to automatic detection. */
-  hopper_artwork?: HopperArtwork;
 
   /**
    * Entity (input_boolean / alert / binary_sensor / switch) whose active state
@@ -323,44 +312,65 @@ export interface Config {
    */
   cleaning_entity?: string;
 
+  layout?: Layout;
+  picture?: Picture;
+  picture_side?: PictureSide;
+  artwork?: RobotArtwork;
+  color?: RobotColor;
+  ramp?: Ramp;
+  hopper_artwork?: HopperArtwork;
+
   /**
-   * Render a compact, low-profile layout: the name, a status line (status, badges) and
-   * the litter/waste gauges only. Robot artwork, status panel, controls, graphs
-   * and footer are omitted. Suited to wall-mount dashboards.
+   * Turn the globe in the picture while the robot cleans: a standard
+   * Litter-Robot 5, on the full card only. Defaults to `false`.
    */
-  mini?: boolean;
+  animate_cleaning?: boolean;
 
-  /** Options to enable or disable features **/
-  features?: Features[];
-
-  /** Where the device controls open. Defaults to {@link CONFIG_DEFAULTS}. */
+  gauges?: Gauges;
+  levels?: Levels;
+  actions?: Actions;
   controls_style?: ControlsStyle;
+  button_style?: ButtonStyle;
+  hopper_status?: HopperStatus;
+  details?: Details;
 
-  /** Footer items to show, in order. Defaults to {@link DEFAULT_FOOTER}. */
-  footer?: FooterItem[];
+  /**
+   * List the pets in the details, with their visits and weight. Defaults to
+   * `true`.
+   */
+  show_pets?: boolean;
 
-  /** Options for the pet weight chonk */
-  chonk?: GraphSectionConfig;
+  /** Stats in the details, in order. Defaults to {@link DEFAULT_STATS}. */
+  stats?: StatItem[];
 
-  /** Options for the pet visits graph (daily litter box visits per cat) */
+  /** The pets' weight graph */
+  weight?: GraphSectionConfig;
+
+  /** The pets' daily litter box visits graph */
   visits?: GraphSectionConfig;
 }
 
 /**
- * Every robot card setting that is one choice from a list, with its choices.
- * The validator, the editor's fields and the defaults below are all keyed by
- * this table, so a new one fails to compile until each of them knows it.
+ * Every robot card setting that is one choice from a list, with its choices,
+ * in the order the editor offers them. The validator, the editor's fields,
+ * the defaults below and the docs test are all keyed by this table, so a new
+ * one fails to compile until each of them knows it.
  */
 export const CONFIG_CHOICES = {
-  color: ROBOT_COLORS,
-  artwork: ROBOT_ARTWORK,
-  picture_size: PICTURE_SIZES,
+  layout: LAYOUTS,
+  picture: PICTURES,
   picture_side: PICTURE_SIDES,
-  mini_levels: MINI_LEVELS,
+  artwork: ROBOT_ARTWORK,
+  color: ROBOT_COLORS,
   ramp: RAMPS,
   hopper_artwork: HOPPER_ARTWORK,
+  gauges: GAUGES,
+  levels: LEVELS,
+  actions: ACTIONS,
   controls_style: CONTROLS_STYLES,
   button_style: BUTTON_STYLES,
+  hopper_status: HOPPER_STATUSES,
+  details: DETAILS,
 } as const satisfies {
   [K in keyof Config]?: readonly NonNullable<Config[K]>[];
 };
@@ -375,43 +385,32 @@ export type ChoiceKey = keyof typeof CONFIG_CHOICES;
 export const CONFIG_DEFAULTS: {
   [K in ChoiceKey]: (typeof CONFIG_CHOICES)[K][number];
 } = {
-  color: DEFAULT_COLOR,
+  layout: 'full',
+  picture: 'auto',
+  picture_side: 'start',
   artwork: 'auto',
-  picture_size: 'large',
-  picture_side: 'left',
-  mini_levels: 'stacked',
+  color: 'white',
   ramp: 'none',
   hopper_artwork: 'auto',
+  gauges: 'bars',
+  levels: 'stacked',
+  actions: 'auto',
   controls_style: 'card',
   button_style: 'tinted',
+  hopper_status: 'attention',
+  details: 'collapsed',
 };
 
-/** Every feature flag the robot card knows, in the order the editor offers them. */
-export const FEATURES = [
-  'hide_image',
-  'hide_pets',
-  'expand_details',
-  'mini_image',
-  'mini_actions',
-  'hopper_status',
-  'tank_gauges',
-  'animate_cleaning',
-] as const;
-
 /**
- * Features to enable or disable functionality.
- * - `hide_image` — drop the robot photo but keep the full layout
- * - `hide_pets` — drop the pet list (name, visits today, weight)
- * - `expand_details` — start with the details (pets, graphs, stats) open
- * - `mini_image` — keep a small robot photo beside the mini layout's title
- *   row and gauges (no effect outside mini)
- * - `mini_actions` — keep the quick action buttons under the mini layout's
- *   gauges (no effect outside mini)
- * - `hopper_status` — always show the LitterHopper's state beside the robot's
- *   status; without it the hopper only speaks up when it needs attention
- * - `tank_gauges` — draw the litter and waste levels as a globe and a bin,
- *   the way the Whisker app does, in place of the bars (no effect in mini)
- * - `animate_cleaning` — turn the globe in the robot's photo while it cleans
- *   (a standard Litter-Robot 5 on the full card only)
+ * Every on/off setting of either card, with what it is when unset. Like the
+ * choices, the validator, the editor and the docs test read this table.
  */
-export type Features = (typeof FEATURES)[number];
+export const CONFIG_SWITCHES = {
+  animate_cleaning: false,
+  show_pets: true,
+} as const satisfies {
+  [K in keyof Config | keyof PetConfig]?: boolean;
+};
+
+/** An on/off setting. */
+export type SwitchKey = keyof typeof CONFIG_SWITCHES;

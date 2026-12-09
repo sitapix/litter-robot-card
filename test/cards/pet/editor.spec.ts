@@ -2,7 +2,7 @@ import { LitterRobotPetCardEditor } from '@cards/pet/editor';
 import type { HaFormSchema } from '@hass/components/ha-form/types';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { DEFAULT_WEIGHT_DAYS_TO_SHOW, type PetConfig } from '@type/config';
+import { GRAPH_DEFAULTS, type PetConfig } from '@type/config';
 import { expect } from 'chai';
 import { nothing, type TemplateResult } from 'lit';
 import { stub } from 'sinon';
@@ -53,19 +53,36 @@ describe('pet/editor.ts', () => {
       expect(editor.render()).to.equal(nothing);
     });
 
-    it('should offer the graph sections only once graphs are shown', async () => {
+    it('should offer each graph section\u2019s options only once it is shown', async () => {
       expect(await renderedSchema({})).to.deep.equal([
         'title',
         'pets',
-        'display',
+        'show_pets',
+        'weight',
+        'presentation',
+        'visits',
+        'presentation',
       ]);
 
-      const withGraphs = await renderedSchema({ display: 'both' });
+      const withGraphs = await renderedSchema({
+        weight: { presentation: 'statistics' },
+      });
       expect(withGraphs).to.include.members([
-        'chonk',
+        'weight',
         'visits',
+        'entities',
         'days_to_show',
       ]);
+    });
+
+    it('shows the pets list switch on until it is turned off', async () => {
+      const data = async (config: PetConfig) => {
+        editor.setConfig(config);
+        const el = await fixture(editor.render() as TemplateResult);
+        return (el as unknown as { data: PetConfig }).data;
+      };
+      expect((await data({})).show_pets).to.be.true;
+      expect((await data({ show_pets: false })).show_pets).to.be.false;
     });
   });
 
@@ -113,8 +130,9 @@ describe('pet/editor.ts', () => {
         emit({
           title: 'The Cats',
           pets: [],
-          display: 'states',
-          chonk: { days_to_show: DEFAULT_WEIGHT_DAYS_TO_SHOW },
+          show_pets: true,
+          weight: { days_to_show: GRAPH_DEFAULTS.weight.days_to_show },
+          visits: { presentation: 'off' },
         }),
       ).to.deep.equal({ title: 'The Cats' });
     });
@@ -123,13 +141,13 @@ describe('pet/editor.ts', () => {
       expect(
         emit({
           pets: ['pet-1'],
-          display: 'both',
-          visits: { presentation: 'off' },
+          show_pets: false,
+          visits: { presentation: 'trend' },
         }),
       ).to.deep.equal({
         pets: ['pet-1'],
-        display: 'both',
-        visits: { presentation: 'off' },
+        show_pets: false,
+        visits: { presentation: 'trend' },
       });
     });
   });

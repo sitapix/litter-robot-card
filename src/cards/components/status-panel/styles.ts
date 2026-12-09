@@ -49,13 +49,13 @@ export const statusPanelItemStyles = css`
     padding: 2px 15px;
     --action-icon-size: 18px;
     --action-gap: 8px;
-    --litter-robot-curve: 22px;
-    --litter-robot-surface: var(--litter-robot-fill);
-    --litter-robot-stroke: 0px;
-    --litter-robot-surface-edge: transparent;
-    border: var(--litter-robot-stroke) solid var(--litter-robot-surface-edge);
+    --_lr-curve: 22px;
+    --_lr-surface: var(--_lr-fill);
+    --_lr-stroke: 0px;
+    --_lr-surface-edge: transparent;
+    border: var(--_lr-stroke) solid var(--_lr-surface-edge);
     border-radius: 13px;
-    background: var(--litter-robot-surface);
+    background: var(--_lr-surface);
     color: var(--primary-text-color);
     font-size: 0.9375rem;
     font-weight: 400;
@@ -119,23 +119,20 @@ export const statusPanelItemStyles = css`
    * which sets these two properties.
    */
   .action[data-primary] {
-    --litter-robot-surface: var(
-      --litter-robot-primary-fill,
-      var(--litter-robot-prominent)
-    );
-    color: var(--litter-robot-primary-label, var(--litter-robot-on-prominent));
+    --_lr-surface: var(--_lr-primary-fill, var(--_lr-prominent));
+    color: var(--_lr-primary-label, var(--_lr-on-prominent));
     font-weight: 600;
   }
   .action[aria-disabled='true'] {
-    color: var(--litter-robot-label-secondary);
-    --litter-robot-surface: var(--litter-robot-disabled-fill);
+    color: var(--_lr-label-secondary);
+    --_lr-surface: var(--_lr-disabled-fill);
     cursor: default;
   }
   .action:focus-visible {
     ${focusRing}
   }
   .action[aria-disabled='false']:active {
-    filter: var(--litter-robot-press-filter);
+    filter: var(--_lr-press-filter);
     ${pressReleaseActive}
   }
   .spinner {
@@ -153,7 +150,7 @@ export const statusPanelItemStyles = css`
     display: block;
     contain: inline-size;
     margin: 5px 2px 0;
-    color: var(--litter-robot-error);
+    color: var(--_lr-error);
     font-size: 0.8125rem;
     line-height: 1.4;
   }
@@ -198,8 +195,8 @@ export const statusPanelItemStyles = css`
   }
   @media (prefers-contrast: more) {
     .action {
-      --litter-robot-stroke: 1px;
-      --litter-robot-surface-edge: currentColor;
+      --_lr-stroke: 1px;
+      --_lr-surface-edge: currentColor;
     }
   }
   @media (forced-colors: active) {

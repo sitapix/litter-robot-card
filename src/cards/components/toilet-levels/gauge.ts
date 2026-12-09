@@ -1,6 +1,5 @@
-import { hasFeature } from '@/config/feature';
-import type { Config } from '@/types/config';
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import {
   clampLevel,
   litterReading,
@@ -10,23 +9,27 @@ import {
 } from '@common/level-severity';
 import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
-import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
 import { stateDisplay } from '@hass/render/state-display';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { numericLevelFromEntityState } from './numeric-level';
 import { gaugeStyles as styles } from './styles';
 
+/** One level: the litter in the globe, or the waste in the drawer. */
 @customElement('litter-robot-gauge')
-export class LitterRobotGauge extends SubscribeEntityStateMixin(
-  HassConfigMixin<typeof LitElement, Config>(LitElement),
-) {
+export class LitterRobotGauge extends HassElement {
   static override readonly styles = styles;
 
   @property({ type: String, reflect: true })
   kind: 'litter' | 'waste' = 'litter';
+
+  /** The level sensor. */
+  @property({ attribute: false })
+  entity?: string | null;
+
+  /** Drawn as a globe or a bin, as the Whisker app does, not as a bar. */
+  @property({ attribute: false })
+  tanks = false;
 
   /**
    * The reading at the end of the label's line, where a card is short of
@@ -49,31 +52,28 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
   @property({ attribute: false })
   stateEntity?: string | null;
 
-  override connectedCallback(): void {
-    this.entities = this.stateEntity ? [this.stateEntity] : [];
-    super.connectedCallback();
+  protected override get watched() {
+    return [this.entity, this.stateEntity];
   }
 
   private _openMoreInfo(): void {
-    moreInfo(this, this.entity);
+    moreInfo(this, this.entity ?? undefined);
   }
 
   override render(): TemplateResult | typeof nothing {
-    if (!this.state) {
+    const state = this.stateOf(this.entity);
+    if (!state) {
       return nothing;
     }
 
     const waste = this.kind === 'waste';
-    const raw = numericLevelFromEntityState(this.state, NaN);
+    const raw = Number.parseFloat(state.state);
     const reported = Number.isFinite(raw);
     const pct = reported ? clampLevel(raw) : 0;
     // an impossible percentage shows as the nearest real level, as the rail does
-    const value = stateDisplay(this.hass, plausibleLevel(this.state));
+    const value = stateDisplay(this.hass, plausibleLevel(state));
     // the app's own word for the globe, where Home Assistant publishes it
-    const word =
-      !waste && this.stateEntity
-        ? this.states[this.stateEntity]?.state
-        : undefined;
+    const word = waste ? undefined : this.stateOf(this.stateEntity)?.state;
     const { severity, cue, spent } = !reported
       ? UNREPORTED_LEVEL
       : waste
@@ -84,7 +84,7 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
     // is anything but optimal
     const qualifier = !waste
       ? cue
-      : this.state.attributes.unit_of_measurement === '%' && reported
+      : state.attributes.unit_of_measurement === '%' && reported
         ? localize('level.full')
         : '';
     // the sign turns from a triangle to an octagon at the very end
@@ -102,7 +102,7 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
         : nothing;
     const barClass = `bar ${this.kind}${reported ? '' : ' unreported'}`;
 
-    const tanks = hasFeature(this.config, 'tank_gauges');
+    const tanks = this.tanks;
     // under a tank the sign's words are written out beside it: "Almost
     // full" rather than a bare "full", and nothing while the drawer is fine
     const caption = tanks && waste ? cue : qualifier;

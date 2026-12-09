@@ -1,4 +1,5 @@
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import { viewerLanguage } from '@common/frontend-hass';
 import {
   litterRobotPlainLabel,
@@ -6,53 +7,41 @@ import {
   needsAttention,
 } from '@common/litterrobot-status';
 import { moreInfo } from '@hass/events/more-info';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
-import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
-import { computeTooltip } from '@hass/panels/lovelace/common/compute-tooltip';
+import { moreInfoTooltip } from '@hass/panels/lovelace/common/compute-tooltip';
 import { stateDisplay } from '@hass/render/state-display';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
-import { customElement } from 'lit/decorators.js';
-import { chipStyles } from '../chip-styles';
-import { statusStyles } from './styles';
+import { html, nothing, type TemplateResult } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { chipHostStyles, chipStyles } from '../chip-styles';
 
-@customElement('litter-robot-litter-status')
-export class LitterRobotLitterStatus extends SubscribeEntityStateMixin(
-  HassConfigMixin(LitElement),
-) {
-  static override readonly styles = [chipStyles, statusStyles];
+/** The robot's status, as a chip in the card's status line. */
+@customElement('litter-robot-status')
+export class LitterRobotStatus extends HassElement {
+  static override readonly styles = [chipStyles, chipHostStyles];
 
-  private _onIconClick(): void {
-    const entityId = this.entity;
-    if (typeof entityId === 'string') {
-      moreInfo(this, entityId);
-    }
+  /** The status code sensor. */
+  @property({ attribute: false }) entity?: string | null;
+
+  protected override get watched() {
+    return [this.entity];
   }
 
   override render(): TemplateResult | typeof nothing {
     const entityId = this.entity;
-    if (!this.state || typeof entityId !== 'string') {
-      return nothing;
-    }
+    const state = this.stateOf(entityId);
+    if (!entityId || !state) return nothing;
 
-    const { icon, severity, sign } = litterRobotStatusPresentation(
-      this.state.state,
-    );
+    const { icon, severity, sign } = litterRobotStatusPresentation(state.state);
     // a status that needs the owner reads in full ink; a calm one stays quiet.
     // Ready is where the robot sits nearly all day, so it is plain grey words
     // with no sign: the card only raises its voice when something changes.
     const attention = needsAttention(severity) ? 'attention' : '';
-    const tooltip = computeTooltip(this.hass, {
-      entity: entityId,
-      tap_action: { action: 'more-info' },
-      hold_action: { action: 'none' },
-    });
 
     return html`
       <button
         type="button"
         class="chip ${attention}"
-        title=${tooltip}
-        @click=${this._onIconClick}
+        title=${moreInfoTooltip(this.hass, entityId)}
+        @click=${() => moreInfo(this, entityId)}
       >
         ${
           sign === 'none'
@@ -66,8 +55,8 @@ export class LitterRobotLitterStatus extends SubscribeEntityStateMixin(
               </span>`
         }
         ${
-          litterRobotPlainLabel(this.state.state, viewerLanguage(this.hass)) ??
-          stateDisplay(this.hass, this.state)
+          litterRobotPlainLabel(state.state, viewerLanguage(this.hass)) ??
+          stateDisplay(this.hass, state)
         }
       </button>
     `;
@@ -76,6 +65,6 @@ export class LitterRobotLitterStatus extends SubscribeEntityStateMixin(
 
 declare global {
   interface HTMLElementTagNameMap {
-    'litter-robot-litter-status': LitterRobotLitterStatus;
+    'litter-robot-status': LitterRobotStatus;
   }
 }

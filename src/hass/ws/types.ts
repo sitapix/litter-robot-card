@@ -4,6 +4,11 @@
 
 export type UnsubscribeFunc = () => void;
 
+/** Only the part of the server's configuration the card reads. */
+export type HassConfig = {
+  time_zone: string;
+};
+
 export type MessageBase = {
   id?: number;
   type: string;

@@ -1,16 +1,16 @@
 import '@/cards/components/cleaning/cleaning';
 import '@/cards/components/controls/controls-entity';
 import '@/cards/components/controls/controls-sheet';
-import '@/cards/components/footer/footer';
 import '@/cards/components/hopper/hopper';
 import '@/cards/components/pet-states/pet-states';
+import '@/cards/components/stats/stats';
 import '@/cards/components/status-panel/status-panel';
 import '@/cards/components/status/status';
+import '@/cards/components/toilet-levels/levels';
 import '@/cards/components/visit-log/visit-log';
-import { choiceOf } from '@/config/choice';
-import { hasFeature } from '@/config/feature';
-import { isLargePicture } from '@/config/picture';
+import { choiceOf, switchOf } from '@/config/choice';
 import { assertConfig } from '@/config/validate';
+import { viewOf } from '@/config/view';
 import type { DutyReport, PetReport } from '@/types/types';
 import { chipStyles } from '@cards/components/chip-styles';
 import { controlSymbol } from '@cards/components/control-symbol';
@@ -19,28 +19,26 @@ import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { styles } from '@cards/robot/styles';
 import { dutyEntityIds } from '@common/duty-entities';
 import { viewerLanguage } from '@common/frontend-hass';
-import {
-  DEFAULT_GRID_OPTIONS,
-  type LovelaceGridOptions,
-} from '@common/grid-options';
+import { DEFAULT_GRID_OPTIONS } from '@common/grid-options';
 import { entitiesChanged } from '@common/hass-changed';
 import { reportedHopperInstallation } from '@common/hopper-status';
 import { isLitterRobotCleaning } from '@common/litterrobot-status';
 import { localize, setLanguage } from '@common/localize';
 import { LITTERROBOT_PLATFORM, makeupChanged } from '@common/pet-entities';
-import {
-  resolveFooterSlots,
-  type FooterSlot,
-} from '@common/resolve-footer-items';
 import { robotHeadline, type RobotHeadline } from '@common/robot-headline';
 import { accessoryFamily, artworkChoice } from '@common/robot-model';
-import { graphPresentation } from '@delegates/utils/graph-config';
-import { herdKitties, petKey } from '@delegates/utils/herd-kitties';
+import { resolveStatSlots, type StatSlot } from '@common/stat-slots';
+import {
+  graphEntities,
+  graphPresentation,
+} from '@delegates/utils/graph-config';
+import { herdKitties } from '@delegates/utils/herd-kitties';
 import { scoopDroppings } from '@delegates/utils/scoop-droppings';
 import { moreInfo } from '@hass/events/more-info';
+import type { LovelaceGridOptions } from '@hass/panels/lovelace/types';
 import { stateDisplay } from '@hass/render/state-display';
 import type { HomeAssistant } from '@hass/types';
-import type { Config } from '@type/config';
+import { PET_METRICS, type Config, type PetMetric } from '@type/config';
 import equal from 'fast-deep-equal';
 import {
   html,
@@ -75,14 +73,17 @@ export class LitterRobotCard extends LitElement {
   @state()
   private _pets: PetReport[] = [];
 
-  /** The pets the details list: none of them with `hide_pets`. */
+  /** The pets the details list: none of them without `show_pets`. */
   private get _listedPets(): PetReport[] {
-    return hasFeature(this._config, 'hide_pets') ? [] : this._pets;
+    return switchOf(this._config, 'show_pets') ? this._pets : [];
   }
+
+  /** The sensors each graph plots: configured, else the pets'. */
+  private _plotted: Record<PetMetric, string[]> = { weight: [], visits: [] };
 
   /**
    * Whether the viewer has opened or closed the details. `undefined` until
-   * they do, so the `expand_details` flag decides the starting state.
+   * they do, so the `details` setting decides the starting state.
    */
   @state()
   private _detailsOpen?: boolean;
@@ -91,17 +92,17 @@ export class LitterRobotCard extends LitElement {
   private _controlsAnchor?: HTMLElement;
 
   /**
-   * Every entity the card draws from. Most of its children watch their own;
-   * the controls and the trends are handed the card's `hass`, so the card
-   * draws again for theirs too.
+   * Every entity the card or one of its parts draws from. The card hands its
+   * parts its `hass` when it draws, so it draws again for any of them; each
+   * part then draws again only for its own.
    */
-  private _watched: (string | undefined)[] = [];
+  private _watched: (string | null | undefined)[] = [];
 
   /**
-   * The footer's items. Kept while they are the same, so the footer draws
-   * again only for its own entities.
+   * The stats in the details. Kept while they are the same, so the stats
+   * draw again only for their own entities.
    */
-  private _footer: FooterSlot[] = [];
+  private _stats: StatSlot[] = [];
 
   /**
    * Home Assistant instance
@@ -128,8 +129,7 @@ export class LitterRobotCard extends LitElement {
         this._detailsOpen = undefined;
         this._reportedHopper = false;
       }
-      if (changedDevice || (config.mini && !hasFeature(config, 'mini_actions')))
-        this._controlsOpen = false;
+      if (changedDevice || !viewOf(config).actions) this._controlsOpen = false;
       if (this._hass) this.hass = this._hass;
       this.requestUpdate();
     }
@@ -169,27 +169,34 @@ export class LitterRobotCard extends LitElement {
     if (!scoopedDuty) this._controlsOpen = false;
     if (!equal(scoopedDuty, this._duty)) this._duty = scoopedDuty;
 
-    // the mini layout shows no pets; with `hide_pets` only a trend still
-    // needs them, for its avatars
+    // the mini layout shows no pets; without `show_pets` only a graph still
+    // needs them, for its sensors and avatars
+    const config = this._config;
     const wantsPets =
       !!scoopedDuty &&
-      !this._config?.mini &&
-      (!hasFeature(this._config, 'hide_pets') ||
-        [this._config.chonk, this._config.visits].some(
-          (graph) => graphPresentation(graph) === 'trend',
+      !viewOf(config).mini &&
+      (switchOf(config, 'show_pets') ||
+        PET_METRICS.some(
+          (metric) => graphPresentation(config[metric]) !== 'off',
         ));
     const herded = wantsPets ? herdKitties(hass) : [];
     if (!equal(herded, this._pets)) this._pets = herded;
+    for (const metric of PET_METRICS) {
+      const plotted = graphEntities(config[metric], herded, metric);
+      if (!equal(plotted, this._plotted[metric]))
+        this._plotted = { ...this._plotted, [metric]: plotted };
+    }
 
-    const footer = this._duty
-      ? resolveFooterSlots(this._config, this._duty)
-      : [];
-    if (!equal(footer, this._footer)) this._footer = footer;
+    const stats = this._duty ? resolveStatSlots(config, this._duty) : [];
+    if (!equal(stats, this._stats)) this._stats = stats;
 
     this._watched = [
       ...(this._duty ? dutyEntityIds(this._duty) : []),
-      // a photo's link is replaced every few minutes
-      ...this._pets.map((pet) => pet.image),
+      // the pets' sensors, and their photos, whose links are replaced every
+      // few minutes
+      ...this._pets.flatMap((pet) => [pet.weight, pet.visits, pet.image]),
+      ...PET_METRICS.flatMap((metric) => this._plotted[metric]),
+      config.cleaning_entity,
     ];
   }
 
@@ -203,10 +210,10 @@ export class LitterRobotCard extends LitElement {
    * estimate, used only to balance columns.
    */
   getCardSize(): number {
-    const config = this._config;
-    if (config?.mini) return hasFeature(config, 'mini_actions') ? 3 : 2;
-    const face = hasFeature(config, 'hide_image') ? 4 : 6;
-    return hasFeature(config, 'expand_details') ? face + 4 : face;
+    const view = viewOf(this._config);
+    if (view.mini) return view.actions ? 3 : 2;
+    const face = view.picture === 'none' ? 4 : 6;
+    return choiceOf(this._config, 'details') === 'expanded' ? face + 4 : face;
   }
 
   /**
@@ -298,13 +305,10 @@ export class LitterRobotCard extends LitElement {
         ${localize('card.sleeping')}
       </button>`;
     } else if (line === 'status') {
-      robot = keyed(
-        duty.status,
-        html`<litter-robot-litter-status
-          .hass=${this._hass}
-          .entity=${duty.status}
-        ></litter-robot-litter-status>`,
-      );
+      robot = html`<litter-robot-status
+        .hass=${this._hass}
+        .entity=${duty.status}
+      ></litter-robot-status>`;
     }
 
     return html`
@@ -332,26 +336,20 @@ export class LitterRobotCard extends LitElement {
         }
         ${
           hasHopper
-            ? keyed(
-                `${duty.hopper_status}|${duty.hopper_connected}`,
-                html`<litter-robot-hopper
-                  .hass=${this._hass}
-                  .config=${this._config}
-                  .statusEntity=${duty.hopper_status}
-                  .connectedEntity=${duty.hopper_connected}
-                ></litter-robot-hopper>`,
-              )
+            ? html`<litter-robot-hopper
+                .hass=${this._hass}
+                .statusEntity=${duty.hopper_status}
+                .connectedEntity=${duty.hopper_connected}
+                .always=${choiceOf(this._config, 'hopper_status') === 'always'}
+              ></litter-robot-hopper>`
             : nothing
         }
         ${
           this._config?.cleaning_entity
-            ? keyed(
-                this._config.cleaning_entity,
-                html`<litter-robot-cleaning
-                  .hass=${this._hass}
-                  .entity=${this._config.cleaning_entity}
-                ></litter-robot-cleaning>`,
-              )
+            ? html`<litter-robot-cleaning
+                .hass=${this._hass}
+                .entity=${this._config.cleaning_entity}
+              ></litter-robot-cleaning>`
             : nothing
         }
       </div>
@@ -359,8 +357,7 @@ export class LitterRobotCard extends LitElement {
   }
 
   /**
-   * Renders the robot photo. Whether there is one is each layout's own
-   * question: the full card's `hide_image`, the mini card's `mini_image`.
+   * Renders the robot photo, which the layout's `picture` asks for.
    * @param {DutyReport} duty - The resolved duty report
    * @param {RobotHeadline} [headline] - What the robot is doing, on the full
    * card, where its globe may turn; the mini photo is too small for it
@@ -370,12 +367,12 @@ export class LitterRobotCard extends LitElement {
     duty: DutyReport,
     headline?: RobotHeadline,
   ): TemplateResult {
-    const color = this._config?.color;
+    const color = choiceOf(this._config, 'color');
     // a model chosen for the picture stands in for the device's own
     const artwork = artworkChoice(this._config);
-    // asked for, and only for the one robot the illustration was drawn for
+    // asked for, and only for a robot the illustration was drawn for
     const motion =
-      headline && hasFeature(this._config, 'animate_cleaning')
+      headline && switchOf(this._config, 'animate_cleaning')
         ? resolveGlobeMotion(duty.model, duty.serial_number, color, artwork)
         : undefined;
     const setting = choiceOf(this._config, 'hopper_artwork');
@@ -399,7 +396,7 @@ export class LitterRobotCard extends LitElement {
       rampColor !== 'none' &&
       accessoryFamily(duty.model, duty.serial_number, artwork);
     if (!family) return robot;
-    const ramp = resolveRamp(family, rampColor === 'auto' ? color : rampColor);
+    const ramp = resolveRamp(family, rampColor === 'match' ? color : rampColor);
     return html`<span class="ramped-photo">
       <span class="ramp-robot" style=${styleMap(ramp.photo)}>${robot}</span>
       <img class="ramp" src=${ramp.src} alt="" loading="lazy" />
@@ -411,7 +408,8 @@ export class LitterRobotCard extends LitElement {
    * @returns {TemplateResult} The rendered HTML template
    */
   override render(): TemplateResult | typeof nothing {
-    if (!this._duty) {
+    const duty = this._duty;
+    if (!duty) {
       // a card that draws nothing looks like a broken dashboard; say why
       return this._hass
         ? html`<ha-card class="missing">
@@ -420,49 +418,45 @@ export class LitterRobotCard extends LitElement {
         : nothing;
     }
 
-    const title = this._config?.title ?? this._duty.name;
-    const headline = robotHeadline(this._duty, this._hass.states);
+    const config = this._config;
+    const view = viewOf(config);
+    const title = config.title ?? duty.name;
+    const headline = robotHeadline(duty, this._hass.states);
+    const controls = view.actions ? this._renderControls(duty) : nothing;
+    const actions = view.actions ? this._renderActions(duty) : nothing;
+    const heading = (layout: string) => html`
+      <div class=${layout}>
+        ${this._renderTitle(title, controls)}
+        ${this._renderStatus(duty, headline)}
+      </div>
+    `;
 
-    if (this._config?.mini) {
-      const showActions = hasFeature(this._config, 'mini_actions');
-      const controls = showActions ? this._renderControls(this._duty) : nothing;
-      const actions = showActions ? this._renderActions(this._duty) : nothing;
-      const photo = hasFeature(this._config, 'mini_image')
-        ? this._renderPhoto(this._duty)
-        : nothing;
+    if (view.mini) {
       // with the photo, mini is the full card's hero at a smaller size: the
       // status under the name and one-line meters, so the two cards read alike
-      if (photo !== nothing) {
+      if (view.picture !== 'none') {
         return this._renderCard(
-          this._duty,
+          duty,
           html`
-            <div class="mini-image">${photo}</div>
+            <div class="mini-image">${this._renderPhoto(duty)}</div>
             <div class="mini-body">
-              <div class="hero-heading">
-                ${this._renderTitle(title, controls)}
-                ${this._renderStatus(this._duty, headline)}
-              </div>
-              ${this._renderLevels(this._duty, headline)}
+              ${heading('hero-heading')}
+              ${this._renderLevels(duty, headline, 'large')}
             </div>
             ${actions}
           `,
           'mini with-image',
         );
       }
-
+      const levels = choiceOf(config, 'levels');
       return this._renderCard(
-        this._duty,
+        duty,
         html`
-          <div class="mini-header">
-            ${this._renderTitle(title, controls)}
-            ${this._renderStatus(this._duty, headline)}
-          </div>
+          ${heading('mini-header')}
           ${this._renderLevels(
-            this._duty,
+            duty,
             headline,
-            choiceOf(this._config, 'mini_levels') === 'stacked'
-              ? 'stacked'
-              : 'inline',
+            levels === 'stacked' ? 'stacked' : 'inline',
           )}
           ${actions}
         `,
@@ -470,61 +464,40 @@ export class LitterRobotCard extends LitElement {
       );
     }
 
-    // with no art the hero collapses to its info column
-    const art = hasFeature(this._config, 'hide_image')
-      ? nothing
-      : this._renderPhoto(this._duty, headline);
-
-    const graphs = [
-      renderPetHistory(
-        this._hass,
-        'weight',
-        this._duty.kitties,
-        this._config.chonk,
-        this._pets,
-      ),
-      renderPetHistory(
-        this._hass,
-        'visits',
-        this._duty.visits,
-        this._config.visits,
-        this._pets,
-      ),
-    ].filter((graph): graph is TemplateResult => graph !== nothing);
-
-    // a large picture takes the card's trailing side, when there is one to show
-    const large = art !== nothing && isLargePicture(this._config);
-    const side =
-      choiceOf(this._config, 'picture_side') === 'left' ? 'start' : 'end';
+    const tanks = choiceOf(config, 'gauges') === 'tanks';
+    // a large picture takes a side of the card; with none the hero collapses
+    // to its info column
+    const large = view.picture === 'large';
+    const hero = large
+      ? `hero side ${choiceOf(config, 'picture_side')}`
+      : 'hero';
 
     return this._renderCard(
-      this._duty,
+      duty,
       html`
-        <div class=${large ? `hero side ${side}` : 'hero'}>
+        <div class=${hero}>
           ${
-            art === nothing
+            view.picture === 'none'
               ? nothing
               : html`<div class="robot-image-stack">
                   <div class="robot-photo-fit">
-                    <div class="robot-photo">${art}</div>
+                    <div class="robot-photo">
+                      ${this._renderPhoto(duty, headline)}
+                    </div>
                   </div>
                 </div>`
           }
-          <div class="hero-heading">
-            ${this._renderTitle(title, this._renderControls(this._duty))}
-            ${this._renderStatus(this._duty, headline)}
-          </div>
+          ${heading('hero-heading')}
           ${this._renderLevels(
-            this._duty,
+            duty,
             headline,
             // tanks are small pictures of their own, at home side by side
-            large && !hasFeature(this._config, 'tank_gauges')
-              ? 'stacked'
-              : 'large',
+            large && !tanks ? 'stacked' : 'large',
+            tanks,
           )}
-          ${this._renderActions(this._duty)}
+          ${actions}
         </div>
-        ${this._renderDetails(this._duty, graphs)}
+        ${this._renderDetails(duty)}
       `,
     );
   }
@@ -532,20 +505,18 @@ export class LitterRobotCard extends LitElement {
   private _renderLevels(
     duty: DutyReport,
     headline: RobotHeadline,
-    // each reading large above its rail, or in its label's line: one level
-    // above the other, or the two sharing a line where the card has room
-    readings: 'large' | 'stacked' | 'inline' = 'large',
+    layout: HTMLElementTagNameMap['litter-robot-levels']['layout'],
+    tanks = false,
   ): TemplateResult {
-    return html`<litter-robot-robot-levels
+    return html`<litter-robot-levels
       .hass=${this._hass}
-      .config=${this._config}
-      .litter_level=${duty.litter_level}
-      .litter_state=${duty.litter_state ?? null}
-      .waste_drawer=${duty.waste_drawer}
+      .litterEntity=${duty.litter_level}
+      .litterStateEntity=${duty.litter_state}
+      .wasteEntity=${duty.waste_drawer}
       .wasteCueSaid=${headline.wasteCueSaid}
-      .stacked=${readings === 'stacked'}
-      .inline=${readings === 'inline'}
-    ></litter-robot-robot-levels>`;
+      .tanks=${tanks}
+      .layout=${layout}
+    ></litter-robot-levels>`;
   }
 
   private _renderCard(duty: DutyReport, face: TemplateResult, layout = '') {
@@ -562,11 +533,16 @@ export class LitterRobotCard extends LitElement {
       data-buttons=${choiceOf(this._config, 'button_style')}
       ?data-controls-open=${covered}
       @open-controls=${(event: Event) => {
+        // the card's own: nothing outside it listens
+        event.stopPropagation();
         this._controlsAnchor =
           event.target instanceof HTMLElement ? event.target : undefined;
         this._controlsOpen = true;
       }}
-      @close-controls=${this._closeControls}
+      @close-controls=${(event: Event) => {
+        event.stopPropagation();
+        void this._closeControls();
+      }}
     >
       <div class="card-face" ?inert=${covered}>${face}</div>
       ${
@@ -620,30 +596,34 @@ export class LitterRobotCard extends LitElement {
   }
 
   /**
-   * Everything that is not needed at a glance — pets, graphs and the footer
-   * stats — sits behind one "Details" row. The body is only rendered while
-   * open: a graph card created inside hidden content measures nothing and
-   * draws wrong.
+   * Everything that is not needed at a glance — pets, graphs and stats —
+   * sits behind one "Details" row. The body is only rendered while open: a
+   * graph card created inside hidden content measures nothing and draws
+   * wrong.
    * @param {DutyReport} duty - The device's resolved entities
-   * @param {TemplateResult[]} graphs - The graph sections to show
    * @returns {TemplateResult} The details row and, when open, its content
    */
-  private _renderDetails(
-    duty: DutyReport,
-    graphs: TemplateResult[],
-  ): TemplateResult | typeof nothing {
+  private _renderDetails(duty: DutyReport): TemplateResult | typeof nothing {
     const pets = this._listedPets;
-    const footer = this._footer;
-    if (!pets.length && !graphs.length && !footer.length) {
-      return nothing;
-    }
+    const stats = this._stats;
+    const graphs = PET_METRICS.map((metric) =>
+      renderPetHistory(
+        this._hass,
+        metric,
+        this._config[metric],
+        this._plotted[metric],
+        this._pets,
+      ),
+    ).filter((graph): graph is TemplateResult => graph !== nothing);
+    if (!pets.length && !graphs.length && !stats.length) return nothing;
 
     const open =
-      this._detailsOpen ?? hasFeature(this._config, 'expand_details');
-    const titles = {
-      pets: localize('card.pets'),
-      today: localize('card.today'),
-    };
+      this._detailsOpen ?? choiceOf(this._config, 'details') === 'expanded';
+    const section = (title: string, body: TemplateResult) =>
+      html`<section class="pets">
+        <h4 class="section-title">${title}</h4>
+        ${body}
+      </section>`;
 
     return html`
       <section class="details" aria-labelledby="details-label">
@@ -671,45 +651,34 @@ export class LitterRobotCard extends LitElement {
               ? html`<div class="details-body">
                   ${
                     pets.length
-                      ? html`<section class="pets">
-                          <h4 class="section-title">${titles.pets}</h4>
-                          ${keyed(
-                            petKey(pets),
-                            html`<litter-robot-pet-states
-                              .hass=${this._hass}
-                              .pets=${pets}
-                            ></litter-robot-pet-states>`,
-                          )}
-                        </section>`
+                      ? section(
+                          localize('card.pets'),
+                          html`<litter-robot-pet-states
+                            .hass=${this._hass}
+                            .pets=${pets}
+                          ></litter-robot-pet-states>`,
+                        )
                       : nothing
                   }
                   ${
                     pets.some((pet) => pet.visits)
-                      ? html`<section class="pets">
-                          <h4 class="section-title">${titles.today}</h4>
-                          ${keyed(
-                            `${petKey(pets)}|${duty.status}`,
-                            html`<litter-robot-visit-log
-                              .hass=${this._hass}
-                              .pets=${pets}
-                              .statusEntity=${duty.status ?? null}
-                            ></litter-robot-visit-log>`,
-                          )}
-                        </section>`
+                      ? section(
+                          localize('card.today'),
+                          html`<litter-robot-visit-log
+                            .hass=${this._hass}
+                            .pets=${pets}
+                            .statusEntity=${duty.status}
+                          ></litter-robot-visit-log>`,
+                        )
                       : nothing
                   }
+                  ${graphs.length ? html`<div class="graphs">${graphs}</div>` : nothing}
                   ${
-                    graphs.length
-                      ? html`<div class="graphs">${graphs}</div>`
-                      : nothing
-                  }
-                  ${
-                    footer.length
-                      ? html`<litter-robot-card-footer
+                    stats.length
+                      ? html`<litter-robot-stats
                           .hass=${this._hass}
-                          .config=${this._config}
-                          .slots=${footer}
-                        ></litter-robot-card-footer>`
+                          .slots=${stats}
+                        ></litter-robot-stats>`
                       : nothing
                   }
                 </div>`

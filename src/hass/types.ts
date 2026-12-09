@@ -10,6 +10,7 @@ import type { FrontendLocaleData } from './data/translation';
 import type { Themes } from './data/ws-themes';
 import type {
   Connection,
+  HassConfig,
   HassEntities,
   HassEntity,
   HassServiceTarget,
@@ -87,4 +88,6 @@ export interface HomeAssistant
     HomeAssistantConnection,
     HomeAssistantUI {
   states: HassEntities;
+  config: HassConfig;
+  hassUrl(path?: string): string;
 }

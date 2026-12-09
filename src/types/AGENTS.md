@@ -9,9 +9,9 @@ This folder contains TypeScript contracts for configs, entities, locale data, an
 
 ## Key contracts
 
-- **`config.ts`** — public card config: `device_id`, optional `title`, `color` (`RobotColor`), `footer` (`FooterItem[]`), `features`, and shared `GraphSectionConfig` for `chonk` / `visits`. Defaults live here (`CONFIG_DEFAULTS` for the choice settings, `DEFAULT_FOOTER`, weight/visits graph defaults).
-- **`types.ts`** — `DutyReport`, the resolved device/entity snapshot passed to the card. Includes `model` and `serial_number` from the device registry for robot artwork selection. `PetReport` is the equivalent snapshot for one pet, used by the pet card.
-- **`entity.ts`**, **`lovelace.ts`**, **`assets.d.ts`** — entity shapes, Lovelace types, and Parcel asset module declarations.
+- **`config.ts`** — public card config (`Config`, `PetConfig`): `device_id`, optional `title` and `cleaning_entity`, one-of-a-list settings (`CONFIG_CHOICES`, defaults in `CONFIG_DEFAULTS`), on/off settings (`CONFIG_SWITCHES`, with their defaults), `stats` (`StatItem[]`, default `DEFAULT_STATS`), and the shared `GraphSectionConfig` for `weight` / `visits` (`GRAPH_PRESENTATIONS`, defaults in `GRAPH_DEFAULTS`). Read a choice with `choiceOf` and a switch with `switchOf` (`src/config/choice.ts`); `dropDefaults` strips both on save.
+- **`types.ts`** — `DutyReport`, the resolved robot entity snapshot passed to the card. Includes `model` and `serial_number` from the device registry for robot artwork selection. `PetReport` is the equivalent snapshot for one pet, used by both cards.
+- **`assets.d.ts`** — Parcel asset module declarations. Entity and Lovelace shapes come from `@hass/*`.
 
 ## Adding a setting that is one choice from a list
 
@@ -21,9 +21,10 @@ Most of this is enforced: the build or a test fails until each step is done.
 2. In `src/translations/en.json`, name the setting (`editor.<setting>`) and each choice (`editor.<setting>.<choice>`). `src/cards/editors/choice-fields.ts` fails to compile until English has them.
 3. Place the field in the editor with `choiceSchema('your_key')` in `src/cards/robot/editor.ts`, and fill its form value with `choiceOf` where the field is shown. Saving strips the default by itself.
 4. Read it in the card with `choiceOf(config, 'your_key')` from `src/config/choice.ts`; never repeat the default.
-5. Document it in `docs/configuration/OPTIONS.md` (`test/docs/options.spec.ts` fails until the key and every choice are named).
+5. If its `auto` depends on the layout, decide it in `viewOf()` (`src/config/view.ts`), not in the card or the editor.
+6. Document it in `docs/configuration/OPTIONS.md` (`test/docs/options.spec.ts` fails until the key and every choice are named).
 
-Adding a choice to an existing setting is step 1's tuple, step 2's name and step 5's docs.
+Adding a choice to an existing setting is step 1's tuple, step 2's name and step 6's docs. An on/off setting is a line in `CONFIG_SWITCHES` instead, read with `switchOf`.
 
 ## Adding a robot model
 

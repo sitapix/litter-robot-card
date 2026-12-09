@@ -104,17 +104,16 @@ The compact layout for a wall tablet:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-mini: true
+layout: mini
 ```
 
-Without the photo, and with Details open from the start:
+Without the picture, and with Details open from the start:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-features:
-  - hide_image
-  - expand_details
+picture: none
+details: expanded
 ```
 
 <p align="center">
@@ -135,8 +134,8 @@ type: custom:litter-robot-pet-card
 The full reference:
 
 - [Configuration options](docs/configuration/OPTIONS.md)
-- [Feature flags](docs/configuration/FEATURE-FLAGS.md)
-- [Footer items](docs/configuration/FOOTER.md)
+- [Layout and picture](docs/configuration/LAYOUT.md)
+- [Stats](docs/configuration/STATS.md)
 - [Tap and hold](docs/configuration/INTERACTIONS.md)
 - [Pet card](docs/configuration/PET-CARD.md)
 - [Cleaning reminder](docs/configuration/CLEANING-REMINDER.md)

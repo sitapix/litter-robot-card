@@ -69,7 +69,7 @@ export const controlsEntityRowStyles = css`
   }
   ${pressStates(['.reading'], true)}
   .reading .value {
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
   .picker-row {
     padding-inline-end: 34px;
@@ -121,11 +121,11 @@ export const controlsEntityRowStyles = css`
     width: 27px;
     height: 27px;
     border-radius: 50%;
-    background: var(--litter-robot-knob);
+    background: var(--_lr-knob);
     box-shadow: 0 2px 4px rgb(0 0 0 / 18%);
     transition:
-      translate 0.2s var(--litter-robot-ease),
-      width 0.2s var(--litter-robot-ease);
+      translate 0.2s var(--_lr-ease),
+      width 0.2s var(--_lr-ease);
   }
   /* pressed, the knob stretches towards where it is about to go */
   input[role='switch']:enabled:active::before {
@@ -139,7 +139,7 @@ export const controlsEntityRowStyles = css`
   }
   input[role='switch']:checked {
     /* a switch that is on is green, as the system's are, whatever the tint */
-    background: var(--litter-robot-green);
+    background: var(--_lr-green);
   }
   input[role='switch']:checked::before {
     translate: 20px 0;
@@ -165,7 +165,7 @@ export const controlsEntityRowStyles = css`
   /* an off switch is a faint track; with more contrast asked for it gets an edge */
   @media (prefers-contrast: more) {
     input[role='switch'] {
-      outline: 1px solid var(--litter-robot-hairline);
+      outline: 1px solid var(--_lr-hairline);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -222,8 +222,8 @@ export const controlsEntityRowStyles = css`
     }
   }
   .picker-row:has(select:focus-visible) .value {
-    background: var(--litter-robot-prominent);
-    color: var(--litter-robot-on-prominent);
+    background: var(--_lr-prominent);
+    color: var(--_lr-on-prominent);
   }
   @supports (appearance: base-select) and selector(::picker(select)) {
     select,
@@ -260,7 +260,7 @@ export const controlsEntityRowStyles = css`
       padding: 4px;
       border: 0;
       border-radius: 15px;
-      background: var(--litter-robot-fill);
+      background: var(--_lr-fill);
       color: var(--primary-text-color);
       box-shadow: 0 5px 22px rgb(0 0 0 / 22%);
       font: inherit;
@@ -281,14 +281,14 @@ export const controlsEntityRowStyles = css`
     option::checkmark {
       order: 1;
       margin-inline-start: auto;
-      color: var(--litter-robot-tint);
+      color: var(--_lr-tint);
     }
     option:disabled {
-      color: var(--litter-robot-label-secondary);
+      color: var(--_lr-label-secondary);
     }
     option:enabled:is(:hover, :focus-visible, :active) {
       outline: none;
-      background: var(--litter-robot-fill-pressed);
+      background: var(--_lr-fill-pressed);
     }
     @media (forced-colors: active) {
       select::picker(select) {

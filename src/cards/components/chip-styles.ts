@@ -25,9 +25,9 @@ export const chipStyles = css`
     max-width: 100%;
     min-width: 0;
     border-radius: 4px;
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
     /* iOS Subheadline; mini sets it a step smaller */
-    font-size: var(--litter-robot-status-size);
+    font-size: var(--_lr-status-size);
     line-height: 1.33;
     white-space: normal;
     text-align: start;
@@ -80,18 +80,31 @@ export const chipStyles = css`
 
   /* the sign carries the state's colour; the words beside it stay in ink */
   .chip [data-severity='none'] {
-    color: var(--litter-robot-label-secondary);
+    color: var(--_lr-label-secondary);
   }
 
   .chip [data-severity='info'] {
-    color: var(--litter-robot-tint);
+    color: var(--_lr-tint);
   }
 
   .chip [data-severity='warning'] {
-    color: var(--litter-robot-warning);
+    color: var(--_lr-warning);
   }
 
   .chip [data-severity='error'] {
-    color: var(--litter-robot-error);
+    color: var(--_lr-error);
+  }
+`;
+
+/**
+ * The host of an element that is one chip in the status line: it sizes to its
+ * chip and shrinks with the line.
+ */
+export const chipHostStyles = css`
+  :host {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
   }
 `;

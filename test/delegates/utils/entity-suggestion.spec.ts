@@ -83,7 +83,7 @@ describe('entity-suggestion.ts', () => {
     const config = { type: 'custom:litter-robot-card', device_id: deviceId };
     expect(getEntitySuggestion(mockHass, 'sensor.lr_status')).to.deep.equal([
       { label: 'Full card', config },
-      { label: 'Mini', config: { ...config, mini: true } },
+      { label: 'Mini', config: { ...config, layout: 'mini' } },
     ]);
   });
 

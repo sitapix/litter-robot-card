@@ -1,3 +1,5 @@
+import { fireEvent } from '@hass/common/dom/fire_event';
+
 /** Strengths Home Assistant's companion apps know how to play. */
 export type HapticType = 'light' | 'medium' | 'success' | 'warning' | 'failure';
 
@@ -8,5 +10,11 @@ export type HapticType = 'light' | 'medium' | 'success' | 'warning' | 'failure';
  * @param {HapticType} type - How the feedback should feel
  */
 export const haptic = (type: HapticType): void => {
-  window.dispatchEvent(new window.CustomEvent('haptic', { detail: type }));
+  fireEvent(window, 'haptic', type);
 };
+
+declare global {
+  interface HASSDomEvents {
+    haptic: HapticType;
+  }
+}

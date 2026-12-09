@@ -1,20 +1,13 @@
 import '@/cards/components/controls/controls-entity-row';
 import { WEEKDAYS, type DutyReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import { dutyEntityIds } from '@common/duty-entities';
 import { observeResize } from '@common/environment';
 import { formatWeekday } from '@common/frontend-hass';
-import { entitiesChanged, soleHassChange } from '@common/hass-changed';
 import { localize } from '@common/localize';
 import { fireEvent } from '@hass/common/dom/fire_event';
-import type { HomeAssistant } from '@hass/types';
-import {
-  html,
-  LitElement,
-  nothing,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import '../status-panel/status-panel-item';
@@ -23,23 +16,17 @@ import { groupStyles } from './group-styles';
 import './night-light';
 
 @customElement('litter-robot-controls-entity')
-export class LitterRobotControlsEntity extends LitElement {
+export class LitterRobotControlsEntity extends HassElement {
   static override readonly styles = [styles, groupStyles];
-  @property({ attribute: false }) hass!: HomeAssistant;
   @property({ attribute: false }) duty: Partial<DutyReport> = {};
   @property({ type: Boolean, reflect: true }) panel = false;
   @property({ type: Boolean }) expanded = false;
 
   private _ids: string[] = [];
 
-  /**
-   * Home Assistant hands over a new `hass` whenever anything in the house
-   * changes. The controls draw again only when an entity of this robot did.
-   */
-  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
-    const previous = soleHassChange(changed);
-    if (!previous || !this.hass) return true;
-    return entitiesChanged(previous, this.hass, this._ids);
+  /** The controls draw again only when an entity of this robot did. */
+  protected override get watched() {
+    return this._ids;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

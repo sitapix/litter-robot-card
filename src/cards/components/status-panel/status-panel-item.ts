@@ -2,6 +2,7 @@ import {
   controlSymbol,
   type ControlSymbol,
 } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import { SentRequest } from '@cards/components/sent-request';
 import { haptic } from '@common/haptic';
 import {
@@ -17,9 +18,7 @@ import {
 import { localize, type TranslationKey } from '@common/localize';
 import { UNAVAILABLE } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
-import { HassConfigMixin } from '@hass/mixins/hass-config-mixin';
-import { SubscribeEntityStateMixin } from '@hass/mixins/subscribe-entity-state-mixin';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { statusPanelItemStyles as styles } from './styles';
 
@@ -84,13 +83,11 @@ const CYCLE_REPORT_MS = 25_000;
  * hold is timed from the pointer events.
  */
 @customElement('litter-robot-status-panel-item')
-export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
-  HassConfigMixin(LitElement),
-) {
+export class LitterRobotStatusPanelItem extends HassElement {
   static override readonly styles = styles;
 
   @property({ attribute: false })
-  override entity: string = '';
+  entity: string = '';
 
   @property({ type: String, reflect: true, attribute: 'item-type' })
   itemType: StatusPanelItemType = 'reset';
@@ -110,11 +107,8 @@ export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
   private _held = false;
   private _pressedAt?: { x: number; y: number };
 
-  override connectedCallback(): void {
-    this.entities = [this.statusEntity, this.onlineEntity].filter(
-      (id): id is string => !!id,
-    );
-    super.connectedCallback();
+  protected override get watched() {
+    return [this.entity, this.statusEntity, this.onlineEntity];
   }
 
   override disconnectedCallback(): void {
@@ -139,16 +133,10 @@ export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
     }
   }
 
-  private _stateOf(id: string | null): string | undefined {
-    return id
-      ? (this.states[id]?.state ?? this.hass.states?.[id]?.state)
-      : undefined;
-  }
-
   private get _robotStatus(): string | undefined {
     return litterRobotEffectiveStatus(
-      this._stateOf(this.statusEntity),
-      this._stateOf(this.onlineEntity),
+      this.stateOf(this.statusEntity)?.state,
+      this.stateOf(this.onlineEntity)?.state,
     );
   }
 
@@ -161,8 +149,7 @@ export class LitterRobotStatusPanelItem extends SubscribeEntityStateMixin(
   private get _unavailable(): boolean {
     const status = this._robotStatus;
     return (
-      (this.state?.state ?? this.hass.states?.[this.entity]?.state) ===
-        UNAVAILABLE ||
+      this.stateOf(this.entity)?.state === UNAVAILABLE ||
       !isLitterRobotReachable(status) ||
       (this.itemType === 'vacuum' && !canLitterRobotCycle(status))
     );

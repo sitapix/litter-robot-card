@@ -1,4 +1,5 @@
 import { controlSymbol } from '@cards/components/control-symbol';
+import { HassElement } from '@cards/components/hass-element';
 import {
   SENT_HOLD_MS,
   SentRequest,
@@ -6,8 +7,8 @@ import {
 } from '@cards/components/sent-request';
 import { formatDate } from '@common/frontend-hass';
 import { haptic } from '@common/haptic';
-import { entitiesChanged, soleHassChange } from '@common/hass-changed';
 import { localize } from '@common/localize';
+import { fireEvent } from '@hass/common/dom/fire_event';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import {
   isUnavailableState,
@@ -18,21 +19,14 @@ import { moreInfo } from '@hass/events/more-info';
 import { getCardHelpers } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
-import {
-  html,
-  LitElement,
-  nothing,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { controlsEntityRowStyles as styles } from './controls-entity-row-styles';
 
 @customElement('litter-robot-controls-entity-row')
-export class LitterRobotControlsEntityRow extends LitElement {
+export class LitterRobotControlsEntityRow extends HassElement {
   static override readonly styles = styles;
-  @property({ attribute: false }) hass!: HomeAssistant;
   @property({ attribute: false }) entity = '';
   @property() label = '';
   @property() unit = '';
@@ -61,17 +55,15 @@ export class LitterRobotControlsEntityRow extends LitElement {
     this._typed = undefined;
   }
 
-  /**
-   * Home Assistant hands over a new `hass` whenever any entity changes; the
-   * row only draws again when its own entity, or how it is worded, did.
-   */
-  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
-    const previous = soleHassChange(changed);
-    if (!previous || !this.hass) return true;
+  protected override get watched() {
+    return [this.entity];
+  }
+
+  /** The row's own entity, and its registry entry (its name, its unit). */
+  protected override hassChanged(previous: HomeAssistant): boolean {
     return (
-      entitiesChanged(previous, this.hass, [this.entity]) ||
-      previous.entities?.[this.entity] !== this.hass.entities?.[this.entity] ||
-      previous.locale !== this.hass.locale
+      super.hassChanged(previous) ||
+      previous.entities?.[this.entity] !== this.hass.entities?.[this.entity]
     );
   }
 
@@ -104,9 +96,11 @@ export class LitterRobotControlsEntityRow extends LitElement {
   private _announce(sending: boolean): void {
     if (sending === this._announced) return;
     this._announced = sending;
-    this.dispatchEvent(
-      new window.CustomEvent('setting-pending', { detail: sending }),
-    );
+    // for the element holding the row only, not the dashboard
+    fireEvent(this, 'setting-pending', sending, {
+      bubbles: false,
+      composed: false,
+    });
   }
 
   private _choose(ev: Event): void {
@@ -374,5 +368,9 @@ export class LitterRobotControlsEntityRow extends LitElement {
 declare global {
   interface HTMLElementTagNameMap {
     'litter-robot-controls-entity-row': LitterRobotControlsEntityRow;
+  }
+  interface HASSDomEvents {
+    /** A row's change is on its way to the robot (true), or no longer (false). */
+    'setting-pending': boolean;
   }
 }

@@ -4,12 +4,22 @@ import {
   accessoryFamily,
   artworkChoice,
   DEFAULT_MODEL,
-  isStandardLr5,
+  hasGlobeMotion,
   MODEL_LABELS,
   type ModelKey,
 } from '../src/common/robot-model';
+import { dropDefaults } from '../src/config/choice';
 import '../src/index';
-import { CONFIG_DEFAULTS, type RobotArtwork } from '../src/types/config';
+import type {
+  ButtonStyle,
+  Config,
+  ControlsStyle,
+  HopperArtwork,
+  PetConfig,
+  Ramp,
+  RobotArtwork,
+  RobotColor,
+} from '../src/types/config';
 import { defineStandIns } from './elements';
 import { Home } from './home';
 import { entityOf, ROBOT, type Model } from './house';
@@ -79,13 +89,16 @@ const hasPhoto = (kind: CardKind): boolean =>
 const artwork = (): ModelKey | undefined =>
   artworkChoice({ artwork: field('artwork') as RobotArtwork });
 
+/** The model the picture shows: the one chosen for it, else the house's robot. */
+const pictured = (): ModelKey => artwork() ?? (field('model') as ModelKey);
+
 const hasAccessoryPhoto = (kind: CardKind): boolean =>
-  !!accessoryFamily(field('model'), undefined, artwork()) && hasPhoto(kind);
+  !!accessoryFamily(undefined, undefined, pictured()) && hasPhoto(kind);
 
 const hasAnimatedPhoto = (kind: CardKind): boolean =>
   kind === 'robot' &&
   hasPhoto(kind) &&
-  isStandardLr5(field('model'), undefined, artwork());
+  hasGlobeMotion(undefined, undefined, pictured());
 
 /** Restores a shared view from the address, then the visitor's own theme. */
 const restore = (): void => {
@@ -127,66 +140,57 @@ const remember = (): void => {
   history.replaceState(null, '', `#${view}`);
 };
 
-/** The card's configuration for what the form shows, without its device. */
+/**
+ * The card's configuration for what the form shows, written as the editor
+ * would save it: what was chosen, without the defaults.
+ */
 const configOf = (kind: CardKind): Record<string, unknown> => {
-  const trend = (name: string) => ({
-    presentation: checked(name) ? 'trend' : 'off',
-  });
+  const trend = (name: 'weight' | 'visits') =>
+    checked(name) ? { [name]: { presentation: 'trend' } } : {};
   if (kind === 'pets') {
-    return {
-      type: 'custom:litter-robot-pet-card',
-      display: checked('weight') || checked('visits') ? 'both' : 'states',
-      chonk: trend('weight'),
-      visits: trend('visits'),
-    };
+    const pets: PetConfig = { ...trend('weight'), ...trend('visits') };
+    return { type: 'custom:litter-robot-pet-card', ...pets };
   }
-  const features = (
-    kind === 'mini'
-      ? ['mini_image', 'mini_actions']
-      : ['tank_gauges', 'animate_cleaning', 'expand_details']
-  ).filter(
-    (name) =>
-      checked(name) && (name !== 'animate_cleaning' || hasAnimatedPhoto(kind)),
-  );
-  if (kind === 'robot' && !checked('image')) features.unshift('hide_image');
-  if (kind === 'robot' && !checked('pets')) features.push('hide_pets');
-  if (field('hopper') && checked('hopper_status'))
-    features.push('hopper_status');
+  const mini = kind === 'mini';
+  const photo = hasPhoto(kind);
   const accessories = hasAccessoryPhoto(kind);
-  return {
-    type: 'custom:litter-robot-card',
+  const config: Config = {
     device_id: ROBOT,
-    ...(field('color') === 'black' ? { color: 'black' } : {}),
-    ...(hasPhoto(kind) && artwork() ? { artwork: artwork() } : {}),
-    ...(kind === 'robot' && checked('image') && field('picture') === 'small'
-      ? { picture_size: 'small' }
+    layout: mini ? 'mini' : 'full',
+    // `auto` is the large picture on the full card and none on mini
+    picture: !photo
+      ? mini
+        ? 'auto'
+        : 'none'
+      : mini || field('picture') === 'small'
+        ? 'small'
+        : 'auto',
+    ...(photo && !mini && field('picture') === 'right'
+      ? { picture_side: 'end' }
       : {}),
-    ...(kind === 'robot' && checked('image') && field('picture') === 'right'
-      ? { picture_side: 'right' }
+    ...(photo && artwork() ? { artwork: artwork() } : {}),
+    color: field('color') as RobotColor,
+    ...(accessories
+      ? {
+          ramp: field('ramp') as Ramp,
+          hopper_artwork: field('hopper_artwork') as HopperArtwork,
+        }
       : {}),
-    ...(accessories && field('ramp') !== CONFIG_DEFAULTS.ramp
-      ? { ramp: field('ramp') }
+    animate_cleaning: hasAnimatedPhoto(kind) && checked('animate_cleaning'),
+    ...(mini && checked('mini_side_by_side') ? { levels: 'side_by_side' } : {}),
+    ...(mini && checked('mini_actions') ? { actions: 'shown' } : {}),
+    ...(!mini && checked('tank_gauges') ? { gauges: 'tanks' } : {}),
+    ...(!mini && checked('expand_details') ? { details: 'expanded' } : {}),
+    show_pets: mini || checked('pets'),
+    ...(field('hopper') && checked('hopper_status')
+      ? { hopper_status: 'always' }
       : {}),
-    ...(accessories &&
-    field('hopper_artwork') !== CONFIG_DEFAULTS.hopper_artwork
-      ? { hopper_artwork: field('hopper_artwork') }
-      : {}),
-    ...(kind === 'mini' ? { mini: true } : {}),
-    ...(kind === 'mini' && checked('mini_side_by_side')
-      ? { mini_levels: 'side_by_side' }
-      : {}),
-    ...(features.length ? { features } : {}),
-    ...(field('button_style') === 'filled' ? { button_style: 'filled' } : {}),
-    ...(field('controls_style') !== CONFIG_DEFAULTS.controls_style
-      ? { controls_style: field('controls_style') }
-      : {}),
-    ...(kind === 'robot' && checked('weight')
-      ? { chonk: trend('weight') }
-      : {}),
-    ...(kind === 'robot' && checked('visits')
-      ? { visits: trend('visits') }
-      : {}),
+    button_style: field('button_style') as ButtonStyle,
+    controls_style: field('controls_style') as ControlsStyle,
+    ...(mini ? {} : { ...trend('weight'), ...trend('visits') }),
   };
+  dropDefaults(config);
+  return { type: 'custom:litter-robot-card', ...config };
 };
 
 const yamlOf = (value: unknown, indent = ''): string =>

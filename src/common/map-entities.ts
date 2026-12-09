@@ -4,6 +4,7 @@ import {
   type SleepScheduleDay,
   type Weekday,
 } from '@/types/types';
+import { computeDomain } from '@hass/common/entity/compute_domain';
 import type { EntityRegistryDisplayEntry } from '@hass/data/entity/entity_registry';
 
 const entityIdKeyToProperty = {
@@ -69,7 +70,7 @@ export const mapEntitiesByTranslationKey = (
   // Home Assistant gives a read-only sensor and the settable entity the same
   // translation key here; only the settable one is a control.
   const domain = SETTABLE_DOMAIN[key];
-  if (domain && !entity.entity_id.startsWith(`${domain}.`)) {
+  if (domain && computeDomain(entity.entity_id) !== domain) {
     return false;
   }
 
