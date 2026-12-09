@@ -21,7 +21,7 @@ The model (Litter-Robot 3, 4, 5, 5 Pro, or Evo) is auto-detected; pick the color
 
 ![White and black finishes for Litter-Robot 3, 4, 5, 5 Pro, and Evo. The top row shows the white option and the bottom row shows black.](../assets/robot-color-comparison.webp)
 
-[See the LR3 globe up close in both finishes.](../assets/lr3-globe-detail.webp)
+Both LR3 finishes are shown in these close-ups of the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp).
 
 ```yaml
 type: custom:litter-robot-card

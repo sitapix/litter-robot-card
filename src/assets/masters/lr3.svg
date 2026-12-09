@@ -7,7 +7,10 @@
     .light .front { fill: #e3e3e2; }
     .light .globe-face { fill: #ebebe9; }
     .light .step { fill: #eaeaea; }
+    .light .step-face-shade { stop-color: #cbcbca; }
+    .light .step-face-light { stop-color: #dededd; }
     .light .lower-edge { fill: #c7c7c7; }
+    .light .step-seam { stroke: #c7c7c7; }
     .light .reveal { fill: #bdbdbd; }
     .light .edge { stroke: #a7a7a5; }
     .light .fine-edge { stroke: #bdbdbd; }
@@ -16,7 +19,10 @@
     .light .key-edge { fill: #a2a2a2; }
     .light .button { fill: #c5c5c3; }
     .light .rubber { fill: #303030; }
-    .light .vent { fill: #353535; }
+    .light .vent { fill: #252525; }
+    .light .vent-wall { fill: #777776; }
+    .light .drawer-shade { stop-color: #cececd; }
+    .light .drawer-lit { stop-color: #dcdcdc; }
     .light .dome-lit { stop-color: #696969; }
     .light .dome-mid { stop-color: #606060; }
     .light .dome-shadow { stop-color: #404040; }
@@ -32,7 +38,10 @@
     .dark .front { fill: #454547; }
     .dark .globe-face { fill: #555557; }
     .dark .step { fill: #4b4b4d; }
+    .dark .step-face-shade { stop-color: #373739; }
+    .dark .step-face-light { stop-color: #48484a; }
     .dark .lower-edge { fill: #353537; }
+    .dark .step-seam { stroke: #353537; }
     .dark .reveal { fill: #3c3c3e; }
     .dark .edge { stroke: #343436; }
     .dark .fine-edge { stroke: #3c3c3e; }
@@ -41,7 +50,10 @@
     .dark .key-edge { fill: #545456; }
     .dark .button { fill: #a2a2a4; }
     .dark .rubber { fill: #323234; }
-    .dark .vent { fill: #202022; }
+    .dark .vent { fill: #171719; }
+    .dark .vent-wall { fill: #2d2d2f; }
+    .dark .drawer-shade { stop-color: #38383a; }
+    .dark .drawer-lit { stop-color: #414143; }
     .dark .dome-lit { stop-color: #343436; }
     .dark .dome-mid { stop-color: #303032; }
     .dark .dome-shadow { stop-color: #212123; }
@@ -56,14 +68,73 @@
   </style>
   <defs>
     <!-- All contours share a single left-front view in the same coordinate space. -->
-    <path id="body-outline" d="M 4,549 C 3,482 4,390 18,311 C 36,208 86,115 171,56 C 234,13 302,0 376,3 C 478,4 569,46 636,117 C 700,184 740,282 750,394 C 758,465 765,565 760,627 C 759,672 754,711 741,751 C 724,803 700,860 680,906 Q 674,922 657,932 C 588,965 515,985 450,994 C 421,999 387,998 350,990 C 255,972 144,937 93,900 C 72,885 48,842 35,794 C 19,738 12,677 12,630 C 12,599 14,573 16,563 Q 17,557 12,553 Q 6,550 4,541 Z"/>
+    <path id="body-outline" d="M 4,549 C 3,482 4,390 18,311 C 36,208 86,115 171,56 C 234,13 302,0 376,3 C 478,4 569,46 636,117 C 700,184 740,282 750,394 C 758,465 765,565 760,627 C 759,672 754,711 741,751 C 732.5,777 722.2,804.2 711.6,830.8 C 705.6,845.7 670,887.5 648,909.2 C 613.7,943 579.3,964.3 545,974 C 512.4,983.2 480.3,989.8 450,994 C 421,999 387,998 350,990 C 255,972 144,937 93,900 C 72,885 48,842 35,794 C 19,738 12,677 12,630 C 12,599 14,573 16,563 Q 17,557 12,553 Q 6,550 4,541 Z"/>
     <clipPath id="chassis-clip"><use xlink:href="#body-outline"/></clipPath>
     <path id="globe" d="M 720,303 C 734,359 743,411 731,470 C 717,536 685,599 631,640 C 585,675 524,693 451,688 C 367,683 287,655 226,615 C 144,561 99,484 88,394 C 76,301 93,213 142,148 C 192,83 269,42 350,32 C 434,23 510,40 574,80 C 643,122 697,200 720,303 Z"/>
     <clipPath id="globe-clip"><use xlink:href="#globe"/></clipPath>
     <path id="opening" d="M 486,72 C 533,65 579,84 612,123 C 655,172 680,246 684,324 C 690,417 669,501 629,557 C 600,597 565,619 529,618 C 486,617 448,594 417,555 C 376,503 348,433 342,360 C 322.2,118.9 415.3,82.5 486,72 Z"/>
     <clipPath id="opening-clip"><use xlink:href="#opening"/></clipPath>
-    <path id="mat" d="M 339,761 C 365,753 408,747 456,739 C 529,727 597,716 653,705 C 670,702 683,706 690,718 C 691,726 684,743 675,758 C 653,798 624,824 585,831 C 559,836 531,830 500,822 C 444,807 387,787 345,772 Q 336,768 339,761 Z"/>
+    <!-- The step projects over the recessed drawer. The chassis trims the far ends of both moldings. -->
+    <path id="step-profile" d="M200 715 Q221 721 221 740 Q221 744.08 231 747
+      C304 768.29 377 788.16 450 804.5
+      C480 811.21 510 817.33 540 819.4
+      C557 820.57 574 820.45 591 815.8
+      C614 809.51 637 794.95 660 777.1
+      C692 752.26 724 721.04 756 687 L780 661.47 V580 H200 Z"/>
+    <clipPath id="step-deck-clip">
+      <path d="M221 740 Q221 738 230 736 C318.2 726.4 426.2 713.92 528.296 701.368 C599 692.68 685 682.2 752 675.5 Q761 674.5 761.5 678 L780 663 V950 H200 V740 Z"/>
+    </clipPath>
+    <clipPath id="step-face-clip">
+      <path d="M221 740 L780 677 V950 H275 L242 813 Q229 810 226 800 C223 785 221 755 221 740 Z"/>
+    </clipPath>
+    <use id="step-seam-profile" xlink:href="#step-profile" transform="matrix(1 -.062 0 1 0 77.8)"/>
+    <use id="step-face" xlink:href="#step-seam-profile" clip-path="url(#step-face-clip)"/>
+    <linearGradient id="step-molding" gradientUnits="userSpaceOnUse" x1="221" y1="775" x2="756" y2="775">
+      <stop class="step-face-shade"/><stop offset=".64" class="step-face-light"/><stop offset="1" class="step-face-shade"/>
+    </linearGradient>
+    <clipPath id="drawer-apron-clip">
+      <path d="M228 794 C335 817 464 847 540 847 C610 847 711 740 768 685 H780 V980 H285 L250 870 Q244 868 242 862 Q233 835 228 807 Z"/>
+    </clipPath>
+    <!-- The apron follows the same seam, offset about 54 units at the near left and 30 at the far right. -->
+    <g id="drawer-apron" clip-path="url(#drawer-apron-clip)">
+      <use xlink:href="#step-seam-profile" transform="matrix(1 -.05 0 1 0 66)"/>
+    </g>
+    <linearGradient id="drawer-molding" gradientUnits="userSpaceOnUse" x1="483" y1="759" x2="472" y2="821">
+      <stop class="drawer-shade"/><stop offset="1" class="drawer-lit"/>
+    </linearGradient>
+    <!-- The ten openings follow the curved drawer face. Their widths and gaps narrow toward the far right.
+         The apron overlaps their tops, and their lower corners follow the lip of the drawer. -->
+    <path id="filter-slots" d="
+      M369.6 881.5 L392.8 884.7 L382.3 979.1 Q382 981.7 379.4 981.5 L361.8 979.4 Q359.2 979.1 359.5 976.5 Z
+      M404.1 886.2 L426.9 889.1 L416.2 980.8 Q416 983.3 413.4 983.3 L395.8 982.9 Q393.2 982.7 393.5 980.2 Z
+      M438 890.4 L460.3 892.9 L450 978 Q449.7 980.4 447.2 980.8 L429.6 982.6 Q427.1 982.8 427.4 980.3 Z
+      M471.2 894 L492.8 895.9 L483 972.8 Q482.7 975.2 480.3 975.6 L463 978.5 Q460.7 978.9 461 976.5 Z
+      M503.2 896.5 L524 897 L514.9 966.3 Q514.6 968.6 512.3 969.1 L495.6 972.7 Q493.3 973.1 493.6 970.9 Z
+      M534.1 896.9 L553.9 895.8 L545.3 958.6 Q545 960.8 542.7 961.4 L527 965.5 Q524.8 966.1 525.1 963.9 Z
+      M563.4 894.7 L582.1 890.7 L574 947.8 Q573.7 950 571.5 950.9 L556.8 957 Q554.6 957.7 554.9 955.6 Z
+      M591 887.7 L608.4 879.7 L600.7 932.9 Q600.4 934.9 598.3 936.2 L584.8 944.3 Q582.7 945.4 583 943.3 Z
+      M616.7 874.9 L632.8 864 L625.2 914.8 Q624.9 916.8 622.9 918.4 L610.7 927.8 Q608.7 929.2 609 927.2 Z
+      M640.3 858.2 L654.9 846.2 L647.5 894.8 Q647.2 896.7 645.3 898.5 L634.4 908.7 Q632.5 910.4 632.8 908.5 Z"/>
+    <clipPath id="filter-slot-clip"><use xlink:href="#filter-slots"/></clipPath>
+    <!-- The raised back edge of the rubber grip bows toward the front of the step. -->
+    <path id="mat" d="M291.9 735.9 Q505 756.4 710.2 688.3
+      C717.1 686 724.9 683.8 725.2 691.5 Q725.4 695.2 719.4 701.5
+      C694.2 728.7 669 753.5 643.8 773.4 C624.8 788.5 605.7 800.9 586.6 806.1
+      C572.5 810.1 558.4 810.1 544.2 809.1 C519.3 807.3 494.4 802 469.6 796.2
+      C409 782.1 348.4 765.1 287.8 746.8 Q280.3 744.5 280.3 739.3
+      C280.3 735.4 284.9 735.2 291.9 735.9 Z"/>
     <clipPath id="mat-clip"><use xlink:href="#mat"/></clipPath>
+    <!-- Offsetting the grip outline inside its own clip repeats only the back curve. -->
+    <g id="tread-rib" fill="none">
+      <use xlink:href="#mat" stroke="#161618" stroke-opacity=".6" stroke-width="1.6"/>
+      <use xlink:href="#mat" transform="translate(0 1.5)" stroke="#bfbfbf" stroke-opacity=".09" stroke-width="1"/>
+    </g>
+    <g id="tread-ribs">
+      <use xlink:href="#tread-rib"/>
+      <use xlink:href="#tread-rib" transform="translate(0 5.5)"/>
+      <use xlink:href="#tread-rib" transform="translate(0 11)"/>
+      <use xlink:href="#tread-rib" transform="translate(0 16.5)"/>
+    </g>
     <radialGradient id="dome-wall" gradientUnits="userSpaceOnUse" cx="187" cy="230" r="256">
       <stop class="dome-lit"/><stop offset=".55" class="dome-mid"/><stop offset="1" class="dome-shadow"/>
     </radialGradient>
@@ -88,7 +159,7 @@
   <g id="base-and-bonnet">
     <use xlink:href="#body-outline" class="side"/>
     <g clip-path="url(#chassis-clip)">
-      <path class="front" d="M 159,526 C 183,605 210,677 221,746 C 231,824 247,923 288,986 L 422,1016 L 786,940 V 420 Z"/>
+      <path class="front" d="M 159,526 C 183,605 211,674 221,740 C 223,762 224,790 229,810 C 242,874 261,942 288,986 L 422,1016 L 786,940 V 420 Z"/>
       <!-- The rear shell joins the pedestal at the waist. The side release sits in this junction. -->
       <path class="shell" d="M -12,-11 H 787 V 409 C 754,424 717,443 686,477 L 598,608 L 445,702 L 260,663 L 118,487 C 86,513 42,539 7,549 L -12,552 Z"/>
       <path class="fine-edge" stroke-width="1.65" d="M 7,549 C 28,541 69,517 94,499 M 14,670 C 19,632 32,599 55,579"/>
@@ -102,47 +173,42 @@
       <path class="key" d="M 83,355 C 76,256 107,171 171,108 C 219,61 284,32 353,25 C 424,18 493,33 553,65 C 610,94 653,134 690,189 C 646,133 599,97 549,71 C 472,32 392,23 321,39 C 230,58 166,112 124,188 C 96,237 84,298 87,353 Z"/>
       <path class="catch" stroke-width="2.1" opacity=".78" d="M 82,280 C 93,199 133,130 193,81 C 248,37 313,18 372,17"/>
       <!-- The upper and lower base moldings meet beneath the step. -->
-      <path class="fine-edge" stroke-width="1.65" d="M 4,646 C 34,716 91,772 156,803 C 181,815 202,822 225,829 M 221,829 C 248,892 270,950 288,979"/>
-      <path class="lower-edge" opacity=".65" d="M 58,833 C 86,898 111,912 174,940 C 246,968 345,991 401,991 C 485,991 602,950 673,915 L 664,937 L 467,1014 L 304,1011 L 125,944 Z"/>
-      <g id="carbon-filter-vents" class="vent" transform="translate(32 0) skewX(-2)">
-        <rect x="350" y="913" width="22" height="49" rx="3"/>
-        <rect x="389" y="916" width="22" height="49" rx="3"/>
-        <rect x="427" y="915" width="21" height="48" rx="3"/>
-        <rect x="464" y="911" width="20" height="47" rx="3"/>
-        <rect x="500" y="905" width="20" height="46" rx="3"/>
-        <rect x="535" y="897" width="19" height="45" rx="3"/>
-        <rect x="568" y="888" width="18" height="44" rx="3"/>
-        <rect x="599" y="878" width="17" height="43" rx="3"/>
-        <rect x="628" y="868" width="16" height="42" rx="3"/>
-        <rect x="655" y="857" width="15" height="40" rx="3"/>
+      <path class="fine-edge" stroke-width="1.65" d="M 4,646 C 34,710 95,767 161,792 C 185,802 208,808 229,810 C 242,874 261,942 288,986"/>
+      <path class="lower-edge" opacity=".65" d="M58 833 C86 898 111 912 174 940
+        C222.9 959 284.1 975.7 336 984.5
+        C356 987.9 376 990.5 396 991.9
+        C414 993.1 432 991.9 450 989.4
+        C481.7 985.1 513.3 978.6 545 969.8
+        C579.3 960.1 613.7 938.7 648 904.9
+        C670 883.3 705.6 845.7 711.6 830.8
+        L728 866 L664 943 L467 1014 L304 1011 L125 944 Z"/>
+      <g id="carbon-filter-vents">
+        <use xlink:href="#filter-slots" class="vent-wall"/>
+        <g clip-path="url(#filter-slot-clip)">
+          <use xlink:href="#filter-slots" class="vent" transform="matrix(1.006 .0025 0 1 -5.6 -3.8)"/>
+        </g>
+        <!-- The offsets shade the rounded left corners. The strokes follow the curved seams. -->
+        <g fill="#18181a" opacity=".24">
+          <use xlink:href="#drawer-apron" transform="translate(0 3)"/>
+          <use xlink:href="#drawer-apron" stroke="#18181a" stroke-width="6"/>
+        </g>
+        <use xlink:href="#drawer-apron" fill="url(#drawer-molding)"/>
       </g>
       <g id="entry-step">
-        <path class="shell" d="M 214,732 C 317,712 575,681 736,654 Q 751,652 752,665 C 751,708 736,756 710,784 C 672,825 626,849 568,867 C 486,890 375,902 294,886 Q 249,878 230,854 C 217,833 209,782 209,751 Q 208,738 214,732 Z"/>
-        <path class="step" d="M 217,726 C 297,711 536,684 697,655 Q 738,647 748,656 Q 755,664 749,686 C 738,734 716,773 680,803 C 636,841 585,862 534,864 C 454,867 330,830 266,789 C 241,773 221,756 213,743 Q 206,732 217,726 Z"/>
-        <path class="fine-edge" stroke-width="2" d="M 230,854 C 247,878 270,884 295,888 C 381,903 483,890 568,867 C 624,851 672,823 710,784"/>
-        <path class="reveal" d="M 331,762 C 339,749 375,746 418,740 C 489,730 579,714 649,701 C 676,695 688,702 696,714 C 693,743 673,778 645,805 C 619,830 591,844 559,841 C 514,837 441,813 395,795 Q 349,778 333,773 Z"/>
+        <use xlink:href="#step-face" class="lower-edge" transform="translate(0 4)"/>
+        <use xlink:href="#step-face" class="step-seam" fill="url(#step-molding)" stroke-width="8" paint-order="stroke fill"/>
+        <use xlink:href="#step-profile" clip-path="url(#step-deck-clip)" class="step catch" stroke-width="1.8" stroke-opacity=".65"/>
+        <path class="fine-edge" stroke-width="2" d="M222 739 Q224 737 230 736 C318.2 726.4 426.2 713.92 528.296 701.368 C599 692.68 685 682.2 752 675.5 Q761 674.5 761.5 678"/>
+        <use xlink:href="#mat" class="fine-edge" stroke-width="3.4"/>
         <use xlink:href="#mat" class="rubber"/>
-        <g clip-path="url(#mat-clip)" fill="none" stroke="#222222" stroke-width="2">
-          <path d="M 307,741.0 C 422,750.0 580,718.0 718,680.0"/>
-          <path d="M 307,745.9 C 422,756.0 580,726.4 718,685.1"/>
-          <path d="M 307,750.9 C 422,762.0 580,734.8 718,690.2"/>
-          <path d="M 307,755.8 C 422,768.0 580,743.2 718,695.4"/>
-          <path d="M 307,760.8 C 422,774.0 580,751.6 718,700.5"/>
-          <path d="M 307,765.7 C 422,780.0 580,760.1 718,705.6"/>
-          <path d="M 307,770.6 C 422,786.0 580,768.5 718,710.7"/>
-          <path d="M 307,775.6 C 422,792.0 580,776.9 718,715.8"/>
-          <path d="M 307,780.5 C 422,798.0 580,785.3 718,720.9"/>
-          <path d="M 307,785.5 C 422,804.0 580,793.7 718,726.1"/>
-          <path d="M 307,790.4 C 422,810.0 580,802.1 718,731.2"/>
-          <path d="M 307,795.4 C 422,816.0 580,810.5 718,736.3"/>
-          <path d="M 307,800.3 C 422,822.0 580,818.9 718,741.4"/>
-          <path d="M 307,805.2 C 422,828.0 580,827.4 718,746.5"/>
-          <path d="M 307,810.2 C 422,834.0 580,835.8 718,751.6"/>
-          <path d="M 307,815.1 C 422,840.0 580,844.2 718,756.8"/>
-          <path d="M 307,820.1 C 422,846.0 580,852.6 718,761.9"/>
-          <path d="M 307,825.0 C 422,852.0 580,861.0 718,767.0"/>
+        <g clip-path="url(#mat-clip)">
+          <use xlink:href="#mat" transform="translate(0 1.8)" fill="none" stroke="#c1c1c3" stroke-opacity=".13" stroke-width="1.5"/>
+          <use xlink:href="#mat" transform="translate(0 7)" fill="none" stroke="#121214" stroke-opacity=".72" stroke-width="2.4"/>
+          <use xlink:href="#tread-ribs" transform="translate(0 11)"/>
+          <use xlink:href="#tread-ribs" transform="translate(0 33)"/>
+          <use xlink:href="#tread-ribs" transform="translate(0 55)"/>
+          <use xlink:href="#tread-ribs" transform="translate(0 77)"/>
         </g>
-        <path class="catch" stroke-width="1.5" opacity=".8" d="M 338,776 C 390,801 506,842 556,845 C 614,851 667,791 685,750"/>
       </g>
     </g>
     <use xlink:href="#body-outline" class="fine-edge" stroke-width="1.4"/>
