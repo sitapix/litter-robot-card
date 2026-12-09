@@ -98,7 +98,7 @@ describe('editor.ts', () => {
       expect(names).to.include('device_id');
     });
 
-    it('shows the ramp switch only for a supported device with a visible photo', async () => {
+    it('offers the ramp choices in Picture for compatible, visible artwork', async () => {
       const offersRamp = async (
         model: string,
         config: Partial<Config> = {},
@@ -108,18 +108,33 @@ describe('editor.ts', () => {
           devices: { robot: { model } },
         } as unknown as HomeAssistant;
         editor.setConfig({ device_id: 'robot', ...config });
-        const form = await fixture<HTMLElement & { schema: HaFormSchema[] }>(
-          editor.render() as TemplateResult,
+        const form = await fixture<
+          HTMLElement & {
+            schema: HaFormSchema[];
+            data: Config;
+          }
+        >(editor.render() as TemplateResult);
+        const picture = form.schema.find(
+          (section) => section.name === 'picture',
         );
-        const names = schemaNames(form.schema);
-        expect(names.includes('hopper_artwork')).to.equal(
-          names.includes('show_ramp'),
-        );
-        if (names.includes('hopper_artwork'))
-          expect(
-            (form as unknown as { data: Config }).data.hopper_artwork,
-          ).to.equal('auto');
-        return names.includes('show_ramp');
+        const fields = picture && 'schema' in picture ? picture.schema : [];
+        const ramp = fields.find((entry) => entry.name === 'ramp');
+        expect(
+          fields.some((entry) => entry.name === 'hopper_artwork'),
+        ).to.equal(!!ramp);
+        if (ramp) {
+          expect(ramp)
+            .to.have.nested.property('selector.select.options')
+            .that.deep.equals([
+              { value: 'none', label: 'Built-in step only' },
+              { value: 'auto', label: 'Match robot color' },
+              { value: 'white', label: 'White ramp' },
+              { value: 'black', label: 'Black ramp' },
+            ]);
+          expect(form.data.ramp).to.equal(config.ramp ?? 'none');
+          expect(form.data.hopper_artwork).to.equal('auto');
+        }
+        return !!ramp;
       };
       for (const model of [
         'Litter-Robot 4',
@@ -127,8 +142,9 @@ describe('editor.ts', () => {
         'Litter-Robot 5 Pro',
       ]) {
         expect(await offersRamp(model)).to.be.true;
+        expect(await offersRamp(model, { ramp: 'auto' })).to.be.true;
       }
-      expect(await offersRamp('Litter-Robot 3')).to.be.false;
+      expect(await offersRamp('Litter-Robot 3', { ramp: 'auto' })).to.be.false;
       expect(await offersRamp('Litter-Robot Evo')).to.be.false;
       expect(await offersRamp('Whisker')).to.be.false;
       expect(await offersRamp('Litter-Robot 4', { features: ['hide_image'] }))
@@ -137,6 +153,7 @@ describe('editor.ts', () => {
       expect(
         await offersRamp('Litter-Robot 4', {
           mini: true,
+          ramp: 'black',
           features: ['mini_image'],
         }),
       ).to.be.true;
@@ -163,12 +180,17 @@ describe('editor.ts', () => {
       );
       expect((el as HTMLElement & { data: Config }).data).to.deep.equal({
         ...testConfig,
+        artwork: 'auto',
+        color: 'white',
+        picture_size: 'large',
+        picture_side: 'left',
         chonk: { presentation: 'off' },
         visits: { presentation: 'off' },
         // the picker shows the default items until some are chosen
         footer: ['scoops_saved', 'total_cycles', 'status_changed', 'last_seen'],
         // the picker shows where the controls open until told otherwise
         controls_style: 'card',
+        button_style: 'tinted',
         // the picture's features, as the switches the form shows
         show_picture: true,
         animate_picture: false,
@@ -232,6 +254,49 @@ describe('editor.ts', () => {
               name: 'show_picture',
               label: 'Show robot picture',
               selector: { boolean: {} },
+            },
+            {
+              name: 'picture_size',
+              label: 'Picture size',
+              selector: {
+                select: {
+                  mode: 'dropdown',
+                  options: [
+                    { value: 'large', label: 'Large, down the side' },
+                    { value: 'small', label: 'Small, beside the name' },
+                  ],
+                },
+              },
+            },
+            {
+              name: 'picture_side',
+              label: 'Picture side',
+              selector: {
+                select: {
+                  mode: 'dropdown',
+                  options: [
+                    { value: 'left', label: 'Left' },
+                    { value: 'right', label: 'Right' },
+                  ],
+                },
+              },
+            },
+            {
+              name: 'artwork',
+              label: 'Robot shown in the picture',
+              selector: {
+                select: {
+                  mode: 'dropdown',
+                  options: [
+                    { value: 'auto', label: 'Automatic: this robot' },
+                    { value: 'lr3', label: 'Litter-Robot 3' },
+                    { value: 'lr4', label: 'Litter-Robot 4' },
+                    { value: 'lr5', label: 'Litter-Robot 5' },
+                    { value: 'lr5-pro', label: 'Litter-Robot 5 Pro' },
+                    { value: 'lre', label: 'Litter-Robot Evo' },
+                  ],
+                },
+              },
             },
             {
               name: 'color',
@@ -356,6 +421,19 @@ describe('editor.ts', () => {
             },
           },
         },
+        {
+          name: 'button_style',
+          label: 'Main action button',
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: [
+                { value: 'tinted', label: 'Tinted: coloured label on grey' },
+                { value: 'filled', label: 'Filled: white label on colour' },
+              ],
+            },
+          },
+        },
       ]);
     });
   });
@@ -363,7 +441,7 @@ describe('editor.ts', () => {
   it('should swap in statistics fields when graph_type is statistics', async () => {
     editor.setConfig({
       device_id: 'lr-1',
-      chonk: { graph_type: 'statistics' },
+      chonk: { presentation: 'graph', graph_type: 'statistics' },
     });
     const el = await fixture(editor.render() as TemplateResult);
     const schema = (el as HTMLElement & { schema: HaFormSchema[] }).schema;
@@ -388,7 +466,7 @@ describe('editor.ts', () => {
   it('should swap in history fields when visits.graph_type is history', async () => {
     editor.setConfig({
       device_id: 'lr-1',
-      visits: { graph_type: 'history' },
+      visits: { presentation: 'graph', graph_type: 'history' },
     });
     const el = await fixture(editor.render() as TemplateResult);
     const schema = (el as HTMLElement & { schema: HaFormSchema[] }).schema;
@@ -564,23 +642,23 @@ describe('editor.ts', () => {
       editor.setConfig({ device_id: 'lr-1' });
       const config = fireValueChanged({
         device_id: 'lr-1',
-        chonk: { hide: false, kitties: [], hours_to_show: undefined },
+        chonk: { kitties: [], hours_to_show: undefined },
       } as Config);
       expect(config.chonk).to.be.undefined;
     });
 
-    it('should drop the default hours_to_show but keep hide and kitties', () => {
+    it('should drop the default hours_to_show but keep the display and kitties', () => {
       editor.setConfig({ device_id: 'lr-1' });
       const config = fireValueChanged({
         device_id: 'lr-1',
         chonk: {
-          hide: true,
+          presentation: 'trend',
           kitties: ['sensor.pet_weight'],
           hours_to_show: DEFAULT_WEIGHT_HOURS_TO_SHOW,
         },
       });
       expect(config.chonk).to.deep.equal({
-        hide: true,
+        presentation: 'trend',
         kitties: ['sensor.pet_weight'],
       });
     });
@@ -682,17 +760,17 @@ describe('editor.ts', () => {
       editor.setConfig({ device_id: 'lr-1' });
       const config = fireValueChanged({
         device_id: 'lr-1',
-        visits: { hide: false, kitties: [], days_to_show: undefined },
+        visits: { kitties: [], days_to_show: undefined },
       } as Config);
       expect(config.visits).to.be.undefined;
     });
 
-    it('should drop the visits defaults but keep hide and kitties', () => {
+    it('should drop the visits defaults but keep the display and kitties', () => {
       editor.setConfig({ device_id: 'lr-1' });
       const config = fireValueChanged({
         device_id: 'lr-1',
         visits: {
-          hide: true,
+          presentation: 'trend',
           kitties: ['sensor.ellie_visits_today'],
           graph_type: 'statistics',
           days_to_show: 30,
@@ -702,7 +780,7 @@ describe('editor.ts', () => {
         },
       } as Config);
       expect(config.visits).to.deep.equal({
-        hide: true,
+        presentation: 'trend',
         kitties: ['sensor.ellie_visits_today'],
       });
     });
@@ -765,10 +843,97 @@ describe('editor.ts', () => {
       const config = fireValueChanged({
         device_id: 'lr-1',
         chonk: { hours_to_show: 48 },
-        visits: { hide: false, kitties: [] },
+        visits: { kitties: [] },
       } as Config);
       expect(config.chonk).to.deep.equal({ hours_to_show: 48 });
       expect(config.visits).to.be.undefined;
+    });
+
+    it('offers the options of the robot the picture shows', async () => {
+      editor.hass = {
+        ...hass,
+        devices: { robot: { model: 'Litter-Robot 3' } },
+      } as unknown as HomeAssistant;
+      const names = async (config: Partial<Config>) => {
+        editor.setConfig({ device_id: 'robot', ...config });
+        const form = await fixture<HTMLElement & { schema: HaFormSchema[] }>(
+          editor.render() as TemplateResult,
+        );
+        return schemaNames(form.schema);
+      };
+      // its own picture has no accessories and no cleaning clip
+      const own = await names({});
+      expect(own).to.include('artwork');
+      expect(own).to.not.include.members(['ramp', 'animate_picture']);
+      expect(await names({ artwork: 'lr5' })).to.include.members([
+        'hopper_artwork',
+        'ramp',
+        'animate_picture',
+      ]);
+      const four = await names({ artwork: 'lr4' });
+      expect(four).to.include('ramp');
+      expect(four).to.not.include('animate_picture');
+      // nothing to choose once the picture is hidden
+      expect(
+        await names({ artwork: 'lr5', features: ['hide_image'] }),
+      ).to.not.include('artwork');
+    });
+
+    it('offers the picture size and side on the full card and writes only what differs', async () => {
+      const names = async (config: Partial<Config>) => {
+        editor.setConfig({ device_id: 'lr-1', ...config });
+        const form = await fixture<HTMLElement & { schema: HaFormSchema[] }>(
+          editor.render() as TemplateResult,
+        );
+        return schemaNames(form.schema);
+      };
+      // the picture is large unless told, so it has a side to choose
+      expect(await names({})).to.include.members([
+        'picture_size',
+        'picture_side',
+      ]);
+      const small = await names({ picture_size: 'small' });
+      expect(small).to.include('picture_size');
+      expect(small).to.not.include('picture_side');
+      for (const config of [
+        { mini: true, features: ['mini_image'] },
+        { features: ['hide_image'] },
+      ] as Partial<Config>[]) {
+        expect(await names(config)).to.not.include.members([
+          'picture_size',
+          'picture_side',
+        ]);
+      }
+      editor.setConfig({ device_id: 'lr-1' });
+      expect(
+        fireValueChanged({
+          device_id: 'lr-1',
+          picture_size: 'large',
+          picture_side: 'left',
+        }),
+      ).to.not.have.any.keys('picture_size', 'picture_side');
+      expect(
+        fireValueChanged({ device_id: 'lr-1', picture_side: 'right' })
+          .picture_side,
+      ).to.equal('right');
+      // a thumbnail has no side to write
+      const thumbnail = fireValueChanged({
+        device_id: 'lr-1',
+        picture_size: 'small',
+        picture_side: 'right',
+      });
+      expect(thumbnail.picture_size).to.equal('small');
+      expect(thumbnail).to.not.have.property('picture_side');
+    });
+
+    it('writes a chosen picture and drops the automatic default', () => {
+      editor.setConfig({ device_id: 'lr-1' });
+      expect(
+        fireValueChanged({ device_id: 'lr-1', artwork: 'lr5' }).artwork,
+      ).to.equal('lr5');
+      expect(
+        fireValueChanged({ device_id: 'lr-1', artwork: 'auto' }),
+      ).not.to.have.property('artwork');
     });
 
     it('writes explicit hopper appearance and drops the automatic default', () => {
@@ -784,6 +949,17 @@ describe('editor.ts', () => {
       ).not.to.have.property('hopper_artwork');
     });
 
+    it('writes the main button style only when it is not tinted', () => {
+      editor.setConfig({ device_id: 'lr-1' });
+      expect(
+        fireValueChanged({ device_id: 'lr-1', button_style: 'filled' })
+          .button_style,
+      ).to.equal('filled');
+      expect(
+        fireValueChanged({ device_id: 'lr-1', button_style: 'tinted' }),
+      ).not.to.have.property('button_style');
+    });
+
     it('writes where the controls open only when it is not over the card', () => {
       editor.setConfig({ device_id: 'lr-1' });
       for (const choice of ['auto', 'popover', 'sheet'] as const) {
@@ -797,13 +973,41 @@ describe('editor.ts', () => {
       ).not.to.have.property('controls_style');
     });
 
-    it('writes the ramp only when enabled', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(fireValueChanged({ device_id: 'lr-1', show_ramp: true }).show_ramp)
-        .to.be.true;
+    it('offers the levels choice on the mini card without a picture, and leaves out stacked', async () => {
+      const offered = async (config: Partial<Config>) => {
+        editor.setConfig({ device_id: 'lr-1', ...config });
+        const form = await fixture<HTMLElement & { schema: HaFormSchema[] }>(
+          editor.render() as TemplateResult,
+        );
+        const content = form.schema.find((s) => s.name === 'content');
+        const fields = content && 'schema' in content ? content.schema : [];
+        return fields.some((entry) => entry.name === 'mini_levels');
+      };
+      expect(await offered({ mini: true })).to.be.true;
+      expect(await offered({})).to.be.false;
+      expect(await offered({ mini: true, features: ['mini_image'] })).to.be
+        .false;
+
+      const mini = { device_id: 'lr-1', mini: true } as const;
+      editor.setConfig(mini);
       expect(
-        fireValueChanged({ device_id: 'lr-1', show_ramp: false }),
-      ).not.to.have.property('show_ramp');
+        fireValueChanged({ ...mini, mini_levels: 'side_by_side' }),
+      ).to.deep.equal({ ...mini, mini_levels: 'side_by_side' });
+      expect(
+        fireValueChanged({ ...mini, mini_levels: 'stacked' }),
+      ).to.deep.equal(mini);
+    });
+
+    it('saves each ramp choice independently of the robot color, and leaves out none', () => {
+      const robot = { device_id: 'lr-1', color: 'black' } as const;
+      editor.setConfig(robot);
+      for (const ramp of ['auto', 'white', 'black'] as const) {
+        expect(fireValueChanged({ ...robot, ramp })).to.deep.equal({
+          ...robot,
+          ramp,
+        });
+      }
+      expect(fireValueChanged({ ...robot, ramp: 'none' })).to.deep.equal(robot);
     });
 
     it('should drop empty features, default color and falsy mini', () => {

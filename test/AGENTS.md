@@ -27,9 +27,9 @@ TS_NODE_PROJECT='./tsconfig.test.json' npx mocha test/path/to/specific.spec.ts
 
 ## Asset module stub
 
-`.mocharc.json` requires `test/helpers/card-assets-stub.cjs` before ts-node. It intercepts imports of `src/cards/robot/assets.ts` so `import.meta.url` never runs under the CommonJS test tsconfig. Robot image tests assert against the stub's `resolveRobotImage` return value instead of bundled AVIF URLs.
+`.mocharc.json` requires `test/helpers/card-assets-stub.cjs` before ts-node. It swaps `src/cards/robot/assets.ts` for stand-in tables so `import.meta.url` never runs under the CommonJS test tsconfig. Only the URLs are stood in for (`img:lr5|black`, `ramp:lr4|white`, …); the code that picks one (`src/cards/robot/artwork.ts`) runs for real.
 
-When changing `assets.ts` or adding model/color variants, update `test/common/robot-model.spec.ts`, `test/cards/robot/card.spec.ts`, and the stub if its contract changes.
+When adding a model, a color or a table to `assets.ts`, give the stub the same keys, and cover the choice in `test/cards/robot/artwork.spec.ts`.
 
 ## `yarn test` failing with `ERR_MODULE_NOT_FOUND`
 

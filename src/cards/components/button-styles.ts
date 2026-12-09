@@ -76,13 +76,16 @@ export const pressReleaseActive = css`
 `;
 
 /**
- * Grows a short text control's hit area towards 44px without moving the
- * layout. The control must be positioned.
+ * Grows a short text control's hit area to 44px in both directions without
+ * moving the layout: however small the text is set, the area is measured
+ * from the control's own size, so it never falls short. The control must be
+ * positioned, and must not clip its overflow on the block axis.
  */
 export const hitPadding = css`
   content: '';
   position: absolute;
-  inset: -8px -4px;
+  inset-block: min(0px, (100% - 44px) / 2);
+  inset-inline: min(-4px, (100% - 44px) / 2);
 `;
 
 /** The keyboard focus ring shared by every control on the card. */

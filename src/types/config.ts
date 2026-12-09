@@ -37,6 +37,13 @@ export type RobotColor = (typeof ROBOT_COLORS)[number];
 export const DEFAULT_COLOR: RobotColor = 'white';
 
 /**
+ * The ramp in the picture: none, one matching the robot (`auto`), or one in
+ * its own color.
+ */
+export const RAMPS = ['none', 'auto', ...ROBOT_COLORS] as const;
+export type Ramp = (typeof RAMPS)[number];
+
+/**
  * Which underlying HA card a graph wraps. `history` uses the live
  * `history-graph`; `statistics` uses the long-term-statistics `statistics-graph`.
  */
@@ -44,14 +51,30 @@ export const GRAPH_TYPES = ['history', 'statistics'] as const;
 export type GraphType = (typeof GRAPH_TYPES)[number];
 
 /** Aggregation period for a statistics graph. `auto` lets HA pick. */
-export type StatisticPeriod =
-  'auto' | '5minute' | 'hour' | 'day' | 'week' | 'month';
+export const STATISTIC_PERIODS = [
+  'auto',
+  '5minute',
+  'hour',
+  'day',
+  'week',
+  'month',
+] as const;
+export type StatisticPeriod = (typeof STATISTIC_PERIODS)[number];
 
 /** Statistic series plotted by a statistics graph. */
-export type StatisticType = 'change' | 'state' | 'sum' | 'min' | 'max' | 'mean';
+export const STATISTIC_TYPES = [
+  'change',
+  'state',
+  'sum',
+  'min',
+  'max',
+  'mean',
+] as const;
+export type StatisticType = (typeof STATISTIC_TYPES)[number];
 
 /** Chart style for a statistics graph. */
-export type ChartType = 'line' | 'line-stack' | 'bar' | 'bar-stack';
+export const CHART_TYPES = ['line', 'line-stack', 'bar', 'bar-stack'] as const;
+export type ChartType = (typeof CHART_TYPES)[number];
 
 /** Default `hours_to_show` for the pet weight graph when not configured. */
 export const DEFAULT_WEIGHT_HOURS_TO_SHOW = 24 * 7;
@@ -140,9 +163,6 @@ export interface GraphSectionConfig {
   /** (statistics graph) Chart style. */
   chart_type?: ChartType;
 
-  /** Whether to hide the graph entirely. Defaults to `false`. */
-  hide?: boolean;
-
   /**
    * Start the graph's collapsible section closed. Viewers can expand it; the
    * choice lasts for the session and resets on reload. Defaults to `false`
@@ -208,6 +228,50 @@ export interface PetConfig {
   visits?: GraphSectionConfig;
 }
 
+/** Artwork families that ship with the card. */
+export const MODEL_KEYS = ['lr3', 'lr4', 'lr5', 'lr5-pro', 'lre'] as const;
+export type ModelKey = (typeof MODEL_KEYS)[number];
+
+/**
+ * Which robot the picture shows: `auto` for the device's own model, or one of
+ * the models the card has artwork for. Only the picture changes; the card
+ * still treats the device as what it is.
+ */
+export const ROBOT_ARTWORK = ['auto', ...MODEL_KEYS] as const;
+export type RobotArtwork = (typeof ROBOT_ARTWORK)[number];
+
+/**
+ * How large the robot's picture is on the full card.
+ * - `small` — a thumbnail beside the name, with the levels side by side
+ * - `large` — down one side of the card, with the levels stacked beside it
+ */
+export const PICTURE_SIZES = ['large', 'small'] as const;
+export type PictureSize = (typeof PICTURE_SIZES)[number];
+
+/**
+ * Which side of the card a large picture takes. The sides are those of a
+ * left-to-right dashboard; a right-to-left one mirrors them.
+ */
+export const PICTURE_SIDES = ['left', 'right'] as const;
+export type PictureSide = (typeof PICTURE_SIDES)[number];
+
+/**
+ * How the mini card without a picture lays out its two levels.
+ * - `stacked` — one above the other, each with its reading and its word
+ * - `side_by_side` — sharing a line where the card is wide enough, for a
+ *   shorter card
+ */
+export const MINI_LEVELS = ['stacked', 'side_by_side'] as const;
+export type MiniLevels = (typeof MINI_LEVELS)[number];
+
+/**
+ * How the likeliest action's button is drawn.
+ * - `tinted` — the grey of the other buttons, with its label in the accent
+ * - `filled` — the accent as its background, with a white label
+ */
+export const BUTTON_STYLES = ['tinted', 'filled'] as const;
+export type ButtonStyle = (typeof BUTTON_STYLES)[number];
+
 export const HOPPER_ARTWORK = ['auto', 'installed', 'none'] as const;
 export type HopperArtwork = (typeof HOPPER_ARTWORK)[number];
 
@@ -222,9 +286,6 @@ export type HopperArtwork = (typeof HOPPER_ARTWORK)[number];
 export const CONTROLS_STYLES = ['card', 'auto', 'popover', 'sheet'] as const;
 export type ControlsStyle = (typeof CONTROLS_STYLES)[number];
 
-/** Where the controls open when the card is not told. */
-export const DEFAULT_CONTROLS_STYLE: ControlsStyle = 'card';
-
 export interface Config {
   /** Unique identifier for the device */
   device_id: string;
@@ -235,8 +296,23 @@ export interface Config {
   /** Robot artwork color variant. Defaults to {@link DEFAULT_COLOR}. */
   color?: RobotColor;
 
-  /** Show the matching accessory in the LR4, LR5 or LR5 Pro artwork. */
-  show_ramp?: boolean;
+  /** Robot model the picture shows. Defaults to the device's own. */
+  artwork?: RobotArtwork;
+
+  /** Size of the picture on the full card. Defaults to {@link CONFIG_DEFAULTS}. */
+  picture_size?: PictureSize;
+
+  /** Side a large picture takes. Defaults to {@link CONFIG_DEFAULTS}. */
+  picture_side?: PictureSide;
+
+  /** Levels on the mini card without a picture. Defaults to {@link CONFIG_DEFAULTS}. */
+  mini_levels?: MiniLevels;
+
+  /** How the primary action button is drawn. Defaults to {@link CONFIG_DEFAULTS}. */
+  button_style?: ButtonStyle;
+
+  /** Ramp in the LR4, LR5 or LR5 Pro artwork. Defaults to {@link CONFIG_DEFAULTS}. */
+  ramp?: Ramp;
 
   /** Physical LitterHopper shown in the photo. Defaults to automatic detection. */
   hopper_artwork?: HopperArtwork;
@@ -257,7 +333,7 @@ export interface Config {
   /** Options to enable or disable features **/
   features?: Features[];
 
-  /** Where the device controls open. Defaults to {@link DEFAULT_CONTROLS_STYLE}. */
+  /** Where the device controls open. Defaults to {@link CONFIG_DEFAULTS}. */
   controls_style?: ControlsStyle;
 
   /** Footer items to show, in order. Defaults to {@link DEFAULT_FOOTER}. */
@@ -269,6 +345,46 @@ export interface Config {
   /** Options for the pet visits graph (daily litter box visits per cat) */
   visits?: GraphSectionConfig;
 }
+
+/**
+ * Every robot card setting that is one choice from a list, with its choices.
+ * The validator, the editor's fields and the defaults below are all keyed by
+ * this table, so a new one fails to compile until each of them knows it.
+ */
+export const CONFIG_CHOICES = {
+  color: ROBOT_COLORS,
+  artwork: ROBOT_ARTWORK,
+  picture_size: PICTURE_SIZES,
+  picture_side: PICTURE_SIDES,
+  mini_levels: MINI_LEVELS,
+  ramp: RAMPS,
+  hopper_artwork: HOPPER_ARTWORK,
+  controls_style: CONTROLS_STYLES,
+  button_style: BUTTON_STYLES,
+} as const satisfies {
+  [K in keyof Config]?: readonly NonNullable<Config[K]>[];
+};
+
+/** A setting that is one choice from a list. */
+export type ChoiceKey = keyof typeof CONFIG_CHOICES;
+
+/**
+ * What the card assumes for each choice left unset. The card reads through
+ * these, the editor shows them until one is chosen, and saving leaves them out.
+ */
+export const CONFIG_DEFAULTS: {
+  [K in ChoiceKey]: (typeof CONFIG_CHOICES)[K][number];
+} = {
+  color: DEFAULT_COLOR,
+  artwork: 'auto',
+  picture_size: 'large',
+  picture_side: 'left',
+  mini_levels: 'stacked',
+  ramp: 'none',
+  hopper_artwork: 'auto',
+  controls_style: 'card',
+  button_style: 'tinted',
+};
 
 /** Every feature flag the robot card knows, in the order the editor offers them. */
 export const FEATURES = [

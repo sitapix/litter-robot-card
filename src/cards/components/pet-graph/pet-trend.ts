@@ -197,20 +197,19 @@ export class LitterRobotPetTrend extends LitElement {
         listed < 0 ? position : listed,
       )}<span>${name}</span></span
     >`;
-    const unit =
-      this.metric === 'weight'
-        ? (this.hass.states?.[id]?.attributes.unit_of_measurement ?? '')
-        : '';
+    const weight = this.metric === 'weight';
+    const unit = weight
+      ? (this.hass.states?.[id]?.attributes.unit_of_measurement ?? '')
+      : '';
     const values = data.readings[id]!;
     const known = values.filter(present);
     const unitOf = (v: number) =>
-      this.metric === 'weight' ? unit : v === 1 ? 'visit' : 'visits';
+      weight ? unit : v === 1 ? 'visit' : 'visits';
     const format = (v: number) =>
       [number.format(v), unitOf(v)].filter(Boolean).join(' ');
     if (!known.length)
       return html`<div class="empty">${label}<span>No readings</span></div>`;
     const latest = known[known.length - 1]!;
-    const weight = this.metric === 'weight';
     const value = weight ? latest : known.reduce((a, b) => a + b, 0);
     const caption =
       weight && values[values.length - 1] === null

@@ -93,6 +93,22 @@ Or to do a single build
 ❯ npm run build
 ```
 
+## Checks
+
+Every pull request runs what `yarn pass` runs, and also:
+
+- `yarn e2e`: the built card in Chromium and WebKit
+- `yarn compat`: the built card against the browsers in `browserslist`
+- `yarn size`: the built card against its size budget (`scripts/check-bundle-size.mjs`); raise the budget in the same pull request when the growth is meant
+- HACS validation
+
+## Releasing
+
+1. Set `version` in `package.json` and merge that to `main`.
+2. Tag that commit with the same version and push the tag: `0.12.0` for a release, `0.12.0-beta.1` for a pre-release (which may be tagged on any branch).
+3. The Release workflow checks the tag against `package.json`, runs the checks, builds, and drafts a GitHub release carrying the built card, with notes sorted by pull request label (`.github/release.yml`).
+4. Read the draft's notes, then publish it. HACS offers a pre-release only to those who turn on beta versions.
+
 ## Documentation
 
 - Keep READMEs and other documentation up to date

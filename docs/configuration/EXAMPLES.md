@@ -19,6 +19,10 @@ title: Cat HQ
 
 The model (Litter-Robot 3, 4, 5, 5 Pro, or Evo) is auto-detected; pick the color to match your unit (`white` is the default; on the LR3 it selects Beige, and `black` selects Grey).
 
+![White and black finishes for Litter-Robot 3, 4, 5, 5 Pro, and Evo. The top row shows the white option and the bottom row shows black.](../assets/robot-color-comparison.webp)
+
+[See the LR3 globe up close in both finishes.](../assets/lr3-globe-detail.webp)
+
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
@@ -68,6 +72,7 @@ Auto-detects per-cat weight sensors. List them explicitly to control which appea
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: history
   kitties:
     - sensor.tuna_weight
@@ -83,6 +88,7 @@ Plots long-term statistics (mean/min/max) — great for spotting trends over wee
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: statistics
   days_to_show: 30
   period: day
@@ -99,6 +105,7 @@ Stacked line chart:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: statistics
   chart_type: line-stack
   stat_types:
@@ -111,17 +118,18 @@ Hide the graph entirely:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
-  hide: true
+  presentation: off
 ```
 
 ## Pet visits graph
 
-Auto-detects the per-cat `visits_today` sensors and plots daily totals as bars — no configuration needed. To pick specific cats and a shorter window:
+With `presentation: graph`, auto-detects the per-cat `visits_today` sensors and plots daily totals as bars. To pick specific cats and a shorter window:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
+  presentation: graph
   kitties:
     - sensor.tuna_visits_today
     - sensor.mittens_visits_today
@@ -135,6 +143,7 @@ Watch the last couple of days hour by hour with the history graph instead:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
+  presentation: graph
   graph_type: history
   hours_to_show: 48
 ```
@@ -145,7 +154,7 @@ Hide the visits graph entirely:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
-  hide: true
+  presentation: off
 ```
 
 ## Collapsible graphs
@@ -156,8 +165,10 @@ Keep both graphs on the card but start them closed, so the card stays compact:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   collapsed: true
 visits:
+  presentation: graph
   collapsed: true
 ```
 

@@ -1,201 +1,214 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="light" viewBox="32.01259 -6.15612 402.47482 504.53094" width="560" height="702" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="560" height="702" viewBox="-20 -5 805 1009.125" class="light" role="img" aria-labelledby="title desc">
   <title id="title">Litter-Robot 3</title>
-  <desc id="desc">Litter-Robot 3 in three-quarter view. The flared globe entrance has a projecting hood and a curved black lower lip above the raised step and filter vents. Beige and gray finishes.</desc>
+  <desc id="desc">Three-quarter view from the left front. A sifting screen follows the left wall of the globe, with a shallow litter bed behind the black entrance lip. The controls sit on the right above the ribbed step and vented drawer.</desc>
   <style>
-    .light .shell { fill: #d9d3c6; }
-    .light .side { fill: #cfc8b9; }
-    .light .heel { fill: #bdb5a5; }
-    .light .front { fill: #dfd9cd; }
-    .light .rim { fill: #e7e1d6; }
-    .light .edge { fill: #b9b1a2; }
-    .light .guard { fill: #e6e0d4; }
-    .light .under { fill: #aaa291; }
-    .light .socket { fill: #777168; }
-    .light .wall { fill: #35322e; }
-    .light .shadow { fill: #242321; }
-    .light .scoop { fill: #575046; }
-    .light .well { fill: #292724; }
-    .light .floor { fill: #393632; }
-    .light .step { fill: #d8d1c3; }
-    .light .tread { fill: #393633; }
-    .light .highlight { fill: #9e978a; }
-    .light .button { fill: #e3dbca; }
-    .light .key { fill: #2c2b2a; }
-    .light .edge-line { fill: none; stroke: #b9b1a2; }
-    .light .lit-line { fill: none; stroke: #f2eee5; }
-    .light .seal-line { fill: none; stroke: #686159; }
-    .light .under-line { fill: none; stroke: #aaa291; }
-    .light .socket-line { fill: none; stroke: #777168; }
-    .light .groove-line { fill: none; stroke: #252321; }
-    .light .shadow-line { fill: none; stroke: #242321; }
-    .dark .shell { fill: #5d5d60; }
-    .dark .side { fill: #525255; }
-    .dark .heel { fill: #444447; }
-    .dark .front { fill: #5a5a5d; }
-    .dark .rim { fill: #68686a; }
-    .dark .edge { fill: #48484b; }
-    .dark .guard { fill: #656568; }
-    .dark .under { fill: #414144; }
-    .dark .socket { fill: #454548; }
-    .dark .wall { fill: #28282a; }
-    .dark .shadow { fill: #1d1d1f; }
-    .dark .scoop { fill: #3d3d40; }
-    .dark .well { fill: #242426; }
-    .dark .floor { fill: #343436; }
-    .dark .step { fill: #555558; }
-    .dark .tread { fill: #3b3b3d; }
-    .dark .highlight { fill: #79797b; }
-    .dark .button { fill: #d1d0cc; }
-    .dark .key { fill: #29292c; }
-    .dark .edge-line { fill: none; stroke: #48484b; }
-    .dark .lit-line { fill: none; stroke: #7a7a7c; }
-    .dark .seal-line { fill: none; stroke: #303032; }
-    .dark .under-line { fill: none; stroke: #414144; }
-    .dark .socket-line { fill: none; stroke: #454548; }
-    .dark .groove-line { fill: none; stroke: #272729; }
-    .dark .shadow-line { fill: none; stroke: #1d1d1f; }
-    .light .lip-crown { fill: #a49b8e; }
-    .light .lip-edge { fill: #e9e2d6; }
-    .light .lip-return { fill: #81796e; }
-    .light .rubber { fill: #252422; }
-    .light .rubber-edge { fill: #494540; }
-    .dark .lip-crown { fill: #6b6a6e; }
-    .dark .lip-edge { fill: #868589; }
-    .dark .lip-return { fill: #49494c; }
-    .dark .rubber { fill: #1d1d1e; }
-    .dark .rubber-edge { fill: #3c3c40; }
+    .light .shell { fill: #dedede; }
+    .light .side { fill: #d4d4d4; }
+    .light .front { fill: #e3e3e2; }
+    .light .globe-face { fill: #ebebe9; }
+    .light .step { fill: #eaeaea; }
+    .light .lower-edge { fill: #c7c7c7; }
+    .light .reveal { fill: #bdbdbd; }
+    .light .edge { stroke: #a7a7a5; }
+    .light .fine-edge { stroke: #bdbdbd; }
+    .light .catch { stroke: #f8f8f8; }
+    .light .key { fill: #303030; }
+    .light .key-edge { fill: #a2a2a2; }
+    .light .button { fill: #c5c5c3; }
+    .light .rubber { fill: #303030; }
+    .light .vent { fill: #353535; }
+    .light .dome-lit { stop-color: #696969; }
+    .light .dome-mid { stop-color: #606060; }
+    .light .dome-shadow { stop-color: #404040; }
+    .light .screen-frame { fill: #5a5a5a; }
+    .light .screen-slot { fill: #383838; }
+    .light .liner-lit { stop-color: #333333; }
+    .light .liner-shadow { stop-color: #232323; }
+    .light .rim-line { stroke: #606060; }
+    .light .clay-back { stop-color: #606060; }
+    .light .clay-front { stop-color: #747474; }
+    .dark .shell { fill: #474749; }
+    .dark .side { fill: #3e3e40; }
+    .dark .front { fill: #454547; }
+    .dark .globe-face { fill: #555557; }
+    .dark .step { fill: #4b4b4d; }
+    .dark .lower-edge { fill: #353537; }
+    .dark .reveal { fill: #3c3c3e; }
+    .dark .edge { stroke: #343436; }
+    .dark .fine-edge { stroke: #3c3c3e; }
+    .dark .catch { stroke: #69696b; }
+    .dark .key { fill: #242426; }
+    .dark .key-edge { fill: #545456; }
+    .dark .button { fill: #a2a2a4; }
+    .dark .rubber { fill: #323234; }
+    .dark .vent { fill: #202022; }
+    .dark .dome-lit { stop-color: #343436; }
+    .dark .dome-mid { stop-color: #303032; }
+    .dark .dome-shadow { stop-color: #212123; }
+    .dark .screen-frame { fill: #2d2d2f; }
+    .dark .screen-slot { fill: #1c1c1e; }
+    .dark .liner-lit { stop-color: #252527; }
+    .dark .liner-shadow { stop-color: #18181a; }
+    .dark .rim-line { stroke: #454547; }
+    .dark .clay-back { stop-color: #454547; }
+    .dark .clay-front { stop-color: #555557; }
+    .edge, .fine-edge, .catch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   </style>
   <defs>
-    <path id="housing" d="M246 18 C205 11 164 18 128 38 C86 61 53 86 32 122 C13 152 7 189 13 219 Q17 249 37 278 Q31 291 33 308 L40 347 L45 397 Q48 427 64 445 C87 469 156 493 221 495 Q255 495 289 481 L354 446 L389 388 L402 256 L332 91 Z"/>
-    <clipPath id="housing-clip">
-      <use xlink:href="#housing"/>
-    </clipPath>
-    <path id="bearing" d="M198 7 C263 7 324 45 350 105 C374 154 373 213 354 259 C336 302 302 325 260 334 C217 345 167 341 130 326 C78 305 43 267 35 212 C26 163 38 107 66 68 C98 26 149 7 198 7 Z"/>
-    <path id="globe" d="M197 22 C256 20 311 51 337 104 C362 152 364 205 348 250 C333 290 301 317 256 327 C215 337 169 334 134 321 C87 304 54 269 44 220 C34 172 44 124 68 84 C94 41 144 22 197 22 Z"/>
-    <clipPath id="globe-clip">
-      <use xlink:href="#globe"/>
-    </clipPath>
-    <path id="entry" d="M130 124 C130 97 141 72 162 61 C183 49 208 50 231 60 C264 74 288 104 300 140 C313 182 305 228 282 260 C268 280 249 292 227 291 C203 290 181 277 164 257 C143 231 131 196 127 159 C126 147 127 135 130 124 Z"/>
-    <clipPath id="entry-clip">
-      <use xlink:href="#entry"/>
-    </clipPath>
-    <path id="step-pad" d="M105 355 C133 358 167 360 204 359 Q252 359 291 353 Q299 353 300 360 C299 369 287 377 275 384 C252 398 232 406 209 407 C190 407 173 401 154 393 Q121 379 106 369 Q98 363 102 357 Z"/>
-    <clipPath id="step-clip">
-      <use xlink:href="#step-pad"/>
-    </clipPath>
-    <path id="flared-mouth" d="M124 106 C127 73 143 45 168 35 C193 24 226 32 252 51 C282 73 303 109 310 149 C318 190 309 232 289 261 C273 284 252 300 228 299 C200 297 176 281 157 258 C138 234 126 199 121 164 C118 142 119 125 124 106 Z"/>
+    <!-- All contours share a single left-front view in the same coordinate space. -->
+    <path id="body-outline" d="M 4,549 C 3,482 4,390 18,311 C 36,208 86,115 171,56 C 234,13 302,0 376,3 C 478,4 569,46 636,117 C 700,184 740,282 750,394 C 758,465 765,565 760,627 C 759,672 754,711 741,751 C 724,803 700,860 680,906 Q 674,922 657,932 C 588,965 515,985 450,994 C 421,999 387,998 350,990 C 255,972 144,937 93,900 C 72,885 48,842 35,794 C 19,738 12,677 12,630 C 12,599 14,573 16,563 Q 17,557 12,553 Q 6,550 4,541 Z"/>
+    <clipPath id="chassis-clip"><use xlink:href="#body-outline"/></clipPath>
+    <path id="globe" d="M 720,303 C 734,359 743,411 731,470 C 717,536 685,599 631,640 C 585,675 524,693 451,688 C 367,683 287,655 226,615 C 144,561 99,484 88,394 C 76,301 93,213 142,148 C 192,83 269,42 350,32 C 434,23 510,40 574,80 C 643,122 697,200 720,303 Z"/>
+    <clipPath id="globe-clip"><use xlink:href="#globe"/></clipPath>
+    <path id="opening" d="M 486,72 C 533,65 579,84 612,123 C 655,172 680,246 684,324 C 690,417 669,501 629,557 C 600,597 565,619 529,618 C 486,617 448,594 417,555 C 376,503 348,433 342,360 C 322.2,118.9 415.3,82.5 486,72 Z"/>
+    <clipPath id="opening-clip"><use xlink:href="#opening"/></clipPath>
+    <path id="mat" d="M 339,761 C 365,753 408,747 456,739 C 529,727 597,716 653,705 C 670,702 683,706 690,718 C 691,726 684,743 675,758 C 653,798 624,824 585,831 C 559,836 531,830 500,822 C 444,807 387,787 345,772 Q 336,768 339,761 Z"/>
+    <clipPath id="mat-clip"><use xlink:href="#mat"/></clipPath>
+    <radialGradient id="dome-wall" gradientUnits="userSpaceOnUse" cx="187" cy="230" r="256">
+      <stop class="dome-lit"/><stop offset=".55" class="dome-mid"/><stop offset="1" class="dome-shadow"/>
+    </radialGradient>
+    <radialGradient id="rubber-bowl" gradientUnits="userSpaceOnUse" cx="171" cy="415" r="185">
+      <stop class="liner-lit"/><stop offset=".7" class="liner-lit"/><stop offset="1" class="liner-shadow"/>
+    </radialGradient>
+    <linearGradient id="front-lip" gradientUnits="userSpaceOnUse" x1="150" y1="439" x2="166" y2="557">
+      <stop class="liner-shadow"/><stop offset=".35" class="liner-lit"/><stop offset="1" class="liner-shadow"/>
+    </linearGradient>
+    <linearGradient id="litter-surface" gradientUnits="userSpaceOnUse" x1="157" y1="409" x2="162" y2="458">
+      <stop class="clay-back"/><stop offset="1" class="clay-front"/>
+    </linearGradient>
+    <pattern id="sifter-slots" width="8.5" height="8" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.07 -.035 1 0 0)">
+      <rect x="1" y=".8" width="5.7" height="5.3" rx=".65" class="screen-slot"/>
+    </pattern>
+    <pattern id="litter-grain" width="17" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-7)" fill="none" stroke-linecap="round">
+      <path stroke="#191919" opacity=".35" stroke-width="1.3" d="M1 3l.7-.3 M7 1.4l1 .3 M4.8 6.1l1-.1 M12.4 4.2l.4.7 M14.9 9.3l1-.5 M8.6 8.7l.8.2 M1.4 10l.6-.5"/>
+      <path stroke="#f1f1f1" opacity=".22" stroke-width="1.1" d="M3.1 2l.5.2 M9.8 3.5l1-.4 M15.4 1.4l.4-.2 M1.8 6.2l1-.2 M6.7 9.7l.6-.4 M13.4 7.2l.8.2"/>
+    </pattern>
+    <path id="litter-bed" d="M39 445 C48 424 99 410 152 409 C203 407 260 417 277 434 Q287 444 277 453 C236 477 119 484 62 466 Z"/>
   </defs>
-  <g id="side-and-base" transform="matrix(0.94812 0 0 1 24.93173 0)" stroke-linejoin="round" stroke-linecap="round">
-    <use xlink:href="#housing" class="shell"/>
-    <g clip-path="url(#housing-clip)">
-      <path class="side" d="M25 277 C48 296 81 298 109 282 Q129 270 146 247 L201 303 L248 405 L253 505 L27 505 Z"/>
-      <path class="heel" d="M40 385 Q54 432 96 456 C135 479 179 490 221 489 L274 477 L258 500 L130 508 L46 455 Z"/>
-      <path class="edge-line" stroke-width="1.05" opacity=".7" d="M36 397 C48 378 71 373 85 389"/>
-      <path class="edge-line" stroke-width="1" d="M33 283 Q69 303 109 283 M40 350 Q95 341 164 319"/>
-    </g>
-    <use xlink:href="#housing" class="edge-line" stroke-width=".7"/>
-    <g id="bonnet-release" transform="matrix(1.05 -0.01 0.013 1 -18.49781 0)">
-      <path class="under" d="M95 88 C103 120 111 154 117 185 L135 254 L130 260 L121 256 C111 216 105 177 99 140 L91 102 Z"/>
-      <path class="shell" d="M93 84 C102 113 108 149 114 182 L132 254 L123 257 L113 254 C105 217 99 173 94 143 L86 102 Z"/>
-      <path class="edge-line" stroke-width=".82" d="M88 100 C96 133 103 186 108 211 L119 254 Q117 262 111 263 L76 270"/>
-      <ellipse class="socket" cx="104" cy="170" rx="2.9" ry="4.1" transform="rotate(-10 104 170)"/>
-      <path class="seal-line" stroke-width="1.35" d="M111 243 L114 255 M117 240 L121 253"/>
-    </g>
-  </g>
-  <g id="front" transform="matrix(0.83418 -0.119 0.1694 0.987 58.99791 34)" stroke-linejoin="round" stroke-linecap="round">
-    <path class="front" d="M54 192 C51 241 48 274 49 299 C50 323 47 345 50 360 Q51 371 54 380 L73 418 L87 454 Q91 468 103 474 C144 490 235 490 283 478 Q324 470 333 454 L353 409 Q374 370 378 333 C384 282 378 221 362 170 L287 95 L90 124 Z"/>
-    <path class="step" d="M54 373 Q86 391 128 400 Q209 424 288 399 L361 369 Q354 397 338 424 L325 453 Q319 469 295 475 C239 490 149 485 114 479 Q89 474 83 459 L65 414 Z"/>
-    <path class="heel" d="M80 451 Q112 477 159 479 C211 484 272 481 306 469 Q320 463 329 447 L325 459 Q319 474 294 479 C246 491 146 488 109 479 Q87 475 80 451 Z"/>
-    <path class="edge-line" stroke-width=".86" d="M45 358 Q57 382 66 408 L82 453 M358 371 Q354 396 339 423"/>
-    <g id="carbon-filter-vents" transform="translate(0 4)">
-      <path class="key" d="M134.0 433.2 l8.25 1 l-.5 24.1 l-8.2 -1 Z"/>
-      <path class="key" d="M149.1 436.3 l8.25 1 l-.5 24.5 l-8.2 -1 Z"/>
-      <path class="key" d="M164.1 438.6 l8.25 1 l-.5 25.0 l-8.2 -1 Z"/>
-      <path class="key" d="M179.2 440.1 l8.25 1 l-.5 25.4 l-8.2 -1 Z"/>
-      <path class="key" d="M194.2 440.9 l8.25 1 l-.5 25.8 l-8.2 -1 Z"/>
-      <path class="key" d="M209.2 440.9 l8.25 1 l-.5 25.8 l-8.2 -1 Z"/>
-      <path class="key" d="M224.3 440.2 l8.25 1 l-.5 25.4 l-8.2 -1 Z"/>
-      <path class="key" d="M239.4 438.6 l8.25 1 l-.5 25.0 l-8.2 -1 Z"/>
-      <path class="key" d="M254.4 436.4 l8.25 1 l-.5 24.6 l-8.2 -1 Z"/>
-      <path class="key" d="M269.5 433.3 l8.25 1 l-.5 24.2 l-8.2 -1 Z"/>
-    </g>
-    <g id="entry-step" transform="matrix(1 0 .47 1 -163.4 0)">
-      <path class="front" d="M51 342 C83 335 119 344 151 347 Q241 356 311 333 L356 314 Q368 338 362 362 C352 381 339 393 320 404 C283 423 234 437 205 436 C166 434 113 418 81 404 Q54 391 46 375 Q42 359 51 342 Z"/>
-      <path class="guard" d="M62 345 Q95 345 135 349 C199 355 269 354 323 339 Q348 333 357 329 Q364 337 361 346 C346 370 302 394 263 405 Q220 419 193 414 C147 407 91 389 65 374 Q54 367 51 360 Q50 353 54 347 Z"/>
-      <path class="edge" d="M48 374 C70 393 142 416 188 425 Q209 429 230 426 C276 419 330 399 357 374 Q347 395 313 411 C279 427 233 439 205 436 C163 432 109 418 78 403 Q55 393 48 374 Z"/>
-      <path class="edge-line" stroke-width=".8" d="M46 375 C57 393 80 403 108 413 C160 431 194 437 211 436 C258 432 324 414 352 383"/>
-      <g id="raised-step-inset" transform="matrix(1.00736 -0.01093 0.00495 0.99264 13.42803 7.04205)">
-        <path class="step" d="M90 365 Q88 351 101 347 C142 351 180 352 213 350 Q258 348 289 342 Q310 340 312 351 C314 369 292 389 269 401 C248 413 226 420 207 419 C180 417 145 405 119 392 Q95 380 90 365 Z"/>
-        <path class="under" d="M97 365 Q95 353 107 351 C145 355 177 355 209 354 Q257 352 289 346 Q302 345 306 353 Q309 363 296 375 C298 362 292 357 284 358 C231 369 173 370 107 361 Q102 360 97 365 Z"/>
-        <path class="lip-edge" d="M92 361 Q91 350 103 347 C166 354 229 351 283 342 Q299 339 306 345 Q296 342 285 346 C230 357 159 359 108 352 Q97 351 92 361 Z"/>
-        <path class="edge-line" stroke-width=".9" d="M91 367 Q98 381 119 392 C149 408 185 419 207 419 C232 420 274 404 297 383"/>
-        <use xlink:href="#step-pad" class="tread"/>
-        <g clip-path="url(#step-clip)" class="groove-line" stroke-width=".9" opacity=".82">
-          <path d="M98 352.0 Q204 373.0 306 349.0"/>
-          <path d="M98 356.4 Q204 377.4 306 353.4"/>
-          <path d="M98 360.8 Q204 381.8 306 357.8"/>
-          <path d="M98 365.2 Q204 386.2 306 362.2"/>
-          <path d="M98 369.6 Q204 390.6 306 366.6"/>
-          <path d="M98 374.0 Q204 395.0 306 371.0"/>
-          <path d="M98 378.4 Q204 399.4 306 375.4"/>
-          <path d="M98 382.8 Q204 403.8 306 379.8"/>
-          <path d="M98 387.2 Q204 408.2 306 384.2"/>
+  <g id="base-and-bonnet">
+    <use xlink:href="#body-outline" class="side"/>
+    <g clip-path="url(#chassis-clip)">
+      <path class="front" d="M 159,526 C 183,605 210,677 221,746 C 231,824 247,923 288,986 L 422,1016 L 786,940 V 420 Z"/>
+      <!-- The rear shell joins the pedestal at the waist. The side release sits in this junction. -->
+      <path class="shell" d="M -12,-11 H 787 V 409 C 754,424 717,443 686,477 L 598,608 L 445,702 L 260,663 L 118,487 C 86,513 42,539 7,549 L -12,552 Z"/>
+      <path class="fine-edge" stroke-width="1.65" d="M 7,549 C 28,541 69,517 94,499 M 14,670 C 19,632 32,599 55,579"/>
+      <path class="fine-edge" stroke-width="1.45" d="M 35,503 Q 37,475 43,455 M 52,500 l 5,-22"/>
+      <path class="key-edge" d="M 44,283 C 49,281 55,295 55,305 C 55,311 54,318 49,320 C 44,322 41,310 39,302 Q 37,289 44,283 Z"/>
+      <path fill="#444346" d="M 44,287 C 48,285 51,294 52,302 Q 54,314 49,317 C 45,315 43,306 42,301 Q 40,291 44,287 Z"/>
+      <path class="catch" stroke-width="1.65" d="M 43,284 C 37,289 39,303 43,313"/>
+      <path class="fine-edge" stroke-width="1.6" d="M 13,552 Q 20,558 23,560 M 730,405 Q 752,407 762,412"/>
+      <!-- The cradle is visible up the far side and under the globe. -->
+      <path d="M 90,399 C 79,312 90,219 136,151 C 185,79 258,35 347,25 C 435,16 512,36 582,80 C 660,130 715,221 736,308" fill="none" class="fine-edge" stroke-width="7"/>
+      <path class="key" d="M 83,355 C 76,256 107,171 171,108 C 219,61 284,32 353,25 C 424,18 493,33 553,65 C 610,94 653,134 690,189 C 646,133 599,97 549,71 C 472,32 392,23 321,39 C 230,58 166,112 124,188 C 96,237 84,298 87,353 Z"/>
+      <path class="catch" stroke-width="2.1" opacity=".78" d="M 82,280 C 93,199 133,130 193,81 C 248,37 313,18 372,17"/>
+      <!-- The upper and lower base moldings meet beneath the step. -->
+      <path class="fine-edge" stroke-width="1.65" d="M 4,646 C 34,716 91,772 156,803 C 181,815 202,822 225,829 M 221,829 C 248,892 270,950 288,979"/>
+      <path class="lower-edge" opacity=".65" d="M 58,833 C 86,898 111,912 174,940 C 246,968 345,991 401,991 C 485,991 602,950 673,915 L 664,937 L 467,1014 L 304,1011 L 125,944 Z"/>
+      <g id="carbon-filter-vents" class="vent" transform="translate(32 0) skewX(-2)">
+        <rect x="350" y="913" width="22" height="49" rx="3"/>
+        <rect x="389" y="916" width="22" height="49" rx="3"/>
+        <rect x="427" y="915" width="21" height="48" rx="3"/>
+        <rect x="464" y="911" width="20" height="47" rx="3"/>
+        <rect x="500" y="905" width="20" height="46" rx="3"/>
+        <rect x="535" y="897" width="19" height="45" rx="3"/>
+        <rect x="568" y="888" width="18" height="44" rx="3"/>
+        <rect x="599" y="878" width="17" height="43" rx="3"/>
+        <rect x="628" y="868" width="16" height="42" rx="3"/>
+        <rect x="655" y="857" width="15" height="40" rx="3"/>
+      </g>
+      <g id="entry-step">
+        <path class="shell" d="M 214,732 C 317,712 575,681 736,654 Q 751,652 752,665 C 751,708 736,756 710,784 C 672,825 626,849 568,867 C 486,890 375,902 294,886 Q 249,878 230,854 C 217,833 209,782 209,751 Q 208,738 214,732 Z"/>
+        <path class="step" d="M 217,726 C 297,711 536,684 697,655 Q 738,647 748,656 Q 755,664 749,686 C 738,734 716,773 680,803 C 636,841 585,862 534,864 C 454,867 330,830 266,789 C 241,773 221,756 213,743 Q 206,732 217,726 Z"/>
+        <path class="fine-edge" stroke-width="2" d="M 230,854 C 247,878 270,884 295,888 C 381,903 483,890 568,867 C 624,851 672,823 710,784"/>
+        <path class="reveal" d="M 331,762 C 339,749 375,746 418,740 C 489,730 579,714 649,701 C 676,695 688,702 696,714 C 693,743 673,778 645,805 C 619,830 591,844 559,841 C 514,837 441,813 395,795 Q 349,778 333,773 Z"/>
+        <use xlink:href="#mat" class="rubber"/>
+        <g clip-path="url(#mat-clip)" fill="none" stroke="#222222" stroke-width="2">
+          <path d="M 307,741.0 C 422,750.0 580,718.0 718,680.0"/>
+          <path d="M 307,745.9 C 422,756.0 580,726.4 718,685.1"/>
+          <path d="M 307,750.9 C 422,762.0 580,734.8 718,690.2"/>
+          <path d="M 307,755.8 C 422,768.0 580,743.2 718,695.4"/>
+          <path d="M 307,760.8 C 422,774.0 580,751.6 718,700.5"/>
+          <path d="M 307,765.7 C 422,780.0 580,760.1 718,705.6"/>
+          <path d="M 307,770.6 C 422,786.0 580,768.5 718,710.7"/>
+          <path d="M 307,775.6 C 422,792.0 580,776.9 718,715.8"/>
+          <path d="M 307,780.5 C 422,798.0 580,785.3 718,720.9"/>
+          <path d="M 307,785.5 C 422,804.0 580,793.7 718,726.1"/>
+          <path d="M 307,790.4 C 422,810.0 580,802.1 718,731.2"/>
+          <path d="M 307,795.4 C 422,816.0 580,810.5 718,736.3"/>
+          <path d="M 307,800.3 C 422,822.0 580,818.9 718,741.4"/>
+          <path d="M 307,805.2 C 422,828.0 580,827.4 718,746.5"/>
+          <path d="M 307,810.2 C 422,834.0 580,835.8 718,751.6"/>
+          <path d="M 307,815.1 C 422,840.0 580,844.2 718,756.8"/>
+          <path d="M 307,820.1 C 422,846.0 580,852.6 718,761.9"/>
+          <path d="M 307,825.0 C 422,852.0 580,861.0 718,767.0"/>
         </g>
-        <use xlink:href="#step-pad" class="seal-line" stroke-width="1"/>
-        <circle class="socket" cx="98" cy="360" r="1.7"/>
-        <circle class="socket" cx="305" cy="355" r="1.7"/>
+        <path class="catch" stroke-width="1.5" opacity=".8" d="M 338,776 C 390,801 506,842 556,845 C 614,851 667,791 685,750"/>
       </g>
     </g>
-    <use xlink:href="#bearing" class="edge"/>
-    <path class="key" d="M38 198 C29 128 65 56 126 27 C164 9 209 8 247 21 C294 36 331 73 350 117 Q363 149 361 187 C356 125 328 75 288 49 Q244 20 197 22 C143 22 99 47 71 83 C49 114 39 157 38 198 Z"/>
-    <g id="waist-controls" transform="translate(5 5)">
-      <path class="key" d="M276 314 C306 294 330 269 347 239 Q352 232 356 239 Q361 249 362 260 Q356 290 340 318 Q336 326 330 328 L282 331 Q275 330 274 324 Q273 318 276 314 Z"/>
-      <path class="socket-line" stroke-width="1" d="M278 324 Q294 326 329 323 Q334 322 338 315"/>
-      <ellipse class="button" cx="349" cy="253" rx="4.9" ry="4.6" transform="rotate(-12 349 253)"/>
-      <path class="socket-line" stroke-width=".9" d="M347 253.5 l4 -.8"/>
-      <ellipse class="button" cx="343" cy="270" rx="7.4" ry="4.7" transform="rotate(-12 343 270)"/>
-      <path class="socket-line" stroke-width=".9" d="M341 270.5 l4 -.8"/>
-      <ellipse class="button" cx="333" cy="287" rx="8.3" ry="4.8" transform="rotate(-12 333 287)"/>
-      <path class="socket-line" stroke-width=".9" d="M331 287.5 l4 -.8"/>
-      <ellipse class="button" cx="321" cy="305" rx="8.9" ry="4.9" transform="rotate(-12 321 305)"/>
-      <path class="socket-line" stroke-width=".9" d="M319 305.5 l4 -.8"/>
-      <circle cx="291" cy="323" r="1.65" fill="#8295a4"/>
-      <circle cx="305" cy="323" r="1.65" class="highlight"/>
-      <circle cx="319" cy="322" r="1.65" class="highlight"/>
-    </g>
-    <use xlink:href="#globe" class="rim"/>
-    <use xlink:href="#globe" class="seal-line" stroke-width="1.25"/>
+    <use xlink:href="#body-outline" class="fine-edge" stroke-width="1.4"/>
+  </g>
+  <g id="globe-assembly">
+    <use xlink:href="#globe" class="reveal" transform="translate(-1 5)"/>
+    <use xlink:href="#globe" class="globe-face"/>
     <g clip-path="url(#globe-clip)">
-      <path class="guard" d="M34 129 C47 78 89 35 148 24 L182 19 Q116 53 107 124 C98 174 105 226 126 259 C93 239 66 212 45 182 Z"/>
-      <path class="shell" d="M26 170 Q77 153 124 151 L142 190 C161 248 203 280 240 285 Q290 281 329 238 Q352 208 358 176 L372 181 L374 272 L297 342 L134 349 L55 289 Z"/>
-      <path class="side" d="M40 186 C50 261 111 319 185 328 C255 340 321 303 350 249 C329 303 300 331 248 340 L125 351 L45 285 Z"/>
-      <path class="edge-line" stroke-width="1" d="M36 174 C78 162 112 152 155 146 M289 154 Q329 160 363 176"/>
-      <ellipse class="socket" cx="109" cy="161" rx="2.15" ry="1.8"/>
-      <ellipse class="socket" cx="297" cy="161" rx="2.15" ry="1.8"/>
+      <path class="shell" d="M 127,138 C 72,285 98,447 192,550 C 281,647 422,704 537,679 C 615,663 681,617 714,558 L 715,688 L 78,709 L 67,198 Z"/>
+      <!-- The globe parting line travels around its equator to either side of the entrance. -->
+      <path class="edge" stroke-width="1.85" d="M 86,403 C 161,386 253,365 341,354 M 680,314 Q 709,311 736,313"/>
+      <path class="catch" opacity=".64" stroke-width="1.5" d="M 91,405 C 176,386 252,370 335,357"/>
+      <ellipse cx="315" cy="378" rx="7.4" ry="5.1" class="fine-edge" stroke-width="1.7" transform="rotate(13 315 378)"/>
+      <ellipse cx="712" cy="327" rx="3.2" ry="4.6" class="fine-edge" stroke-width="1.4"/>
+      <path class="catch" stroke-width="2" opacity=".65" d="M 141,161 C 178,98 260,46 343,36"/>
     </g>
-    <path class="lit-line" stroke-width="1.15" d="M47 145 C54 78 111 23 182 22"/>
-    <g id="projecting-entrance" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.09325 0.26179 -0.27685 1.14515 72.16953 -89.9973)">
-      <path class="shell" d="M101 135 C102 109 113 81 136 61 Q152 47 176 37 C154 57 139 88 136 124 C129 185 155 252 202 289 C161 272 130 237 114 194 Q100 159 101 135 Z"/>
-      <path class="guard" d="M103 125 C110 93 130 63 159 47 C136 72 127 107 127 142 C127 190 147 240 176 269 C141 247 115 205 106 165 Q101 142 103 125 Z"/>
-      <use xlink:href="#flared-mouth" class="lip-edge"/>
-      <path id="overhanging-hood" class="lip-crown" d="M123 120 C125 83 139 51 164 38 C195 21 231 35 255 54 C285 78 303 111 309 147 Q311 160 310 175 C307 140 292 110 272 88 C250 63 220 48 192 48 C159 47 136 72 128 105 Z"/>
-      <path class="lip-return" d="M129 118 C132 87 145 66 166 56 C194 43 222 52 245 65 C272 81 293 107 303 140 Q306 152 306 164 C297 128 276 98 248 79 C219 59 193 53 170 60 C151 66 137 88 131 115 Z"/>
-      <use xlink:href="#entry" class="wall"/>
-      <g clip-path="url(#entry-clip)">
-        <path class="shadow" d="M118 79 C150 50 183 42 217 54 C182 58 158 82 149 114 C135 159 142 202 160 234 L127 216 Z"/>
-        <path class="well" d="M127 190 C172 194 237 177 291 145 Q309 136 318 135 L321 263 L210 294 L135 247 Z"/>
-        <path class="scoop" d="M188 70 Q204 65 224 69 Q244 74 253 84 Q256 88 252 95 L244 109 Q241 114 237 111 Q217 100 195 98 Q189 97 187 92 L184 78 Q183 73 188 70 Z"/>
-        <path class="floor" d="M187 93 Q210 95 233 106 Q240 111 245 106 L251 97 Q249 109 241 114 Q237 115 232 112 Q214 103 195 102 Q190 102 187 99 Z"/>
-        <path class="wall" d="M126 194 C144 208 167 215 198 216 C237 217 268 204 298 185 L316 188 L296 269 L201 291 L142 255 Z"/>
-        <path class="shadow-line" stroke-width="1.25" d="M130 197 C177 222 237 215 294 183"/>
-        <path class="floor" d="M132 221 C168 228 196 232 229 226 Q270 220 299 205 L306 242 L272 274 L200 282 L152 261 Z"/>
-        <path class="well" d="M140 242 C181 258 232 256 279 237 Q294 231 305 224 L293 267 L235 301 L177 282 Z"/>
+    <!-- The light return is widest at the near side of the aperture and almost disappears across the crown. -->
+    <path class="reveal" d="M 335,354 C 338,427 362,505 398,556 C 434,608 477,631 519,632 C 565,635 606,612 633,574 C 596,615 555,633 522,626 C 454,621 409,574 378,516 C 350,464 335,399 333,356 Z"/>
+    <path class="shell" d="M 477,68 C 530,55 578,77 617,119 C 664,171 691,251 693,333 C 695,416 672,506 632,562 C 600,607 562,628 522,626 C 466,623 418,588 384,530 C 343,463 322,385 321,307 C 321,232 338,159 373,114 C 401,79 437,69 477,68 Z"/>
+    <g clip-path="url(#opening-clip)">
+      <g id="lr3-interior" transform="translate(336 68)">
+        <g id="inner-globe">
+          <rect x="-6" y="-6" width="364" height="568" fill="url(#dome-wall)"/>
+          <path fill="#141416" opacity=".27" d="M154 -6 C245 1 311 93 333 201 C341 243 344 289 340 334 Q359 304 361 235 V-6 Z"/>
+        </g>
+        <g id="sifting-screen">
+          <path class="screen-frame" d="M-7 240 C39 272 91 322 145 348 L145 354 C89 353 40 358 -7 366 Z"/>
+          <path fill="url(#sifter-slots)" d="M-7 249 C39 281 85 323 129 344 C86 345 35 351 -7 357 Z"/>
+          <path fill="none" stroke="#efefef" stroke-opacity=".08" stroke-width="2" d="M-6 242 C43 278 90 324 144 348"/>
+        </g>
+        <g id="liner-mount">
+          <path class="screen-frame" opacity=".52" d="M136 350 Q145 348 150 336 L162 309 Q165 303 169 309 L194 340 Q201 349 210 351 Z"/>
+          <circle class="screen-slot" cx="172" cy="344" r="3.3"/>
+          <circle class="screen-frame" cx="172" cy="344" r="2.2"/>
+          <path fill="none" stroke="white" stroke-opacity=".27" stroke-width="1" d="M170.5 343.7q.3-1.5 1.7-1.5"/>
+        </g>
+        <g id="rubber-liner">
+          <path fill="url(#rubber-bowl)" d="M-8 365 C48 358 101 351 151 353 C218 352 295 366 341 335 L358 323 V561 H-8 Z"/>
+          <path class="rim-line" fill="none" stroke-width="2.3" d="M-8 364 C48 357 101 350 151 352 C218 351 295 365 341 334"/>
+        </g>
+        <g id="litter">
+          <use xlink:href="#litter-bed" fill="url(#litter-surface)"/>
+          <use xlink:href="#litter-bed" fill="url(#litter-grain)"/>
+        </g>
+        <g id="entrance-lip">
+          <path fill="url(#front-lip)" d="M-8 331 C9 377 27 416 48 436 C73 453 114 458 151 458 C210 458 267 446 306 430 Q316 426 322 415 C333 393 338 358 342 332 L359 318 V561 H-8 Z"/>
+          <path class="rim-line" fill="none" stroke-width="2.5" d="M-7 332 C9 377 27 416 48 436 C73 453 114 458 151 458 C210 458 267 446 306 430 Q316 426 322 415 C333 393 338 358 342 332"/>
+        </g>
       </g>
-      <path id="lower-kickguard" class="rubber" d="M133 186 C139 220 154 247 176 265 C193 280 213 287 232 285 C256 283 275 269 288 247 C299 227 302 205 303 184 L304 157 Q304 146 300 142 Q296 140 294 149 L291 179 C288 200 281 216 267 229 C249 246 223 254 197 252 C171 251 149 237 140 215 Q135 202 133 186 Z"/>
-      <path class="rubber-edge" d="M139 212 C150 236 171 248 196 251 C224 254 248 246 267 228 Q286 210 291 182 C289 205 284 217 270 232 C251 251 224 258 198 255 C172 253 150 239 140 218 Z"/>
-      <use xlink:href="#entry" class="shadow-line" stroke-width=".85"/>
-      <path class="lit-line" stroke-width="1.5" d="M123 154 C120 115 128 72 149 51"/>
-      <ellipse class="key" cx="228" cy="304" rx="3.3" ry="2.15" transform="rotate(-9 228 304)"/>
     </g>
+    <path class="catch" stroke-width="2.1" d="M 371,138 C 400,88 440,70 480,66 C 530,59 568,76 595,103"/>
+    <path class="edge" stroke-width="1.6" opacity=".78" d="M 369,493 C 400,570 457,621 515,627 C 553,632 588,619 613,596"/>
+    <ellipse class="key" cx="533" cy="641" rx="4.7" ry="3.1" transform="rotate(-8 533 641)"/>
+  </g>
+  <g id="waist-controls">
+    <path class="key-edge" d="M 634,640 C 670,616 700,575 723,523 Q 731,505 735,514 C 739,529 740,544 740,557 C 734,587 720,615 702,641 Q 697,650 689,653 L 647,662 Q 635,664 630,658 Q 627,651 634,640 Z"/>
+    <path class="key" d="M 636,643 C 673,617 704,571 724,526 Q 731,512 733,520 L 737,552 C 733,585 717,614 700,639 Q 696,646 687,649 L 647,657 Q 635,660 633,654 Q 632,649 636,643 Z"/>
+    <g class="button" stroke="#242424" stroke-width="1.25">
+      <ellipse cx="727" cy="540" rx="5.4" ry="6.3" transform="rotate(19 727 540)"/>
+      <ellipse cx="720" cy="563" rx="7.5" ry="5.9" transform="rotate(-24 720 563)"/>
+      <ellipse cx="707" cy="589" rx="8.8" ry="6.0" transform="rotate(-24 707 589)"/>
+      <ellipse cx="690" cy="614" rx="9.6" ry="6.4" transform="rotate(-24 690 614)"/>
+    </g>
+    <g fill="none" stroke="#626264" stroke-width="1.55" stroke-linecap="round">
+      <path d="M 727,537 v3 m -1.9,-1.5 a 2.7,2.8 0 1 0 3.7,0 M 717,564 l 5.5,-2.4 M 703.5,590 l 7,-2.7 M 686.5,615.5 l 7.2,-2.9"/>
+    </g>
+    <circle cx="654" cy="647" r="2.25" fill="#818f9d"/><circle cx="667" cy="644" r="2.15" fill="#928f81"/><circle cx="680" cy="640.5" r="2.15" fill="#90827c"/>
   </g>
 </svg>

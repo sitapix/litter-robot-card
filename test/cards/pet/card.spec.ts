@@ -120,7 +120,7 @@ describe('pet/card.ts', () => {
       card.setConfig({
         display: 'graphs',
         chonk: { kitties: ['sensor.only_this_cat'] },
-        visits: { hide: true },
+        visits: { presentation: 'off' },
       });
       card.hass = mockHass;
 

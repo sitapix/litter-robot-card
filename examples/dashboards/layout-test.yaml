@@ -93,8 +93,10 @@ views:
               - hide_image
               - percentage
             chonk:
+              presentation: graph
               collapsed: true
             visits:
+              presentation: graph
               collapsed: true
 
       - type: grid
@@ -105,9 +107,9 @@ views:
             features:
               - hide_image
             chonk:
-              hide: true
+              presentation: off
             visits:
-              hide: true
+              presentation: off
             footer:
               - litter_level
               - waste_drawer
@@ -122,8 +124,10 @@ views:
             features:
               - hide_image
             chonk:
+              presentation: graph
               collapsed: true
             visits:
+              presentation: graph
               collapsed: true
 
       #################################################
@@ -155,9 +159,9 @@ views:
             features:
               - hide_image
             chonk:
-              hide: true
+              presentation: off
             visits:
-              hide: true
+              presentation: off
 
       #################################################
       # Related layouts (regression check)
@@ -197,7 +201,7 @@ views:
               - 98026e84a3b03e75c2ac6bc1d9fb6bc2
             display: graphs
             chonk:
-              hide: true
+              presentation: off
 
           - type: custom:litter-robot-pet-card
             title: 'whole_numbers: The Punisher (0–4, whole ticks)'
@@ -205,7 +209,7 @@ views:
               - 98026e84a3b03e75c2ac6bc1d9fb6bc2
             display: graphs
             chonk:
-              hide: true
+              presentation: off
             visits:
               whole_numbers: true
 
@@ -217,7 +221,7 @@ views:
               - 5d15051a2f2a6c44a0a58f87896e7fae
             display: graphs
             chonk:
-              hide: true
+              presentation: off
 
           - type: custom:litter-robot-pet-card
             title: 'whole_numbers: Marbles (0–4, whole ticks)'
@@ -225,7 +229,7 @@ views:
               - 5d15051a2f2a6c44a0a58f87896e7fae
             display: graphs
             chonk:
-              hide: true
+              presentation: off
             visits:
               whole_numbers: true
 
@@ -237,8 +241,9 @@ views:
             features:
               - hide_image
             chonk:
-              hide: true
+              presentation: off
             visits:
+              presentation: graph
               whole_numbers: true
 
           - type: custom:litter-robot-card
@@ -247,8 +252,9 @@ views:
             features:
               - hide_image
             chonk:
-              hide: true
+              presentation: off
             visits:
+              presentation: graph
               graph_type: history
               whole_numbers: true
 

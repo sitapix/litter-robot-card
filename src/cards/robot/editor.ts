@@ -1,50 +1,37 @@
+import { choiceOf } from '@/config/choice';
 import { hasFeature } from '@/config/feature';
+import { isLargePicture } from '@/config/picture';
+import { choiceSchema } from '@cards/editors/choice-fields';
 import {
   cleanGraphSections,
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { selectOptions } from '@cards/editors/select-options';
+import { booleanSchema, selectOptions } from '@cards/editors/select-options';
 import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
-import { accessoryFamily, isStandardLr5 } from '@common/robot-model';
+import {
+  accessoryFamily,
+  artworkChoice,
+  isStandardLr5,
+} from '@common/robot-model';
 import { fireEvent } from '@hass/common/dom/fire_event';
 import type { HaFormSchema } from '@hass/components/ha-form/types';
 import { getDevice } from '@hass/delegates/retrievers/device';
 import '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import {
-  CONTROLS_STYLES,
-  DEFAULT_COLOR,
-  DEFAULT_CONTROLS_STYLE,
+  CONFIG_DEFAULTS,
   DEFAULT_FOOTER,
   FEATURES,
   FOOTER_ITEMS,
-  HOPPER_ARTWORK,
-  ROBOT_COLORS,
+  type ChoiceKey,
   type Config,
-  type ControlsStyle,
   type Features,
   type FooterItem,
-  type HopperArtwork,
-  type RobotColor,
 } from '@type/config';
 import equal from 'fast-deep-equal';
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-
-const COLOR_LABELS: Record<RobotColor, string> = {
-  white: 'White',
-  black: 'Black',
-};
-
-/** Robot color picker, shown whenever the photo renders. */
-const colorSchema: HaFormSchema = {
-  name: 'color',
-  label: 'Robot color',
-  selector: {
-    select: { options: selectOptions(ROBOT_COLORS, COLOR_LABELS) },
-  },
-};
 
 /**
  * The features that decide the robot picture. The editor offers them as
@@ -62,17 +49,12 @@ type ListedFeature = Exclude<Features, (typeof PICTURE_FEATURES)[number]>;
 const isListedFeature = (feature: Features): feature is ListedFeature =>
   !(PICTURE_FEATURES as readonly Features[]).includes(feature);
 
-const showPictureSchema: HaFormSchema = {
-  name: 'show_picture',
-  label: 'Show robot picture',
-  selector: { boolean: {} },
-};
+const showPictureSchema = booleanSchema('show_picture', 'Show robot picture');
 
-const animateSchema: HaFormSchema = {
-  name: 'animate_picture',
-  label: 'Turn the globe while cleaning',
-  selector: { boolean: {} },
-};
+const animateSchema = booleanSchema(
+  'animate_picture',
+  'Turn the globe while cleaning',
+);
 
 /** What the picture section can offer for the robot being edited. */
 interface PictureOptions {
@@ -87,26 +69,9 @@ interface PictureOptions {
 }
 
 /** The card config as the form holds it: the picture features as switches. */
-type FormData = Config & { show_picture?: boolean; animate_picture?: boolean };
-
-const rampSchema: HaFormSchema = {
-  name: 'show_ramp',
-  label: 'Show ramp',
-  selector: { boolean: {} },
-};
-
-const HOPPER_ARTWORK_LABELS: Record<HopperArtwork, string> = {
-  auto: 'Automatic',
-  installed: 'Installed',
-  none: 'No hopper',
-};
-
-const hopperArtworkSchema: HaFormSchema = {
-  name: 'hopper_artwork',
-  label: 'LitterHopper artwork',
-  selector: {
-    select: { options: selectOptions(HOPPER_ARTWORK, HOPPER_ARTWORK_LABELS) },
-  },
+type FormData = Config & {
+  show_picture?: boolean;
+  animate_picture?: boolean;
 };
 
 /** What the editor calls each listed feature. A new one needs its line here. */
@@ -116,25 +81,6 @@ const FEATURE_LABELS: Record<ListedFeature, string> = {
   mini_actions: 'Show action buttons in mini layout',
   hopper_status: 'Always show LitterHopper status',
   tank_gauges: 'Show levels as a globe and a bin',
-};
-
-const CONTROLS_STYLE_LABELS: Record<ControlsStyle, string> = {
-  card: 'Over the card',
-  auto: 'Automatic: sheet on phones, popover elsewhere',
-  popover: 'Popover',
-  sheet: 'Sheet',
-};
-
-/** Where the ⋯ button opens the device controls. */
-const controlsStyleSchema: HaFormSchema = {
-  name: 'controls_style',
-  label: 'Open device controls',
-  selector: {
-    select: {
-      mode: 'dropdown',
-      options: selectOptions(CONTROLS_STYLES, CONTROLS_STYLE_LABELS),
-    },
-  },
 };
 
 /** What the editor calls each footer item. */
@@ -194,11 +140,9 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
           },
         },
       },
-      {
-        name: 'mini',
-        label: 'Mini layout',
-        selector: { boolean: {} },
-      },
+      booleanSchema('mini', 'Mini layout'),
+      // beside its picture the mini card has the full card's large readings
+      ...(config.mini && !picture.shown ? [choiceSchema('mini_levels')] : []),
     ],
   },
   {
@@ -212,8 +156,17 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
       // the rest act on the picture, so they are offered only while it shows
       ...(picture.shown
         ? [
-            colorSchema,
-            ...(picture.accessories ? [hopperArtworkSchema, rampSchema] : []),
+            // the mini card's picture has one size
+            ...(config.mini ? [] : [choiceSchema('picture_size')]),
+            // a thumbnail has one place, beside the name
+            ...(!config.mini && isLargePicture(config)
+              ? [choiceSchema('picture_side')]
+              : []),
+            choiceSchema('artwork'),
+            choiceSchema('color'),
+            ...(picture.accessories
+              ? [choiceSchema('ramp'), choiceSchema('hopper_artwork')]
+              : []),
             // the mini card keeps a still picture
             ...(picture.motion && !config.mini ? [animateSchema] : []),
           ]
@@ -236,9 +189,9 @@ const getSchema = (config: Config, picture: PictureOptions): HaFormSchema[] => [
       },
     },
   },
-  // the mini card has its ⋯ button only with its action buttons
+  // the mini card has its ⋯ button, and a main action, only with its action buttons
   ...(!config.mini || hasFeature(config, 'mini_actions')
-    ? [controlsStyleSchema]
+    ? [choiceSchema('controls_style'), choiceSchema('button_style')]
     : []),
 ];
 
@@ -280,20 +233,49 @@ export class LitterRobotCardEditor extends LitElement {
     }
 
     const device = getDevice(this.hass, this._config.device_id);
+    // the picture's own options follow the robot it shows
+    const artwork = artworkChoice(this._config);
     const picture: PictureOptions = {
       shown: pictureShown(this._config),
-      accessories: !!accessoryFamily(device?.model, device?.serial_number),
-      motion: !!device && isStandardLr5(device.model, device.serial_number),
+      accessories: !!accessoryFamily(
+        device?.model,
+        device?.serial_number,
+        artwork,
+      ),
+      motion: isStandardLr5(device?.model, device?.serial_number, artwork),
     };
     const features = this._config.features?.filter(isListedFeature);
     // the picker shows what the card shows: the default items until some are chosen
     const data: FormData = {
       ...graphFormData(this._config, 'off'),
-      ...(picture.accessories
-        ? { hopper_artwork: this._config.hopper_artwork ?? 'auto' }
+      ...(picture.shown
+        ? {
+            artwork: choiceOf(this._config, 'artwork'),
+            color: choiceOf(this._config, 'color'),
+          }
+        : {}),
+      ...(picture.shown && !this._config.mini
+        ? {
+            picture_size: choiceOf(this._config, 'picture_size'),
+            ...(isLargePicture(this._config)
+              ? {
+                  picture_side: choiceOf(this._config, 'picture_side'),
+                }
+              : {}),
+          }
+        : {}),
+      ...(picture.shown && picture.accessories
+        ? {
+            hopper_artwork: choiceOf(this._config, 'hopper_artwork'),
+            ramp: choiceOf(this._config, 'ramp'),
+          }
         : {}),
       footer: this._config.footer ?? DEFAULT_FOOTER,
-      controls_style: this._config.controls_style ?? DEFAULT_CONTROLS_STYLE,
+      ...(this._config.mini && !picture.shown
+        ? { mini_levels: choiceOf(this._config, 'mini_levels') }
+        : {}),
+      controls_style: choiceOf(this._config, 'controls_style'),
+      button_style: choiceOf(this._config, 'button_style'),
       show_picture: picture.shown,
       animate_picture: hasFeature(this._config, 'animate_cleaning'),
     };
@@ -344,18 +326,16 @@ export class LitterRobotCardEditor extends LitElement {
       delete config.features;
     }
 
-    // handle color
-    if (!config.color || config.color === DEFAULT_COLOR) {
-      delete config.color;
-    }
-
     // the default footer is not written out; an empty one means no footer
     if (equal(config.footer, DEFAULT_FOOTER)) delete config.footer;
 
-    if (config.hopper_artwork === 'auto') delete config.hopper_artwork;
-    if (config.controls_style === DEFAULT_CONTROLS_STYLE)
-      delete config.controls_style;
-    if (!config.show_ramp) delete config.show_ramp;
+    // the side means nothing to a thumbnail
+    if (!isLargePicture(config)) delete config.picture_side;
+    if (!config.color) delete config.color;
+    // a default is not written out
+    for (const key of Object.keys(CONFIG_DEFAULTS) as ChoiceKey[]) {
+      if (config[key] === CONFIG_DEFAULTS[key]) delete config[key];
+    }
 
     // handle mini
     if (!config.mini) {

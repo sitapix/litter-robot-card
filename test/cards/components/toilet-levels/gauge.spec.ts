@@ -47,10 +47,8 @@ describe('gauge.ts', () => {
     expect((bar as HTMLElement)?.style.getPropertyValue('--fill')).to.equal(
       '42%',
     );
-    // the reading is always beside the label, with no flag to ask for it
-    const withPct = el;
-    expect(withPct.querySelector('.label-row')).to.exist;
-    const stateDisplayEl = withPct.querySelector('.pct state-display');
+    // the reading is always there, with no flag to ask for it
+    const stateDisplayEl = el.querySelector('.pct state-display');
     expect(stateDisplayEl).to.exist;
     expect(
       (stateDisplayEl as unknown as { stateObj: unknown }).stateObj,
@@ -124,14 +122,11 @@ describe('gauge.ts', () => {
       last_changed: '',
       last_updated: '',
     });
-    for (const layout of ['bar', 'meter'] as const) {
-      row.layout = layout;
-      const el = await fixture(row.render() as TemplateResult);
-      expect(el.tagName).to.equal('BUTTON');
-      expect(el.querySelector('.bar.unreported')).to.exist;
-      expect(el.querySelector('.pct state-display')).to.exist;
-      expect(el.querySelector('.pct small')).to.not.exist;
-    }
+    const el = await fixture(row.render() as TemplateResult);
+    expect(el.tagName).to.equal('BUTTON');
+    expect(el.querySelector('.bar.unreported')).to.exist;
+    expect(el.querySelector('.pct state-display')).to.exist;
+    expect(el.querySelector('.pct small')).to.not.exist;
   });
 
   it('should cap level at 100% for bar fill', async () => {
@@ -177,9 +172,9 @@ describe('gauge.ts', () => {
     document.body.appendChild(row);
     await row.updateComplete;
 
-    const hit = row.shadowRoot?.querySelector('.hit');
+    const hit = row.shadowRoot?.querySelector('.meter');
     if (!hit) {
-      throw new Error('expected .hit');
+      throw new Error('expected .meter');
     }
 
     const dispatchStub = stub(row, 'dispatchEvent').returns(true);
@@ -200,7 +195,6 @@ describe('gauge.ts', () => {
     const shown = async (state: string, unit?: string) => {
       const row = new LitterRobotGauge() as GaugeWithStates;
       row.kind = 'litter';
-      row.layout = 'meter';
       row.config = { device_id: 'dev' };
       row.hass = {} as never;
       setGaugeState(row, 'sensor.litter', {
@@ -231,7 +225,6 @@ describe('gauge.ts', () => {
     const make = async (config: Config | undefined) => {
       const row = new LitterRobotGauge() as GaugeWithStates;
       row.kind = 'litter';
-      row.layout = 'meter';
       row.config = config;
       row.hass = {} as never;
       setGaugeState(row, 'sensor.litter', {
@@ -256,7 +249,6 @@ describe('gauge.ts', () => {
     const caption = async (state: string, features: string[] = []) => {
       const row = new LitterRobotGauge() as GaugeWithStates;
       row.kind = 'waste';
-      row.layout = 'meter';
       row.config = { device_id: 'dev', features } as Config;
       row.hass = {} as never;
       setGaugeState(row, 'sensor.waste', {

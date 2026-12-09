@@ -15,7 +15,7 @@ export const petTrendStyles = css`
     display: block;
     min-width: 0;
     container-type: inline-size;
-    padding: 2px 16px 10px;
+    padding: 2px var(--litter-robot-inset, 16px) 10px;
     box-sizing: border-box;
     color: var(--primary-text-color);
   }

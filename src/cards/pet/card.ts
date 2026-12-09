@@ -6,9 +6,7 @@ import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { styles } from '@cards/pet/styles';
 import {
   DEFAULT_GRID_OPTIONS,
-  legacyLayoutOptions,
   type LovelaceGridOptions,
-  type LovelaceLayoutOptions,
 } from '@common/grid-options';
 import { entitiesChanged } from '@common/hass-changed';
 import { makeupChanged } from '@common/pet-entities';
@@ -132,11 +130,6 @@ export class LitterRobotPetCard extends LitElement {
   /** A section's full width by default, down to half; as tall as its pets. */
   getGridOptions(): LovelaceGridOptions {
     return DEFAULT_GRID_OPTIONS;
-  }
-
-  /** The same, for sections dashboards before Home Assistant 2024.11. */
-  getLayoutOptions(): LovelaceLayoutOptions {
-    return legacyLayoutOptions(this.getGridOptions());
   }
 
   /**

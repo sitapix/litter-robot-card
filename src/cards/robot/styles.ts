@@ -1,3 +1,4 @@
+import { BELOW_ROOMY, ROOMY, WIDE } from '@cards/components/breakpoints';
 import {
   buttonReset,
   disclosureChevron,
@@ -36,6 +37,11 @@ export const styles = css`
    * fades in; the one leaving goes at once, so nothing is ever stacked.
    */
   .card-face {
+    /*
+     * How far the full card's content stands in from its edges, the details
+     * under the fold included: far enough to sit clear of its round corners.
+     */
+    --litter-robot-inset: 20px;
     transition: opacity var(--litter-robot-arrive) ease-out;
   }
   .card-face[inert] {
@@ -62,6 +68,12 @@ export const styles = css`
     }
   }
 
+  /* tinted, as it is unless told otherwise, the primary button is a grey one with its label in the accent */
+  ha-card[data-buttons='tinted'] {
+    --litter-robot-primary-fill: var(--litter-robot-fill);
+    --litter-robot-primary-label: var(--litter-robot-tint);
+  }
+
   .device-alert svg {
     color: var(--litter-robot-warning);
     flex: none;
@@ -71,16 +83,29 @@ export const styles = css`
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'heading' 'levels' 'actions';
     align-items: center;
-    column-gap: 13px;
-    row-gap: 12px;
-    --litter-robot-heading-inset: 18px;
-    --litter-robot-side-inset: 20px;
-    padding: var(--litter-robot-heading-inset) var(--litter-robot-side-inset)
-      20px;
+    /*
+     * One inset all round, the one the details below are set on, so the card
+     * has a single leading edge; and one gap between its groups (the name,
+     * the levels, the buttons), wider than any gap inside a group.
+     */
+    column-gap: 12px;
+    row-gap: 16px;
+    --litter-robot-heading-inset: var(--litter-robot-inset);
+    --litter-robot-side-inset: var(--litter-robot-inset);
+    padding: var(--litter-robot-inset);
   }
+  /* the thumbnail gives some of its width back to the name on a narrow card */
   .hero:has(.robot-image-stack) {
-    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-columns: clamp(40px, 17cqi, 56px) minmax(0, 1fr);
     grid-template-areas: 'art heading' 'levels levels' 'actions actions';
+  }
+  /*
+   * The name is set a little smaller on a narrow card, down to the mini
+   * card's size, so a word of it is not broken in two beside the button.
+   */
+  .hero .card-title-row,
+  .hero .card-title {
+    font-size: clamp(1.0625rem, 0.6rem + 3.4cqi, 1.25rem);
   }
   .hero-heading,
   .mini-header {
@@ -200,8 +225,6 @@ export const styles = css`
     grid-area: controls;
     /* drawn at its own size, counted as no taller than the text beside it */
     height: 0;
-  }
-  :is(.hero-heading, .mini-header) litter-robot-controls-entity {
     align-self: start;
     position: relative;
     inset-block-start: calc(
@@ -222,18 +245,22 @@ export const styles = css`
     grid-area: actions;
     min-width: 0;
   }
-  /* the buttons stand a little clear of the gauges above and the rule below */
-  .hero litter-robot-status-panel {
-    margin-block-start: 4px;
-  }
   .robot-image-stack {
     grid-area: art;
     min-width: 0;
+  }
+  /* only the large picture is fitted to a height; elsewhere this is no box */
+  .robot-photo-fit {
+    display: contents;
+  }
+  .robot-photo {
     /* the cleaning illustration is placed over the photo */
     position: relative;
   }
-  /* The foreground uses a 720 × 900 canvas. The original 560 × 700 photo
-     and its globe share one frame, four units from the left and 45 down. */
+  /*
+   * Each ramp drawing places the 560 × 700 robot photo in its own 4:5 frame;
+   * where, the card reads from the drawing (RAMP_ART) and sets inline.
+   */
   .ramped-photo {
     display: block;
     position: relative;
@@ -242,9 +269,6 @@ export const styles = css`
   }
   .ramp-robot {
     position: absolute;
-    left: calc(100% * 4 / 720);
-    top: 5%;
-    width: calc(100% * 560 / 720);
   }
   .ramped-photo > .ramp {
     position: absolute;
@@ -266,11 +290,9 @@ export const styles = css`
    * leading side, the two levels on the trailing side, and the controls
    * button in the card's top corner.
    */
-  @container (min-width: 680px) {
+  @container (min-width: ${WIDE}) {
     .hero {
-      --litter-robot-heading-inset: 20px;
-      --litter-robot-side-inset: 24px;
-      column-gap: 22px;
+      column-gap: 24px;
       row-gap: 0;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
       grid-template-areas:
@@ -304,9 +326,121 @@ export const styles = css`
       margin-block-start: 16px;
     }
   }
-  @container (max-width: 335px) {
-    .hero {
-      --litter-robot-side-inset: 15px;
+  /*
+   * A large picture: the robot down the trailing side, as tall as the name
+   * and both levels beside it, with the controls button in the card's corner
+   * above it. A card too narrow for the two halves keeps the thumbnail.
+   */
+  @container (min-width: ${ROOMY}) {
+    .hero.side {
+      position: relative;
+      --litter-robot-art: clamp(112px, 34cqi, 168px);
+      grid-template-columns: minmax(0, 1fr) calc(
+          var(--litter-robot-art) + 28px
+        );
+      grid-template-areas: 'heading art' 'levels art' 'actions actions';
+      column-gap: 16px;
+    }
+    .hero.side .hero-heading {
+      align-self: start;
+      column-gap: 0;
+    }
+    /*
+     * The name and the levels set the height, and the picture is drawn to it:
+     * left to its own size it would be taller than they are and open a gap
+     * between them. It stands clear of the button in the corner above it.
+     */
+    .hero.side .robot-image-stack {
+      position: relative;
+      align-self: stretch;
+    }
+    /* out of the flow, so the picture adds no height of its own */
+    .hero.side .robot-photo-fit {
+      position: absolute;
+      inset: -6px 28px -6px 0;
+      display: flex;
+      align-items: center;
+      /* against the card's own edge, where the rows under it begin or end */
+      justify-content: flex-end;
+    }
+    /* as tall as its place, and no wider than its column */
+    .hero.side .robot-photo {
+      flex: none;
+      height: min(100%, var(--litter-robot-art) * 1.25);
+      aspect-ratio: 4 / 5;
+    }
+    /* out of the heading's flow, so the name has the whole of its column */
+    .hero.side .hero-heading litter-robot-controls-entity {
+      position: absolute;
+      inset-block-start: var(--litter-robot-controls-top);
+      inset-inline-end: var(--litter-robot-controls-top);
+      height: auto;
+    }
+  }
+  /*
+   * A wide card keeps the same arrangement, with the buttons beside the
+   * picture as well: one column to read down, starting at the name, and the
+   * picture as tall as all of it. The two levels have room to sit side by
+   * side.
+   */
+  @container (min-width: ${WIDE}) {
+    .hero.side {
+      /* the picture is as tall as three rows here, and no wider than that makes it */
+      --litter-robot-art: 152px;
+      grid-template-areas: 'heading art' 'levels art' 'actions art';
+      row-gap: 16px;
+      column-gap: 20px;
+    }
+    /* the heading is one block again, over the levels */
+    .hero.side .hero-heading {
+      display: grid;
+    }
+    .hero.side
+      .hero-heading:not(:has(litter-robot-controls-entity))
+      :is(.card-title, .card-title-status) {
+      grid-area: auto;
+    }
+    .hero.side .card-title {
+      align-self: auto;
+    }
+    .hero.side litter-robot-status-panel {
+      margin-block-start: 0;
+    }
+  }
+  /*
+   * The large picture on the leading side: nothing stands over it, so it has
+   * its whole column, set on the card's leading edge, and the controls
+   * button keeps its place at the end of the name.
+   */
+  @container (min-width: ${ROOMY}) {
+    .hero.side.start {
+      grid-template-columns: var(--litter-robot-art) minmax(0, 1fr);
+      grid-template-areas: 'art heading' 'art levels' 'actions actions';
+    }
+    .hero.side.start .robot-photo-fit {
+      inset-inline: 0;
+      justify-content: flex-start;
+    }
+    .hero.side.start .hero-heading litter-robot-controls-entity {
+      position: relative;
+      inset-block-start: calc(
+        var(--litter-robot-controls-top) - var(--litter-robot-heading-inset)
+      );
+      inset-inline-end: calc(
+        var(--litter-robot-controls-top) - var(--litter-robot-side-inset)
+      );
+      height: 0;
+    }
+  }
+  @container (min-width: ${WIDE}) {
+    .hero.side.start {
+      grid-template-areas: 'art heading' 'art levels' 'art actions';
+    }
+  }
+  @container (max-width: ${BELOW_ROOMY}) {
+    /* a narrow card has less to give its edges */
+    .card-face {
+      --litter-robot-inset: 16px;
     }
     /* a narrow card gives the status the width under the button as well */
     .hero-heading:has(litter-robot-controls-entity) {
@@ -333,7 +467,8 @@ export const styles = css`
     box-sizing: border-box;
     width: 100%;
     min-height: 48px;
-    padding: 4px 8px;
+    /* its highlight reaches 8px past the words, which sit on the card's inset */
+    padding: 4px calc(var(--litter-robot-inset) - 8px);
     color: var(--primary-text-color);
     font-size: 1.0625rem;
     font-weight: var(--litter-robot-headline-weight);
@@ -407,7 +542,7 @@ export const styles = css`
   /* a list section header: small, quiet, sentence case */
   .section-title {
     margin: 0;
-    padding: 16px 16px 4px;
+    padding: 16px var(--litter-robot-inset, 16px) 4px;
     color: var(--litter-robot-label-secondary);
     font-size: 0.9375rem;
     font-weight: 600;
@@ -439,7 +574,12 @@ export const styles = css`
   }
   ha-card.mini litter-robot-robot-levels {
     display: block;
-    --litter-robot-levels-padding: 0 16px 12px;
+  }
+  /* without a picture the levels are the card: a size under its name */
+  ha-card.mini:not(.with-image) litter-robot-robot-levels {
+    --litter-robot-levels-padding: 0 16px 14px;
+    --litter-robot-inline-label-size: 0.8125rem;
+    --litter-robot-inline-reading-size: 1.0625rem;
   }
   ha-card.mini.with-image > .card-face {
     display: grid;

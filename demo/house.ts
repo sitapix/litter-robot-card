@@ -4,6 +4,8 @@
  * hand it to the built card as it is, so it has to survive being sent as JSON.
  */
 
+import type { ModelKey } from '../src/types/config';
+
 export const ROBOT = 'robot-device';
 
 /** The robots the card has artwork for, as the integration reports them. */
@@ -13,7 +15,7 @@ export const MODELS = {
   lr5: { model: 'Litter-Robot 5', serial: 'LR5C000001' },
   'lr5-pro': { model: 'Litter-Robot 5 Pro', serial: 'LR5P000001' },
   lre: { model: 'Litter-Robot Evo', serial: 'LREC000001' },
-} as const;
+} as const satisfies Record<ModelKey, { model: string; serial: string }>;
 
 export type Model = keyof typeof MODELS;
 

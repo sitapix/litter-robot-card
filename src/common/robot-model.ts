@@ -1,16 +1,52 @@
-/** Artwork families that ship with the card. */
-export type ModelKey = 'lr3' | 'lr4' | 'lr5' | 'lr5-pro' | 'lre';
+import { MODEL_KEYS, type ModelKey, type RobotArtwork } from '@type/config';
+
+export type { ModelKey };
 
 /** Robot families Whisker publishes separate support articles for. */
 export type RobotFamily = Exclude<ModelKey, 'lr5-pro'>;
 
+/** The families that have LitterHopper and ramp artwork. */
+export type AccessoryFamily = Extract<RobotFamily, 'lr4' | 'lr5'>;
+
+/** What the card knows about one model. A new model is a new line here. */
+interface ModelInfo {
+  /** Its name, as the editor and the demo offer it */
+  label: string;
+
+  /** The LR5 Pro is an LR5 with different artwork */
+  family: RobotFamily;
+
+  /** It has LitterHopper and ramp artwork */
+  accessories?: true;
+
+  /** It has the clip of its globe turning */
+  motion?: true;
+}
+
+export const MODELS: Record<ModelKey, ModelInfo> = {
+  lr3: { label: 'Litter-Robot 3', family: 'lr3' },
+  lr4: { label: 'Litter-Robot 4', family: 'lr4', accessories: true },
+  lr5: {
+    label: 'Litter-Robot 5',
+    family: 'lr5',
+    accessories: true,
+    motion: true,
+  },
+  'lr5-pro': { label: 'Litter-Robot 5 Pro', family: 'lr5', accessories: true },
+  lre: { label: 'Litter-Robot Evo', family: 'lre' },
+};
+
+/** Each model's name, in the order the card lists them. */
+export const MODEL_LABELS = Object.fromEntries(
+  MODEL_KEYS.map((key) => [key, MODELS[key].label]),
+) as Record<ModelKey, string>;
+
 /**
- * The family a model belongs to: the LR5 Pro is an LR5 with different artwork.
+ * The family a model belongs to.
  * @param {ModelKey} model - The detected model
  * @returns {RobotFamily} Its family
  */
-export const familyOf = (model: ModelKey): RobotFamily =>
-  model === 'lr5-pro' ? 'lr5' : model;
+export const familyOf = (model: ModelKey): RobotFamily => MODELS[model].family;
 
 /**
  * Whether a device is known to be the standard Litter-Robot 5. Unlike
@@ -20,11 +56,24 @@ export const familyOf = (model: ModelKey): RobotFamily =>
 export const isStandardLr5 = (
   model: string | null | undefined,
   serial: string | null | undefined,
+  artwork?: ModelKey,
 ): boolean => {
+  // a picture chosen in the config is known for what it is
+  if (artwork) return !!MODELS[artwork].motion;
   const s = (serial ?? '').trim().toUpperCase();
   const m = (model ?? '').toLowerCase();
   return m.includes('5') && !m.includes('pro') && (!s || s.startsWith('LR5'));
 };
+
+/**
+ * The model a config asks the picture to show, if it asks for one.
+ * @param {{ artwork?: RobotArtwork }} [config] - The card config
+ * @returns {ModelKey | undefined} The chosen model; none when automatic
+ */
+export const artworkChoice = (config?: {
+  artwork?: RobotArtwork;
+}): ModelKey | undefined =>
+  config?.artwork && config.artwork !== 'auto' ? config.artwork : undefined;
 
 /** Family used when the device model/serial can't be recognized. */
 export const DEFAULT_MODEL: ModelKey = 'lr5';
@@ -63,12 +112,17 @@ export const detectModelKey = (
   serial: string | null | undefined,
 ): ModelKey => identifyModelKey(model, serial) ?? DEFAULT_MODEL;
 
-/** Accessory artwork is available only for an identified, compatible device. */
+/**
+ * Accessory artwork is available only for an identified, compatible device,
+ * or for a picture of one chosen in the config.
+ */
 export const accessoryFamily = (
   model: string | null | undefined,
   serial: string | null | undefined,
-): 'lr4' | 'lr5' | undefined => {
-  const key = identifyModelKey(model, serial);
-  const family = key && familyOf(key);
-  return family === 'lr4' || family === 'lr5' ? family : undefined;
+  artwork?: ModelKey,
+): AccessoryFamily | undefined => {
+  const key = artwork ?? identifyModelKey(model, serial);
+  return key && MODELS[key].accessories
+    ? (MODELS[key].family as AccessoryFamily)
+    : undefined;
 };

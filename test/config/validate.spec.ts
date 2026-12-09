@@ -16,7 +16,7 @@ describe('validate.ts', () => {
         features: ['hide_pets', 'tank_gauges'],
         footer: ['status', 'last_seen'],
         chonk: { presentation: 'trend', kitties: ['sensor.ada_weight'] },
-        visits: { graph_type: 'statistics', days_to_show: 14, hide: false },
+        visits: { graph_type: 'statistics', days_to_show: 14 },
       }),
     ).not.to.throw();
     expect(pet({ pets: ['pet-1'], display: 'both' })).not.to.throw();
@@ -50,6 +50,22 @@ describe('validate.ts', () => {
     expect(robot({ ...base, footer: ['cycles'] })).to.throw(
       'The setting footer has "cycles"',
     );
+    expect(robot({ ...base, artwork: 'lr6' })).to.throw(
+      'The setting artwork must be one of: auto, lr3, lr4, lr5, lr5-pro, lre.',
+    );
+    expect(robot({ ...base, artwork: 'lr5-pro' })).not.to.throw();
+    expect(robot({ ...base, picture_size: 'huge' })).to.throw(
+      'The setting picture_size must be one of: large, small.',
+    );
+    expect(robot({ ...base, picture_size: 'small' })).not.to.throw();
+    expect(robot({ ...base, picture_side: 'top' })).to.throw(
+      'The setting picture_side must be one of: left, right.',
+    );
+    expect(robot({ ...base, picture_side: 'right' })).not.to.throw();
+    expect(robot({ ...base, button_style: 'blue' })).to.throw(
+      'The setting button_style must be one of: tinted, filled.',
+    );
+    expect(robot({ ...base, button_style: 'filled' })).not.to.throw();
     expect(robot({ ...base, hopper_artwork: true })).to.throw(
       'The setting hopper_artwork must be one of: auto, installed, none.',
     );
@@ -58,9 +74,14 @@ describe('validate.ts', () => {
       'The setting controls_style must be one of: card, auto, popover, sheet.',
     );
     expect(robot({ ...base, controls_style: 'sheet' })).not.to.throw();
-    expect(robot({ ...base, show_ramp: 'yes' })).to.throw(
-      'The setting show_ramp must be true or false.',
+    expect(robot({ ...base, ramp: 'gray' })).to.throw(
+      'The setting ramp must be one of: none, auto, white, black.',
     );
+    expect(robot({ ...base, ramp: 'auto' })).not.to.throw();
+    expect(robot({ ...base, mini_levels: 'tall' })).to.throw(
+      'The setting mini_levels must be one of: stacked, side_by_side.',
+    );
+    expect(robot({ ...base, mini_levels: 'side_by_side' })).not.to.throw();
     expect(robot({ ...base, title: 5 })).to.throw(
       'The setting title must be text.',
     );
@@ -77,8 +98,8 @@ describe('validate.ts', () => {
     expect(robot({ ...base, visits: { days_to_show: 0 } })).to.throw(
       'The setting visits.days_to_show must be a number above 0.',
     );
-    expect(pet({ chonk: { hide: 'no' } })).to.throw(
-      'The setting chonk.hide must be true or false.',
+    expect(pet({ chonk: { collapsed: 'no' } })).to.throw(
+      'The setting chonk.collapsed must be true or false.',
     );
     expect(pet({ visits: 'on' })).to.throw('The setting visits needs');
   });

@@ -13,42 +13,6 @@ export const gaugeStyles = css`
     box-sizing: border-box;
   }
 
-  .hit {
-    ${buttonReset}
-    ${pressDim}
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-    text-align: start;
-    border-radius: 4px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    /* as tall as the warning sign, so a gauge that shows one stays level with its neighbour */
-    height: 15px;
-  }
-  /* the name gives way before it would wrap and push the bar down */
-  .label-row .label {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    line-height: 15px;
-  }
-  .label-row .pct {
-    flex: none;
-  }
-
   .label {
     font-size: 0.75rem;
     color: var(--secondary-text-color);
@@ -166,7 +130,16 @@ export const gaugeStyles = css`
     display: flex;
     align-items: baseline;
     gap: 4px;
-    min-width: 0;
+    /*
+     * A reading holds the width of the longest thing it comes to say (a
+     * sign, "100%" and the longest word after a number), so whether two
+     * gauges share a line is settled by the card's width and never by what
+     * the robot reports: a gauge does not move when its number changes.
+     */
+    min-width: var(
+      --litter-robot-reading-reserve,
+      calc(19px + 4.75ch + 4px + 4.8 * 0.8125rem)
+    );
     min-height: 1.15em;
     font-size: 1.625rem;
     font-weight: 500;
@@ -206,6 +179,30 @@ export const gaugeStyles = css`
     border-radius: 4px;
   }
   /*
+   * Where height is short (beside a large picture, or on the mini card) a
+   * level is one line over its rail: the label at the start, the reading at
+   * the end, so two levels read as a table.
+   */
+  :host([inline]) .meter:not(.tanks) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label reading' 'rail rail';
+    row-gap: 8px;
+    column-gap: 8px;
+    min-height: 44px;
+  }
+  :host([inline]) .meter:not(.tanks) .label {
+    font-size: var(--litter-robot-inline-label-size, 0.9375rem);
+  }
+  :host([inline]) .meter:not(.tanks) .pct {
+    justify-content: flex-end;
+    font-size: var(--litter-robot-inline-reading-size, 1.25rem);
+    font-weight: 600;
+  }
+  /* the word after the number is the first thing a short card goes without */
+  :host([inline]) .meter:not(.tanks) .pct small {
+    display: var(--litter-robot-inline-qualifier, block);
+  }
+  /*
    * The tank style draws each level as the Whisker app does: the drawer as a
    * bin that fills from the bottom, the litter as a globe that is full when
    * it reaches the dashed fill line across its middle.
@@ -221,6 +218,11 @@ export const gaugeStyles = css`
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
+    /* "100%", or the longest warning with its sign, whichever is wider */
+    min-width: var(
+      --litter-robot-reading-reserve,
+      max(4.75ch, 16px + 5.4 * 0.75rem)
+    );
   }
   .meter.tanks:dir(rtl) .pct {
     align-items: flex-end;
@@ -305,7 +307,22 @@ export const gaugeStyles = css`
   .pct:has([data-severity='error']) {
     color: var(--litter-robot-error);
   }
-  ${pressStates(['.meter', '.hit'])}
+  /*
+   * Words in place of the number keep the line the number had: an empty
+   * character at the number's size holds its height and its baseline, which
+   * the label beside it is set on.
+   */
+  :host([inline]) .meter:not(.tanks):has(.unreported) .pct {
+    align-items: baseline;
+    gap: 0;
+  }
+  :host([inline]) .meter:not(.tanks):has(.unreported) .pct::before {
+    content: '\\200b';
+  }
+  :host([inline]) .meter:not(.tanks):has(.unreported) .figure {
+    line-height: 1;
+  }
+  ${pressStates(['.meter'])}
   @media (prefers-reduced-motion: reduce) {
     .bar::after {
       transition: none;

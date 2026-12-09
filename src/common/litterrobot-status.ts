@@ -330,15 +330,6 @@ export const litterRobotPlainLabel = (
 };
 
 /**
- * Whether a status asks something of the owner (a warning or a fault), as
- * opposed to a robot that is ready, busy, or simply off.
- * @param rawState - `sensor.status_code` state string from HA
- * @returns true for warning and error statuses
- */
-export const litterRobotNeedsAttention = (rawState: RawState): boolean =>
-  needsAttention(describe(rawState).severity);
-
-/**
  * @param severity - How much a state asks of the owner
  * @returns true for a warning or an error: something to do, or something broken
  */

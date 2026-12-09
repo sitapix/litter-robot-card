@@ -17,10 +17,14 @@ export const footerItemStyles = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    /* the value drops under its caption only when the two do not fit on a line */
+    flex-wrap: wrap;
+    gap: 0 12px;
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     min-height: 44px;
+    padding-block: 6px;
     border-radius: 6px;
     color: inherit;
     text-align: start;
@@ -38,8 +42,8 @@ export const footerItemStyles = css`
     font-size: 0.9375rem;
     color: var(--litter-robot-label-secondary);
     font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* a value longer than the row breaks into lines; it is never cut short */
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 `;

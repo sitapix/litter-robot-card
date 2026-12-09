@@ -1,5 +1,6 @@
 import {
   accessoryFamily,
+  artworkChoice,
   DEFAULT_MODEL,
   detectModelKey,
   isStandardLr5,
@@ -94,6 +95,26 @@ describe('robot-model.ts', () => {
       expect(isStandardLr5(undefined, 'LR5C000001')).to.be.false;
       expect(isStandardLr5(undefined, undefined)).to.be.false;
       expect(isStandardLr5('Litter-Robot 5', 'LR4C000001')).to.be.false;
+    });
+  });
+
+  describe('a picture chosen in the config', () => {
+    it('is no choice when left automatic', () => {
+      expect(artworkChoice(undefined)).to.be.undefined;
+      expect(artworkChoice({})).to.be.undefined;
+      expect(artworkChoice({ artwork: 'auto' })).to.be.undefined;
+      expect(artworkChoice({ artwork: 'lr4' })).to.equal('lr4');
+    });
+
+    it('decides the accessories and the motion over the device', () => {
+      expect(
+        accessoryFamily('Litter-Robot 3', 'LR3C000001', 'lr5-pro'),
+      ).to.equal('lr5');
+      expect(accessoryFamily('Litter-Robot 5', 'LR5C000001', 'lre')).to.be
+        .undefined;
+      expect(isStandardLr5('Litter-Robot 4', 'LR4C000001', 'lr5')).to.be.true;
+      expect(isStandardLr5('Litter-Robot 5', 'LR5C000001', 'lr5-pro')).to.be
+        .false;
     });
   });
 });

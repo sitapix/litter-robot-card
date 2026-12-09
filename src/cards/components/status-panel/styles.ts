@@ -14,28 +14,21 @@ export const statusPanelStyles = css`
     display: block;
     min-width: 0;
   }
+  /*
+   * The buttons share the row in equal parts for as long as each has room
+   * for its longest caption on one line, and go one above the other once
+   * either does not: the captions decide, at whatever size they are set.
+   */
   .panel {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 8px;
   }
   /* the buttons fill the row between them, so it ends where the gauges do */
   .panel > litter-robot-status-panel-item {
-    flex: 1 1 13rem;
-  }
-  /*
-   * When the row is short of room, the cycle button gives up more of it: its
-   * captions are short, and the drawer button's is the first that would wrap.
-   */
-  .panel > [item-type='vacuum'] {
-    flex: 1 2 10rem;
-  }
-  /* below this the two captions would both wrap side by side, so the buttons stack */
-  @container (max-width: 22rem) {
-    .panel {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
+    flex: 1 1 0;
+    min-width: fit-content;
   }
 `;
 
@@ -103,7 +96,8 @@ export const statusPanelItemStyles = css`
     flex: none;
     inline-size: var(--action-icon-size);
     block-size: var(--action-icon-size);
-    color: var(--litter-robot-tint);
+    /* a symbol is part of its label, and takes its colour */
+    color: inherit;
   }
   .action-symbol ha-icon {
     --mdc-icon-size: var(--action-icon-size);
@@ -118,17 +112,24 @@ export const statusPanelItemStyles = css`
   .action-label {
     min-width: 0;
   }
+  /*
+   * The likeliest action is the one filled button: the accent is its
+   * background, never the colour of a label or a symbol, so colour on the
+   * row means one thing. The card's own default is the quieter tinted style,
+   * which sets these two properties.
+   */
   .action[data-primary] {
-    color: var(--litter-robot-tint);
+    --litter-robot-surface: var(
+      --litter-robot-primary-fill,
+      var(--litter-robot-prominent)
+    );
+    color: var(--litter-robot-primary-label, var(--litter-robot-on-prominent));
     font-weight: 600;
   }
   .action[aria-disabled='true'] {
     color: var(--litter-robot-label-secondary);
     --litter-robot-surface: var(--litter-robot-disabled-fill);
     cursor: default;
-  }
-  .action[aria-disabled='true'] .action-symbol {
-    color: inherit;
   }
   .action:focus-visible {
     ${focusRing}

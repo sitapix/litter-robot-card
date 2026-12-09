@@ -1,19 +1,37 @@
 # Configuration options
 
-| Option            | Type     | Description                                                                                                                                                                                                                                                                                                                             |
-| ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device_id`       | string   | **Required.** Home Assistant device id for the Litter-Robot.                                                                                                                                                                                                                                                                            |
-| `title`           | string   | Optional. Overrides the card heading; defaults to the device name.                                                                                                                                                                                                                                                                      |
-| `cleaning_entity` | string   | Optional. Entity (`input_boolean`, `alert`, `binary_sensor`, or `switch`) whose active state shows a "needs cleaning" header badge. See [Cleaning reminder](CLEANING-REMINDER.md).                                                                                                                                                      |
-| `color`           | string   | Optional. Robot artwork color: `white` (default) or `black`.                                                                                                                                                                                                                                                                            |
-| `hopper_artwork`  | string   | LitterHopper shown in the LR4, LR5 and LR5 Pro photo. `auto` (default) follows a connection reading, or a fitted hopper status when the connection sensor is absent. Unconfirmed installations start bare. Choose `installed` or `none` to set the picture yourself. Works independently of `show_ramp` and of the hopper status badge. |
-| `show_ramp`       | boolean  | Draw the matching ramp in the robot photo for Litter-Robot 4, 5 and 5 Pro. Defaults to `false`. Also works with `mini_image`.                                                                                                                                                                                                           |
-| `mini`            | boolean  | Optional. Compact layout: title row and litter/waste gauges only. Hides the artwork, quick actions, controls menu, graphs, and footer. See [Mini layout](#mini-layout) below. To drop only the photo, use the `hide_image` [feature flag](FEATURE-FLAGS.md#hide-robot-image).                                                           |
-| `footer`          | string[] | Optional. Footer metrics in display order. See [footer items](#footer-items) below.                                                                                                                                                                                                                                                     |
-| `features`        | string[] | Optional. Feature flags. `hide_image` — drop the robot photo but keep the full card. `hide_pets` — drop the pet list. `expand_details` — start with the details (pets, graphs, stats) open. `mini_image` / `mini_actions` — keep a small photo / the action buttons in the mini layout. See [Feature flags](FEATURE-FLAGS.md).          |
-| `controls_style`  | string   | Optional. Where the ⋯ button opens Device controls: `card` (default) over the card, `auto` a sheet on phones and a popover on larger screens, `popover` or `sheet` always that one. See [Device controls](#device-controls) below.                                                                                                      |
-| `chonk`           | object   | Optional. Pet weight graph options (history or statistics graph). See [Pet weight graph](#pet-weight-graph) below.                                                                                                                                                                                                                      |
-| `visits`          | object   | Optional. Pet visits graph options (daily litter box visits per cat). See [Pet visits graph](#pet-visits-graph) below.                                                                                                                                                                                                                  |
+| Option            | Type     | Description                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device_id`       | string   | **Required.** Home Assistant device id for the Litter-Robot.                                                                                                                                                                                                                                                                        |
+| `title`           | string   | Optional. Overrides the card heading; defaults to the device name.                                                                                                                                                                                                                                                                  |
+| `cleaning_entity` | string   | Optional. Entity (`input_boolean`, `alert`, `binary_sensor`, or `switch`) whose active state shows a "needs cleaning" header badge. See [Cleaning reminder](CLEANING-REMINDER.md).                                                                                                                                                  |
+| `color`           | string   | Optional. Robot artwork color: `white` (default) or `black`.                                                                                                                                                                                                                                                                        |
+| `artwork`         | string   | Optional. Robot shown in the picture: `auto` (default) for the device's own model, or `lr3`, `lr4`, `lr5`, `lr5-pro` or `lre` to show another. Only the picture changes: the ramp, LitterHopper artwork and globe animation follow the robot shown, and everything else follows the real one.                                       |
+| `picture_size`    | string   | Optional. Size of the robot picture on the full card: `large` (default) puts the picture down one side (see `picture_side`) with the levels stacked beside it; `small` is a thumbnail beside the name with the levels side by side. A card narrower than about 336px always shows the thumbnail. Does not apply to the mini layout. |
+| `picture_side`    | string   | Optional. Side a `large` picture takes: `left` (default) or `right`. A right-to-left dashboard mirrors them.                                                                                                                                                                                                                        |
+| `hopper_artwork`  | string   | LitterHopper shown in the LR4, LR5 and LR5 Pro photo. `auto` (default) follows a connection reading, or a fitted hopper status when the connection sensor is absent. Unconfirmed installations start bare. Choose `installed` or `none` to set the picture yourself. Works independently of `ramp` and of the hopper status badge.  |
+| `ramp`            | string   | Optional. Ramp drawn in the robot photo for Litter-Robot 4, 5 and 5 Pro: `none` (default) for the built-in step only, `auto` for a ramp matching the robot color, or `white` or `black` to set the ramp color independently. Also works with `mini_image`.                                                                          |
+| `mini`            | boolean  | Optional. Compact layout: title row and litter/waste gauges only. Hides the artwork, quick actions, controls menu, graphs, and footer. See [Mini layout](#mini-layout) below. To drop only the photo, use the `hide_image` [feature flag](FEATURE-FLAGS.md#hide-robot-image).                                                       |
+| `mini_levels`     | string   | Optional. Levels on the mini layout without a photo: `stacked` (default) puts one above the other, each with its reading; `side_by_side` puts both on one line on a card 360px or wider, for a shorter card.                                                                                                                        |
+| `footer`          | string[] | Optional. Footer metrics in display order. See [footer items](#footer-items) below.                                                                                                                                                                                                                                                 |
+| `features`        | string[] | Optional. Feature flags. `hide_image` — drop the robot photo but keep the full card. `hide_pets` — drop the pet list. `expand_details` — start with the details (pets, graphs, stats) open. `mini_image` / `mini_actions` — keep a small photo / the action buttons in the mini layout. See [Feature flags](FEATURE-FLAGS.md).      |
+| `controls_style`  | string   | Optional. Where the ⋯ button opens Device controls: `card` (default) over the card, `auto` a sheet on phones and a popover on larger screens, `popover` or `sheet` always that one. See [Device controls](#device-controls) below.                                                                                                  |
+| `button_style`    | string   | Optional. How the main action button is drawn: `tinted` (default) is grey like the other button, with its label in the accent colour; `filled` has the accent colour as its background with a white label.                                                                                                                          |
+| `chonk`           | object   | Optional. Pet weight graph options (history or statistics graph). See [Pet weight graph](#pet-weight-graph) below.                                                                                                                                                                                                                  |
+| `visits`          | object   | Optional. Pet visits graph options (daily litter box visits per cat). See [Pet visits graph](#pet-visits-graph) below.                                                                                                                                                                                                              |
+
+### Robot picture
+
+In the card editor, open **Robot picture**. In the demo, open **Picture**. Choose the robot model and **Robot color**, then use **Ramp** on a Litter-Robot 4, 5, or 5 Pro. In the mini layout, turn on the robot picture to see these choices.
+
+| Ramp choice        | What the picture shows                        |
+| ------------------ | --------------------------------------------- |
+| Built-in step only | The robot with its standard step.             |
+| Match robot color  | A ramp that follows the selected robot color. |
+| White ramp         | A white ramp on either robot color.           |
+| Black ramp         | A black ramp on either robot color.           |
+
+[Try a black Litter-Robot 4 with a white ramp in the demo.](https://sitapix.github.io/litter-robot-card/demo/#tab=picture&model=lr4&color=black&ramp=white)
 
 ### Device controls
 
@@ -92,7 +110,7 @@ More detail in [Footer configuration](FOOTER.md).
 
 Weight history is optional in **Activity & details**. In the card editor, open **Weight history** and set **Display** to **7-day trend**. Each pet gets a line showing daily average weights for the last seven completed days. Tap a pet for dates and exact readings. Missing readings leave a gap.
 
-Choose **Detailed graph** for Home Assistant’s history and long-term statistics charts. Existing `chonk` configurations continue to use their configured graph. An explicit `presentation` sets the display. To enable only the compact weight history in YAML, set the following value.
+Choose **Detailed graph** for Home Assistant’s history and long-term statistics charts. In YAML, `presentation` sets the display: `graph` for the detailed graph, or `trend` for only the compact weight history.
 
 ```yaml
 chonk:
@@ -103,10 +121,9 @@ The `chonk` settings are listed below.
 
 | Key             | Type     | Graph      | Description                                                                                                                  |
 | --------------- | -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `presentation`  | string   | all        | `off`, `trend`, or `graph`. Omit the section to keep weight history off on the robot card.                                   |
+| `presentation`  | string   | all        | `off`, `trend`, or `graph`. Defaults to `off` on the robot card and `graph` on the pet card.                                 |
 | `kitties`       | string[] | both       | Optional. Weight sensor entity ids to plot. When omitted, the card auto-detects per-cat weight sensors from the integration. |
 | `graph_type`    | string   | both       | Optional. `statistics` (default) or `history`.                                                                               |
-| `hide`          | boolean  | both       | Optional. Hide the weight graph entirely. Defaults to `false`.                                                               |
 | `collapsed`     | boolean  | both       | Optional. Start the titled collapsible section closed. Defaults to `false` (starts open).                                    |
 | `hide_names`    | boolean  | both       | Optional. History graph: hide entity names. Statistics graph: hide the legend. Defaults to `false`.                          |
 | `hours_to_show` | number   | history    | Optional. Hours of history to show. Defaults to `168` (7 days).                                                              |
@@ -123,6 +140,7 @@ The `chonk` settings are listed below.
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: history
   kitties:
     - sensor.kitty_weight
@@ -140,6 +158,7 @@ Plots long-term statistics, which is ideal for spotting weight trends over weeks
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: statistics
   kitties:
     - sensor.kitty_weight
@@ -161,6 +180,7 @@ Use a stacked chart (`line-stack` or `bar-stack`) to compare combined weight acr
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   graph_type: statistics
   chart_type: line-stack
   stat_types:
@@ -177,10 +197,9 @@ The `visits` settings are listed below.
 
 | Key             | Type     | Graph      | Description                                                                                                                    |
 | --------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `presentation`  | string   | all        | `off`, `trend`, or `graph`. Omit the section to keep visit history off on the robot card.                                      |
+| `presentation`  | string   | all        | `off`, `trend`, or `graph`. Defaults to `off` on the robot card and `graph` on the pet card.                                   |
 | `kitties`       | string[] | both       | Optional. `visits_today` sensor entity ids to plot. When omitted, the card auto-detects them from the integration.             |
 | `graph_type`    | string   | both       | Optional. `statistics` (default) or `history`.                                                                                 |
-| `hide`          | boolean  | both       | Optional. Hide the visits graph entirely. Defaults to `false`.                                                                 |
 | `collapsed`     | boolean  | both       | Optional. Start the titled collapsible section closed. Defaults to `false` (starts open).                                      |
 | `hide_names`    | boolean  | both       | Optional. History graph: hide entity names. Statistics graph: hide the legend. Defaults to `false`.                            |
 | `whole_numbers` | boolean  | both       | Optional. Keep the y-axis on whole numbers (no `0.5` ticks). See [Whole-number axis](#whole-number-axis). Defaults to `false`. |
@@ -205,6 +224,7 @@ Pick specific cats and a shorter window:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
+  presentation: graph
   kitties:
     - sensor.ellie_visits_today
     - sensor.mittens_visits_today
@@ -220,7 +240,7 @@ Hide it entirely:
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
-  hide: true
+  presentation: off
 ```
 
 #### Whole-number axis
@@ -231,6 +251,7 @@ Visits are whole numbers, but when your busiest day is only 1–3 visits, Home A
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
+  presentation: graph
   whole_numbers: true
 ```
 
@@ -244,9 +265,11 @@ Each graph sits in its own titled section ("Pet weight", "Pet visits") that you 
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 chonk:
+  presentation: graph
   collapsed: true
 visits:
+  presentation: graph
   collapsed: true
 ```
 
-Expanding a section lasts for as long as the dashboard stays loaded; it returns to closed on the next refresh. Use `hide` instead of `collapsed` if you never want the graph shown at all.
+Expanding a section lasts for as long as the dashboard stays loaded; it returns to closed on the next refresh. Use `presentation: off` instead of `collapsed` if you never want the graph shown at all.

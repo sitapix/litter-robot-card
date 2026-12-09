@@ -1,7 +1,8 @@
 import { litterRobotHelpUrl } from '@common/litterrobot-help';
 import {
   litterRobotAdvice,
-  litterRobotNeedsAttention,
+  litterRobotStatusPresentation,
+  needsAttention,
 } from '@common/litterrobot-status';
 import { expect } from 'chai';
 
@@ -36,7 +37,9 @@ const STATUS_CODES = [
 describe('litterrobot-help.ts', () => {
   describe('litterRobotAdvice', () => {
     it('has a next step for every status that needs the owner', () => {
-      for (const code of STATUS_CODES.filter(litterRobotNeedsAttention)) {
+      for (const code of STATUS_CODES.filter((code) =>
+        needsAttention(litterRobotStatusPresentation(code).severity),
+      )) {
         expect(litterRobotAdvice(code), code).to.be.a('string');
       }
     });

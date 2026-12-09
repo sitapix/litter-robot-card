@@ -1,12 +1,13 @@
 import {
-  CONTROLS_STYLES,
+  CHART_TYPES,
+  CONFIG_CHOICES,
   FEATURES,
   FOOTER_ITEMS,
   GRAPH_PRESENTATIONS,
   GRAPH_TYPES,
-  HOPPER_ARTWORK,
   PET_DISPLAYS,
-  ROBOT_COLORS,
+  STATISTIC_PERIODS,
+  STATISTIC_TYPES,
   type Config,
   type PetConfig,
 } from '@type/config';
@@ -89,10 +90,12 @@ const graph = (config: Settings, key: string): void => {
   choice(section, 'presentation', GRAPH_PRESENTATIONS, within);
   choice(section, 'graph_type', GRAPH_TYPES, within);
   list(section, 'kitties', undefined, within);
-  list(section, 'stat_types', undefined, within);
+  choice(section, 'period', STATISTIC_PERIODS, within);
+  choice(section, 'chart_type', CHART_TYPES, within);
+  list(section, 'stat_types', STATISTIC_TYPES, within);
   count(section, 'hours_to_show', within);
   count(section, 'days_to_show', within);
-  for (const name of ['hide', 'collapsed', 'hide_names', 'whole_numbers']) {
+  for (const name of ['collapsed', 'hide_names', 'whole_numbers']) {
     flag(section, name, within);
   }
 };
@@ -113,12 +116,11 @@ export function assertConfig(config: unknown): asserts config is Config {
   }
   text(card, 'title');
   text(card, 'cleaning_entity');
-  choice(card, 'color', ROBOT_COLORS);
-  flag(card, 'show_ramp');
-  choice(card, 'hopper_artwork', HOPPER_ARTWORK);
+  for (const [key, choices] of Object.entries(CONFIG_CHOICES)) {
+    choice(card, key, choices);
+  }
   flag(card, 'mini');
   list(card, 'features', FEATURES);
-  choice(card, 'controls_style', CONTROLS_STYLES);
   list(card, 'footer', FOOTER_ITEMS);
   graph(card, 'chonk');
   graph(card, 'visits');

@@ -18,9 +18,6 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { numericLevelFromEntityState } from './numeric-level';
 import { gaugeStyles as styles } from './styles';
 
-/** How a gauge draws its level. */
-export type GaugeLayout = 'bar' | 'meter';
-
 @customElement('litter-robot-gauge')
 export class LitterRobotGauge extends SubscribeEntityStateMixin(
   HassConfigMixin<typeof LitElement, Config>(LitElement),
@@ -31,11 +28,11 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
   kind: 'litter' | 'waste' = 'litter';
 
   /**
-   * `bar` is the mini card's compact gauge: the reading beside its label.
-   * `meter` shows the reading and its unit large, above the level rail.
+   * The reading at the end of the label's line, where a card is short of
+   * height. Left off, it is set large on a line of its own above the rail.
    */
-  @property({ type: String, reflect: true })
-  layout: GaugeLayout = 'bar';
+  @property({ type: Boolean, reflect: true })
+  inline = false;
 
   /**
    * Set while something else on the card already says what the sign would,
@@ -104,62 +101,40 @@ export class LitterRobotGauge extends SubscribeEntityStateMixin(
         : nothing;
     const barClass = `bar ${this.kind}${reported ? '' : ' unreported'}`;
 
-    if (this.layout === 'meter') {
-      const tanks = hasFeature(this.config, 'tank_gauges');
-      // under a tank the sign's words are written out beside it: "Almost
-      // full" rather than a bare "full", and nothing while the drawer is fine
-      const caption = tanks && waste ? cue : qualifier;
-      const captionSign =
-        cueIcon === nothing
-          ? nothing
-          : caption === cue
-            ? html`<span
-                class="cue"
-                data-severity=${severity}
-                aria-hidden="true"
-                >${symbol}</span
-              >`
-            : cueIcon;
-      return html`
-        <button
-          type="button"
-          class=${tanks ? 'meter tanks' : 'meter'}
-          @click=${this._openMoreInfo}
-        >
-          <span class="label">${label}</span>
-          <span
-            aria-hidden="true"
-            class=${barClass}
-            data-severity=${severity}
-            style=${styleMap({ '--fill': `${pct}%` })}
-          ></span>
-          <span class="pct"
-            ><span class="figure">${tanks ? nothing : cueIcon}${value}</span>${
-              // beside a tank the word has a line of its own under the number,
-              // kept even when empty so the two gauges stand level
-              tanks || caption
-                ? html`<small
-                    >${tanks ? captionSign : nothing}${caption}</small
-                  >`
-                : nothing
-            }</span
-          >
-        </button>
-      `;
-    }
-
+    const tanks = hasFeature(this.config, 'tank_gauges');
+    // under a tank the sign's words are written out beside it: "Almost
+    // full" rather than a bare "full", and nothing while the drawer is fine
+    const caption = tanks && waste ? cue : qualifier;
+    const captionSign =
+      cueIcon === nothing
+        ? nothing
+        : caption === cue
+          ? html`<span class="cue" data-severity=${severity} aria-hidden="true"
+              >${symbol}</span
+            >`
+          : cueIcon;
     return html`
-      <button type="button" class="hit" @click=${this._openMoreInfo}>
-        <div class="label-row">
-          <span class="label">${label}</span>
-          <span class="pct">${cueIcon}${value}</span>
-        </div>
-        <div
+      <button
+        type="button"
+        class=${tanks ? 'meter tanks' : 'meter'}
+        @click=${this._openMoreInfo}
+      >
+        <span class="label">${label}</span>
+        <span
           aria-hidden="true"
           class=${barClass}
           data-severity=${severity}
           style=${styleMap({ '--fill': `${pct}%` })}
-        ></div>
+        ></span>
+        <span class="pct"
+          ><span class="figure">${tanks ? nothing : cueIcon}${value}</span>${
+            // beside a tank the word has a line of its own under the number,
+            // kept even when empty so the two gauges stand level
+            tanks || caption
+              ? html`<small>${tanks ? captionSign : nothing}${caption}</small>`
+              : nothing
+          }</span
+        >
       </button>
     `;
   }

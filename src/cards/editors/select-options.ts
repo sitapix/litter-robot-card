@@ -1,3 +1,5 @@
+import type { HaFormSchema } from '@hass/components/ha-form/types';
+
 /** One choice in a ha-form select. */
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -17,3 +19,34 @@ export const selectOptions = <T extends string>(
   labels: Record<T, string>,
 ): SelectOption<T>[] =>
   values.map((value) => ({ value, label: labels[value] }));
+
+/**
+ * A single-choice select field.
+ * @param {string} name - The config key the field edits
+ * @param {string} label - What the editor calls the field
+ * @param {SelectOption[]} options - The choices, as {@link selectOptions} builds them
+ * @param {boolean} [dropdown] - Always a dropdown, where ha-form would lay a short list out as radios
+ * @returns {HaFormSchema} The field's schema
+ */
+export const selectSchema = (
+  name: string,
+  label: string,
+  options: SelectOption[],
+  dropdown = false,
+): HaFormSchema => ({
+  name,
+  label,
+  selector: { select: dropdown ? { mode: 'dropdown', options } : { options } },
+});
+
+/**
+ * An on/off switch field.
+ * @param {string} name - The config key the field edits
+ * @param {string} label - What the editor calls the field
+ * @returns {HaFormSchema} The field's schema
+ */
+export const booleanSchema = (name: string, label: string): HaFormSchema => ({
+  name,
+  label,
+  selector: { boolean: {} },
+});

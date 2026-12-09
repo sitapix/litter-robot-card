@@ -264,13 +264,7 @@
           <div class="group">
             <label class="row">
               <span>Model</span>
-              <select name="model">
-                <option value="lr3">Litter-Robot 3</option>
-                <option value="lr4">Litter-Robot 4</option>
-                <option value="lr5" selected>Litter-Robot 5</option>
-                <option value="lr5-pro">Litter-Robot 5 Pro</option>
-                <option value="lre">Litter-Robot Evo</option>
-              </select>
+              <select name="model"></select>
             </label>
             <label class="row">
               <span>LitterHopper</span>
@@ -309,10 +303,6 @@
               />
             </div>
           </div>
-          <p class="hint">
-            The robot, cats and history are simulated; nothing talks to Whisker
-            or to a Home Assistant.
-          </p>
         </section>
 
         <section data-tab="picture" data-for="robot mini">
@@ -325,28 +315,55 @@
               <span>Robot photo</span>
               <input type="checkbox" class="switch" name="mini_image" />
             </label>
-            <div class="row">
-              <span>Colour</span>
-              <div class="segments" role="radiogroup" aria-label="Colour">
+            <div class="row" id="large-option" data-for="robot" data-photo>
+              <span>Picture</span>
+              <div class="segments" role="radiogroup" aria-label="Picture">
+                <label
+                  ><input
+                    type="radio"
+                    name="picture"
+                    value="left"
+                    checked
+                  /><span>Left</span></label
+                >
+                <label
+                  ><input type="radio" name="picture" value="right" /><span
+                    >Right</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="picture" value="small" /><span
+                    >Small</span
+                  ></label
+                >
+              </div>
+            </div>
+            <label class="row" id="artwork-option" data-photo>
+              <span>Robot shown</span>
+              <select name="artwork"></select>
+            </label>
+            <div class="row" data-photo>
+              <span>Robot color</span>
+              <div class="segments" role="radiogroup" aria-label="Robot color">
                 <label
                   ><input
                     type="radio"
                     name="color"
                     value="white"
-                    form="controls"
                     checked
                   /><span>White</span></label
                 >
                 <label
-                  ><input
-                    type="radio"
-                    name="color"
-                    value="black"
-                    form="controls"
-                  /><span>Black</span></label
+                  ><input type="radio" name="color" value="black" /><span
+                    >Black</span
+                  ></label
                 >
               </div>
             </div>
+            <label class="row" id="ramp-option" hidden>
+              <span>Ramp</span>
+              <select name="ramp"></select>
+            </label>
             <label class="row" id="hopper-artwork-option" hidden>
               <span>LitterHopper artwork</span>
               <select name="hopper_artwork">
@@ -355,16 +372,8 @@
                 <option value="none">No hopper</option>
               </select>
             </label>
-            <label class="row" id="ramp-option" hidden>
-              <span>Show ramp</span>
-              <input type="checkbox" class="switch" name="show_ramp" />
-            </label>
-            <label class="row" data-for="robot">
-              <span
-                >Turn the globe while cleaning<small
-                  >Litter-Robot 5 only</small
-                ></span
-              >
+            <label class="row" id="motion-option" hidden>
+              <span>Turn the globe while cleaning</span>
               <input
                 type="checkbox"
                 class="switch"
@@ -380,6 +389,10 @@
             <label class="row" data-for="mini">
               <span>Action buttons</span>
               <input type="checkbox" class="switch" name="mini_actions" />
+            </label>
+            <label class="row" data-for="mini">
+              <span>Levels side by side</span>
+              <input type="checkbox" class="switch" name="mini_side_by_side" />
             </label>
             <label class="row" data-for="robot">
               <span>Levels as tanks</span>
@@ -412,8 +425,28 @@
         </section>
 
         <section data-tab="layout" data-for="robot mini">
-          <h2>Device controls</h2>
+          <h2>Buttons and controls</h2>
           <div class="group">
+            <div class="row">
+              <span>Main button</span>
+              <div class="segments" role="radiogroup" aria-label="Main button">
+                <label
+                  ><input
+                    type="radio"
+                    name="button_style"
+                    value="tinted"
+                    checked
+                  /><span>Tinted</span></label
+                >
+                <label
+                  ><input
+                    type="radio"
+                    name="button_style"
+                    value="filled"
+                  /><span>Filled</span></label
+                >
+              </div>
+            </div>
             <label class="row" data-for="robot mini">
               <span>Open settings</span>
               <select name="controls_style">

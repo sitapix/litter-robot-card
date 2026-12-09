@@ -1,4 +1,8 @@
-import { selectOptions } from '@cards/editors/select-options';
+import {
+  booleanSchema,
+  selectOptions,
+  selectSchema,
+} from '@cards/editors/select-options';
 import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
 import {
   graphPresentation,
@@ -9,10 +13,15 @@ import {
 import type { HaFormSchema } from '@hass/components/ha-form/types';
 import type { EntitySelectorFilter } from '@hass/data/selector';
 import {
+  CHART_TYPES,
   GRAPH_PRESENTATIONS,
   GRAPH_TYPES,
+  STATISTIC_PERIODS,
+  type ChartType,
   type GraphSectionConfig,
   type GraphType,
+  type StatisticPeriod,
+  type StatisticType,
 } from '@type/config';
 import equal from 'fast-deep-equal';
 
@@ -40,21 +49,39 @@ export const graphFormData = <T extends ConfigWithGraphs>(
   },
 });
 
+/** What the editor calls each statistic series it offers. */
+const STAT_LABELS = {
+  mean: 'Mean',
+  min: 'Min',
+  max: 'Max',
+  change: 'Total per period',
+  sum: 'Sum',
+} satisfies Partial<Record<StatisticType, string>>;
+
 /** Statistic series offered for the pet weight graph (a continuous measurement). */
-const WEIGHT_STAT_OPTIONS = [
-  { value: 'mean', label: 'Mean' },
-  { value: 'min', label: 'Min' },
-  { value: 'max', label: 'Max' },
-];
+const WEIGHT_STAT_OPTIONS = selectOptions(['mean', 'min', 'max'], STAT_LABELS);
+
+const PERIOD_LABELS: Record<StatisticPeriod, string> = {
+  auto: 'Automatic',
+  '5minute': '5 minutes',
+  hour: 'Hour',
+  day: 'Day',
+  week: 'Week',
+  month: 'Month',
+};
+
+const CHART_TYPE_LABELS: Record<ChartType, string> = {
+  line: 'Line',
+  'line-stack': 'Stacked line',
+  bar: 'Bar',
+  'bar-stack': 'Stacked bar',
+};
 
 /**
  * Statistic series offered for the visits graph. `visits_today` resets daily,
  * so only running totals make sense — mean/min/max would be meaningless.
  */
-const VISITS_STAT_OPTIONS = [
-  { value: 'change', label: 'Total per period' },
-  { value: 'sum', label: 'Sum' },
-];
+const VISITS_STAT_OPTIONS = selectOptions(['change', 'sum'], STAT_LABELS);
 
 const PRESENTATION_LABELS: Record<
   (typeof GRAPH_PRESENTATIONS)[number],
@@ -123,22 +150,11 @@ const statisticsGraphSchema = (
       },
     },
   },
-  {
-    name: 'period',
-    label: `${prefix} statistics period`,
-    selector: {
-      select: {
-        options: [
-          { value: 'auto', label: 'Automatic' },
-          { value: '5minute', label: '5 minutes' },
-          { value: 'hour', label: 'Hour' },
-          { value: 'day', label: 'Day' },
-          { value: 'week', label: 'Week' },
-          { value: 'month', label: 'Month' },
-        ],
-      },
-    },
-  },
+  selectSchema(
+    'period',
+    `${prefix} statistics period`,
+    selectOptions(STATISTIC_PERIODS, PERIOD_LABELS),
+  ),
   {
     name: 'stat_types',
     label: `${prefix} statistic types`,
@@ -149,20 +165,11 @@ const statisticsGraphSchema = (
       },
     },
   },
-  {
-    name: 'chart_type',
-    label: `${prefix} chart type`,
-    selector: {
-      select: {
-        options: [
-          { value: 'line', label: 'Line' },
-          { value: 'line-stack', label: 'Stacked line' },
-          { value: 'bar', label: 'Bar' },
-          { value: 'bar-stack', label: 'Stacked bar' },
-        ],
-      },
-    },
-  },
+  selectSchema(
+    'chart_type',
+    `${prefix} chart type`,
+    selectOptions(CHART_TYPES, CHART_TYPE_LABELS),
+  ),
 ];
 
 /** Inputs shared by both graph editor sections. */
@@ -186,15 +193,11 @@ interface GraphSectionSchemaOptions {
  */
 const graphSectionSchema = (opts: GraphSectionSchemaOptions): HaFormSchema => {
   const fields: HaFormSchema[] = [
-    {
-      name: 'presentation',
-      label: 'Display',
-      selector: {
-        select: {
-          options: selectOptions(GRAPH_PRESENTATIONS, PRESENTATION_LABELS),
-        },
-      },
-    },
+    selectSchema(
+      'presentation',
+      'Display',
+      selectOptions(GRAPH_PRESENTATIONS, PRESENTATION_LABELS),
+    ),
   ];
   if (opts.presentation !== 'off') {
     fields.push(
@@ -205,39 +208,23 @@ const graphSectionSchema = (opts: GraphSectionSchemaOptions): HaFormSchema => {
           entity: { multiple: true, reorder: true, filter: opts.entityFilter },
         },
       },
-      {
-        name: 'collapsed',
-        label: 'Start collapsed',
-        selector: { boolean: {} },
-      },
+      booleanSchema('collapsed', 'Start collapsed'),
     );
   }
   if (opts.presentation === 'graph') {
     fields.push(
-      {
-        name: 'graph_type',
-        label: 'Graph type',
-        selector: {
-          select: {
-            options: selectOptions(GRAPH_TYPES, GRAPH_TYPE_LABELS),
-          },
-        },
-      },
+      selectSchema(
+        'graph_type',
+        'Graph type',
+        selectOptions(GRAPH_TYPES, GRAPH_TYPE_LABELS),
+      ),
       ...(opts.graphType === 'statistics'
         ? statisticsGraphSchema(opts.prefix, opts.statOptions)
         : historyGraphSchema(opts.prefix)),
-      {
-        name: 'hide_names',
-        label: 'Hide pet names',
-        selector: { boolean: {} },
-      },
+      booleanSchema('hide_names', 'Hide pet names'),
     );
     if (opts.wholeNumbers)
-      fields.push({
-        name: 'whole_numbers',
-        label: 'Whole-number axis',
-        selector: { boolean: {} },
-      });
+      fields.push(booleanSchema('whole_numbers', 'Whole-number axis'));
   }
   return {
     name: opts.name,
@@ -269,7 +256,6 @@ const cleanGraphSection = (
   }
 
   const isDefault: Partial<Record<keyof GraphSectionConfig, boolean>> = {
-    hide: !section.hide,
     collapsed: !section.collapsed,
     hide_names: !section.hide_names,
     whole_numbers: !section.whole_numbers,
@@ -295,9 +281,7 @@ const cleanGraphSection = (
     }
   }
 
-  if (section.presentation === fallback && Object.keys(section).length === 1) {
-    delete section.presentation;
-  }
+  if (section.presentation === fallback) delete section.presentation;
   if (Object.keys(section).length === 0) {
     delete config[key];
   }

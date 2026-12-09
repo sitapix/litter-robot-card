@@ -1,34 +1,68 @@
+import { hasFeature } from '@/config/feature';
+import { WIDE } from '@cards/components/breakpoints';
 import type { HomeAssistant } from '@hass/types';
 import type { Config } from '@type/config';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import type { GaugeLayout } from './gauge';
 
 /** The litter and waste gauges, side by side (via litter-robot-gauge). */
 @customElement('litter-robot-robot-levels')
 export class LitterRobotRobotLevels extends LitElement {
   static override readonly styles = css`
+    /*
+     * The gauges share a line in equal parts for as long as each has room
+     * for everything it says, and go one above the other once either does
+     * not. Their own content decides that, at whatever size the text is set
+     * and whatever the reading is; no width is written down.
+     */
     .levels {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
       padding: var(--litter-robot-levels-padding, 0);
       box-sizing: border-box;
     }
-    .levels.meter {
-      padding: 0;
-    }
-    .levels.single {
-      grid-template-columns: minmax(0, 1fr);
-    }
     litter-robot-gauge {
-      min-width: 0;
+      flex: 1 1 0;
+      min-width: fit-content;
+      max-width: 100%;
     }
-    @container (max-width: 240px) {
-      .levels {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 5px;
+    /*
+     * With each reading in its label's line the card's width decides, so a
+     * warning sign or a longer number never moves a level: one above the
+     * other, until there is room for both at their longest.
+     */
+    :host(:is([stacked], [inline])) .levels {
+      flex-direction: column;
+      flex-wrap: nowrap;
+    }
+    :host(:is([stacked], [inline])) litter-robot-gauge {
+      flex: none;
+      min-width: 0;
+      /* the width decides here, so a reading holds no room in reserve */
+      --litter-robot-reading-reserve: 0px;
+    }
+    /* the mini card's shorter style: the number alone, sharing a line */
+    :host([inline]) {
+      --litter-robot-inline-qualifier: none;
+    }
+    @container (min-width: 22.5rem) {
+      :host([inline]) .levels {
+        flex-direction: row;
+      }
+      :host([inline]) litter-robot-gauge {
+        flex: 1 1 0;
+      }
+    }
+    /* on a wide card the stacked style has room for both side by side */
+    @container (min-width: ${WIDE}) {
+      :host([stacked]) .levels {
+        flex-direction: row;
+        column-gap: 24px;
+      }
+      :host([stacked]) litter-robot-gauge {
+        flex: 1 1 0;
       }
     }
   `;
@@ -49,9 +83,13 @@ export class LitterRobotRobotLevels extends LitElement {
   @property({ attribute: false })
   wasteCueSaid = false;
 
-  /** Full meters show the reading large; compact bars show it beside the label. */
-  @property({ attribute: false })
-  layout: GaugeLayout = 'bar';
+  /** The two levels sharing a line where the card is wide enough, numbers alone. */
+  @property({ type: Boolean, reflect: true })
+  inline = false;
+
+  /** One level above the other, which sets each reading in its label's line. */
+  @property({ type: Boolean, reflect: true })
+  stacked = false;
 
   override render() {
     const gauge = (kind: 'litter' | 'waste', entity: string | null) =>
@@ -59,7 +97,7 @@ export class LitterRobotRobotLevels extends LitElement {
         `${entity}|${kind === 'litter' ? this.litter_state : ''}`,
         html`<litter-robot-gauge
           kind=${kind}
-          .layout=${this.layout}
+          ?inline=${this.stacked || this.inline}
           .hass=${this.hass}
           .config=${this.config}
           .entity=${entity}
@@ -75,9 +113,12 @@ export class LitterRobotRobotLevels extends LitElement {
       this.waste_drawer ? gauge('waste', this.waste_drawer) : nothing,
     ].filter((entry) => entry !== nothing);
     if (!gauges.length) return nothing;
+    const tanks = hasFeature(this.config, 'tank_gauges');
 
     return html`<div
-      class="levels ${this.layout} ${gauges.length === 1 ? 'single' : ''}"
+      class="levels ${tanks ? 'tanks' : ''} ${
+        gauges.length === 1 ? 'single' : ''
+      }"
     >
       ${gauges}
     </div>`;

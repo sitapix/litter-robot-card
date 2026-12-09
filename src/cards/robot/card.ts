@@ -6,9 +6,10 @@ import '@/cards/components/hopper/hopper';
 import '@/cards/components/pet-states/pet-states';
 import '@/cards/components/status-panel/status-panel';
 import '@/cards/components/status/status';
-import type { GaugeLayout } from '@/cards/components/toilet-levels/gauge';
 import '@/cards/components/visit-log/visit-log';
+import { choiceOf } from '@/config/choice';
 import { hasFeature } from '@/config/feature';
+import { isLargePicture } from '@/config/picture';
 import { assertConfig } from '@/config/validate';
 import type { DutyReport, PetReport } from '@/types/types';
 import { chipStyles } from '@cards/components/chip-styles';
@@ -19,24 +20,25 @@ import { styles } from '@cards/robot/styles';
 import { dutyEntityIds } from '@common/duty-entities';
 import {
   DEFAULT_GRID_OPTIONS,
-  legacyLayoutOptions,
   type LovelaceGridOptions,
-  type LovelaceLayoutOptions,
 } from '@common/grid-options';
 import { entitiesChanged } from '@common/hass-changed';
 import { reportedHopperInstallation } from '@common/hopper-status';
 import { isLitterRobotCleaning } from '@common/litterrobot-status';
 import { LITTERROBOT_PLATFORM, makeupChanged } from '@common/pet-entities';
-import { resolveFooterSlots } from '@common/resolve-footer-items';
+import {
+  resolveFooterSlots,
+  type FooterSlot,
+} from '@common/resolve-footer-items';
 import { robotHeadline, type RobotHeadline } from '@common/robot-headline';
-import { accessoryFamily } from '@common/robot-model';
+import { accessoryFamily, artworkChoice } from '@common/robot-model';
 import { graphPresentation } from '@delegates/utils/graph-config';
 import { herdKitties, petKey } from '@delegates/utils/herd-kitties';
 import { scoopDroppings } from '@delegates/utils/scoop-droppings';
 import { moreInfo } from '@hass/events/more-info';
 import { stateDisplay } from '@hass/render/state-display';
 import type { HomeAssistant } from '@hass/types';
-import { DEFAULT_CONTROLS_STYLE, type Config } from '@type/config';
+import type { Config } from '@type/config';
 import equal from 'fast-deep-equal';
 import {
   html,
@@ -47,11 +49,8 @@ import {
 } from 'lit';
 import { state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import {
-  resolveGlobeMotion,
-  resolveRampImage,
-  resolveRobotImage,
-} from './assets';
+import { styleMap } from 'lit/directives/style-map.js';
+import { resolveGlobeMotion, resolveRamp, resolveRobotImage } from './artwork';
 import './globe-motion';
 
 export class LitterRobotCard extends LitElement {
@@ -95,6 +94,12 @@ export class LitterRobotCard extends LitElement {
    * draws again for theirs too.
    */
   private _watched: (string | undefined)[] = [];
+
+  /**
+   * The footer's items. Kept while they are the same, so the footer draws
+   * again only for its own entities.
+   */
+  private _footer: FooterSlot[] = [];
 
   /**
    * Home Assistant instance
@@ -172,6 +177,11 @@ export class LitterRobotCard extends LitElement {
     const herded = wantsPets ? herdKitties(hass) : [];
     if (!equal(herded, this._pets)) this._pets = herded;
 
+    const footer = this._duty
+      ? resolveFooterSlots(this._config, this._duty)
+      : [];
+    if (!equal(footer, this._footer)) this._footer = footer;
+
     this._watched = [
       ...(this._duty ? dutyEntityIds(this._duty) : []),
       // a photo's link is replaced every few minutes
@@ -202,11 +212,6 @@ export class LitterRobotCard extends LitElement {
    */
   getGridOptions(): LovelaceGridOptions {
     return DEFAULT_GRID_OPTIONS;
-  }
-
-  /** The same, for sections dashboards before Home Assistant 2024.11. */
-  getLayoutOptions(): LovelaceLayoutOptions {
-    return legacyLayoutOptions(this.getGridOptions());
   }
 
   /**
@@ -347,32 +352,30 @@ export class LitterRobotCard extends LitElement {
   }
 
   /**
-   * Renders the robot photo, or nothing when the `hide_image` feature is on.
-   * With no art the hero collapses to its info column.
+   * Renders the robot photo. Whether there is one is each layout's own
+   * question: the full card's `hide_image`, the mini card's `mini_image`.
    * @param {DutyReport} duty - The resolved duty report
    * @param {RobotHeadline} [headline] - What the robot is doing, on the full
    * card, where its globe may turn; the mini photo is too small for it
-   * @returns {TemplateResult | typeof nothing} The photo, or nothing
+   * @returns {TemplateResult} The photo
    */
   private _renderPhoto(
     duty: DutyReport,
     headline?: RobotHeadline,
-  ): TemplateResult | typeof nothing {
-    if (hasFeature(this._config, 'hide_image')) {
-      return nothing;
-    }
-
+  ): TemplateResult {
     const color = this._config?.color;
+    // a model chosen for the picture stands in for the device's own
+    const artwork = artworkChoice(this._config);
     // asked for, and only for the one robot the illustration was drawn for
     const motion =
       headline && hasFeature(this._config, 'animate_cleaning')
-        ? resolveGlobeMotion(duty.model, duty.serial_number, color)
+        ? resolveGlobeMotion(duty.model, duty.serial_number, color, artwork)
         : undefined;
-    const setting = this._config?.hopper_artwork ?? 'auto';
+    const setting = choiceOf(this._config, 'hopper_artwork');
     const withHopper =
       setting === 'installed' || (setting === 'auto' && this._reportedHopper);
     const robot = html`<img
-        src=${resolveRobotImage(duty.model, duty.serial_number, color, withHopper)}
+        src=${resolveRobotImage(duty.model, duty.serial_number, color, withHopper, artwork)}
         alt=""
         loading="lazy"
       />${
@@ -384,18 +387,15 @@ export class LitterRobotCard extends LitElement {
             ></litter-robot-globe-motion>`
           : nothing
       }`;
-    const ramp =
-      this._config?.show_ramp &&
-      accessoryFamily(duty.model, duty.serial_number);
-    if (!ramp) return robot;
+    const rampColor = choiceOf(this._config, 'ramp');
+    const family =
+      rampColor !== 'none' &&
+      accessoryFamily(duty.model, duty.serial_number, artwork);
+    if (!family) return robot;
+    const ramp = resolveRamp(family, rampColor === 'auto' ? color : rampColor);
     return html`<span class="ramped-photo">
-      <span class="ramp-robot">${robot}</span>
-      <img
-        class="ramp"
-        src=${resolveRampImage(ramp, color)}
-        alt=""
-        loading="lazy"
-      />
+      <span class="ramp-robot" style=${styleMap(ramp.photo)}>${robot}</span>
+      <img class="ramp" src=${ramp.src} alt="" loading="lazy" />
     </span>`;
   }
 
@@ -435,7 +435,7 @@ export class LitterRobotCard extends LitElement {
                 ${this._renderTitle(title, controls)}
                 ${this._renderStatus(this._duty, headline)}
               </div>
-              ${this._renderLevels(this._duty, headline, 'meter')}
+              ${this._renderLevels(this._duty, headline)}
             </div>
             ${actions}
           `,
@@ -450,13 +450,23 @@ export class LitterRobotCard extends LitElement {
             ${this._renderTitle(title, controls)}
             ${this._renderStatus(this._duty, headline)}
           </div>
-          ${this._renderLevels(this._duty, headline, 'bar')} ${actions}
+          ${this._renderLevels(
+            this._duty,
+            headline,
+            choiceOf(this._config, 'mini_levels') === 'stacked'
+              ? 'stacked'
+              : 'inline',
+          )}
+          ${actions}
         `,
         'mini',
       );
     }
 
-    const art = this._renderPhoto(this._duty, headline);
+    // with no art the hero collapses to its info column
+    const art = hasFeature(this._config, 'hide_image')
+      ? nothing
+      : this._renderPhoto(this._duty, headline);
 
     const graphs = [
       renderPetHistory(
@@ -475,16 +485,36 @@ export class LitterRobotCard extends LitElement {
       ),
     ].filter((graph): graph is TemplateResult => graph !== nothing);
 
+    // a large picture takes the card's trailing side, when there is one to show
+    const large = art !== nothing && isLargePicture(this._config);
+    const side =
+      choiceOf(this._config, 'picture_side') === 'left' ? 'start' : 'end';
+
     return this._renderCard(
       this._duty,
       html`
-        <div class="hero">
-          ${art === nothing ? nothing : html`<div class="robot-image-stack">${art}</div>`}
+        <div class=${large ? `hero side ${side}` : 'hero'}>
+          ${
+            art === nothing
+              ? nothing
+              : html`<div class="robot-image-stack">
+                  <div class="robot-photo-fit">
+                    <div class="robot-photo">${art}</div>
+                  </div>
+                </div>`
+          }
           <div class="hero-heading">
             ${this._renderTitle(title, this._renderControls(this._duty))}
             ${this._renderStatus(this._duty, headline)}
           </div>
-          ${this._renderLevels(this._duty, headline, 'meter')}
+          ${this._renderLevels(
+            this._duty,
+            headline,
+            // tanks are small pictures of their own, at home side by side
+            large && !hasFeature(this._config, 'tank_gauges')
+              ? 'stacked'
+              : 'large',
+          )}
           ${this._renderActions(this._duty)}
         </div>
         ${this._renderDetails(this._duty, graphs)}
@@ -495,7 +525,9 @@ export class LitterRobotCard extends LitElement {
   private _renderLevels(
     duty: DutyReport,
     headline: RobotHeadline,
-    layout: GaugeLayout,
+    // each reading large above its rail, or in its label's line: one level
+    // above the other, or the two sharing a line where the card has room
+    readings: 'large' | 'stacked' | 'inline' = 'large',
   ): TemplateResult {
     return html`<litter-robot-robot-levels
       .hass=${this._hass}
@@ -504,14 +536,15 @@ export class LitterRobotCard extends LitElement {
       .litter_state=${duty.litter_state ?? null}
       .waste_drawer=${duty.waste_drawer}
       .wasteCueSaid=${headline.wasteCueSaid}
-      .layout=${layout}
+      .stacked=${readings === 'stacked'}
+      .inline=${readings === 'inline'}
     ></litter-robot-robot-levels>`;
   }
 
   private _renderCard(duty: DutyReport, face: TemplateResult, layout = '') {
     // as a popover the controls stand over the dashboard, and the card's own
     // face stays as it is underneath
-    const style = this._config.controls_style ?? DEFAULT_CONTROLS_STYLE;
+    const style = choiceOf(this._config, 'controls_style');
     const popover = style !== 'card';
     const covered = this._controlsOpen && !popover;
     const panel = this._controlsOpen
@@ -519,6 +552,7 @@ export class LitterRobotCard extends LitElement {
       : nothing;
     return html`<ha-card
       class=${layout}
+      data-buttons=${choiceOf(this._config, 'button_style')}
       ?data-controls-open=${covered}
       @open-controls=${(event: Event) => {
         this._controlsAnchor =
@@ -592,7 +626,7 @@ export class LitterRobotCard extends LitElement {
     graphs: TemplateResult[],
   ): TemplateResult | typeof nothing {
     const pets = this._listedPets;
-    const footer = resolveFooterSlots(this._config, duty);
+    const footer = this._footer;
     if (!pets.length && !graphs.length && !footer.length) {
       return nothing;
     }

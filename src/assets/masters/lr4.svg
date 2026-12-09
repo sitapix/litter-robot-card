@@ -9,17 +9,12 @@
     .light .rim { fill: #ebebeb; }
     .light .edge { fill: #bdbdbd; }
     .light .guard { fill: #f2f2f2; }
-    .light .under { fill: #adadad; }
     .light .seal { fill: #777777; }
     .light .socket { fill: #9e9e9e; }
     .light .ceiling { fill: #adadad; }
-    .light .wall { fill: #303030; }
-    .light .shadow { fill: #242424; }
-    .light .scoop { fill: #414141; }
-    .light .well { fill: #282828; }
-    .light .floor { fill: #373737; }
     .light .hole { fill: #242424; }
     .light .step { fill: #eaeaea; }
+    .light .step-under { fill: #d2d2d1; }
     .light .tread { fill: #303030; }
     .light .groove { fill: #212121; }
     .light .slot { fill: #656565; }
@@ -28,8 +23,6 @@
     .light .lit-line { fill: none; stroke: #f8f8f8; }
     .light .seal-line { fill: none; stroke: #777777; }
     .light .under-line { fill: none; stroke: #adadad; }
-    .light .groove-line { fill: none; stroke: #212121; }
-    .light .shadow-line { fill: none; stroke: #242424; }
     .dark .shell { fill: #474749; }
     .dark .side { fill: #3e3e40; }
     .dark .heel { fill: #353537; }
@@ -37,27 +30,21 @@
     .dark .rim { fill: #555557; }
     .dark .edge { fill: #3c3c3e; }
     .dark .guard { fill: #4b4b4d; }
-    .dark .under { fill: #303032; }
     .dark .seal { fill: #252527; }
     .dark .socket { fill: #333335; }
     .dark .ceiling { fill: #303032; }
-    .dark .wall { fill: #1b1b1d; }
-    .dark .shadow { fill: #141416; }
-    .dark .scoop { fill: #2e2e30; }
-    .dark .well { fill: #202022; }
-    .dark .floor { fill: #2a2a2c; }
     .dark .hole { fill: #19191b; }
     .dark .step { fill: #3b3b3d; }
-    .dark .tread { fill: #555557; }
-    .dark .groove { fill: #3a3a3c; }
+    .dark .step-under { fill: #303032; }
+    .dark .tread { fill: #323234; }
+    .dark .groove { fill: #222224; }
     .dark .slot { fill: #373739; }
     .dark .highlight { fill: #68686b; }
     .dark .edge-line { fill: none; stroke: #3c3c3e; }
     .dark .lit-line { fill: none; stroke: #69696b; }
     .dark .seal-line { fill: none; stroke: #252527; }
     .dark .under-line { fill: none; stroke: #303032; }
-    .dark .groove-line { fill: none; stroke: #3a3a3c; }
-    .dark .shadow-line { fill: none; stroke: #141416; }
+    .light .liner-dark, .dark .liner-light { display: none; }
   </style>
   <defs>
     <path id="cabinet" d="M211 8 C168 10 132 33 96 61 C58 85 28 117 16 150 C4 185 8 228 22 264 Q32 290 44 307 L57 397 Q63 442 82 460 C101 477 135 490 165 495 C191 498 236 488 267 477 Q312 464 327 451 Q343 432 353 383 L371 256 L335 91 Z"/>
@@ -67,8 +54,8 @@
     <path id="liner" d="M152 79 C170 57 198 46 219 49 C268 52 303 77 322 109 C336 132 344 165 344 197 Q345 215 340 234 L297 257 L177 264 L144 175 Z"/>
     <clipPath id="liner-clip"><use xlink:href="#liner"/></clipPath>
     <clipPath id="mouth-clip"><use xlink:href="#mouth"/></clipPath>
-    <path id="pad" d="M198 380 Q241 377 289 365 Q331 355 347 346 Q361 350 381 367 Q390 374 389 380 Q386 389 360 395 C326 405 284 411 264 408 C238 405 213 393 198 383 Q196 381 198 380 Z"/>
-    <pattern id="tread-dots" width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.21 .7 .40 10 5)">
+    <path id="pad" d="M-73.5 0 Q0 1.4 73 0 Q75 0 75 3 L75 13 C75 26 69 36 55 40 C40 44 18 44 -6 44 C-28 44 -47 42 -58 37 C-69 32 -74 21 -74 8 L-74 2 Q-74 .5 -73.5 0 Z"/>
+    <pattern id="tread-dots" width="3.6" height="3.6" patternUnits="userSpaceOnUse">
       <circle class="groove" cx="1.3" cy="1.3" r=".78"/>
     </pattern>
   </defs>
@@ -79,7 +66,7 @@
       <path class="heel" d="M50 394 C59 446 78 471 114 483 L170 497 L272 481 L289 466 C239 484 174 486 145 478 Q82 462 68 432 Z"/>
       <path class="front" d="M170 295 Q187 309 210 324 L347 283 L373 248 L363 383 L334 463 Q268 485 208 488 C191 487 183 478 177 464 C171 444 169 414 169 385 Z"/>
       <path class="edge-line" stroke-width=".95" d="M0 228 Q58 202 116 178 M170 304 Q170 349 169 385 M169 385 Q170 438 179 462 Q186 485 206 487 C255 488 312 469 330 454"/>
-      <path class="seal-line" stroke-width="1.05" d="M169 385 Q189 382 207 381 M80 458 Q111 482 165 494"/>
+      <path class="seal-line" stroke-width="1.05" d="M169 385.27 L352 346.80 M80 458 Q111 482 165 494"/>
     </g>
     <use xlink:href="#cabinet" class="edge-line" stroke-width=".65"/>
     <g id="bonnet-latch" transform="matrix(1 0 0 1 -12.09858 -1)">
@@ -98,14 +85,10 @@
     <g clip-path="url(#mouth-clip)">
       <path class="socket" d="M229 34 C277 30 324 82 346 145 Q360 181 359 218 L342 227 L294 83 Z"/>
       <g id="recessed-liner" transform="translate(-3.5 -.6)" clip-path="url(#liner-clip)">
-        <use xlink:href="#liner" class="wall"/>
-        <path class="scoop" d="M153 103 Q161 74 183 55 Q205 55 226 67 Q238 72 242 82 C226 85 215 94 203 106 Q193 120 184 118 L151 110 Z"/>
-        <path class="shadow" d="M158 103 Q170 74 183 63 Q205 64 221 74 L236 82 Q216 86 202 103 Q194 114 186 114 Z"/>
-        <path class="well" d="M153 227 Q215 211 246 186 C273 165 290 144 302 113 Q311 107 322 99 L360 124 L350 245 L222 270 Z"/>
-        <path class="floor" d="M159 223 C213 213 258 204 293 190 Q316 181 345 167 L350 238 L268 263 L168 263 Z"/>
-        <path class="well" d="M282 249 Q294 231 303 210 C310 193 311 186 318 179 Q316 192 313 205 C310 222 314 232 319 238 L307 252 Z"/>
-        <path class="shadow-line" stroke-width="1" d="M165 221 C229 207 285 200 341 169 M307 182 L302 150 Q301 145 305 142 L319 129"/>
-        <path class="shadow" d="M177 245 Q259 255 341 225 L351 217 L355 247 L268 275 Z"/>
+        <svg x="143" y="46" width="205" height="214" viewBox="200 100 257 256" preserveAspectRatio="none">
+          <image class="liner-light" xlink:href="lr5-liner-white.png" x="190" y="74" width="292" height="292"/>
+          <image class="liner-dark" xlink:href="lr5-liner-black.png" x="190" y="74" width="292" height="292"/>
+        </svg>
       </g>
       <g id="curtain-sensor-apertures">
         <ellipse class="hole" cx="207.8" cy="39.3" rx="4.3" ry="1.55" transform="rotate(-23 207.8 39.3)"/>
@@ -117,11 +100,87 @@
     <path class="edge-line" stroke-width=".8" d="M169 210 C183 257 210 292 244 307 C268 318 296 315 318 301"/>
     <path class="lit-line" stroke-width="1.05" d="M191 246 C227 259 300 254 342 233"/>
   </g>
-  <g id="forward-step" transform="matrix(0.976 0.09702 0.068 1.00739 -32.20955 -19.01816)" stroke-linejoin="round">
-    <path class="under" d="M198 380 L346 347 Q359 352 379 367 Q391 373 390 382 L387 399 Q385 411 375 417 C349 432 298 441 266 439 Q230 435 209 419 Q203 415 202 406 Z"/>
-    <path class="step" d="M198 381 Q253 398 289 386 L383 374 L389 380 L386 400 Q384 408 377 412 C350 426 303 437 269 436 Q234 433 210 417 Q205 413 204 401 Z"/>
-    <use xlink:href="#pad" class="tread"/>
-    <use xlink:href="#pad" fill="url(#tread-dots)"/>
-    <use xlink:href="#pad" class="groove-line" stroke-width=".7"/>
+  <!-- The origin sits at the center of the fence. The drawer extends
+       forward on the horizontal plane below the mounted ramp. -->
+  <g id="entrance-hardware" transform="translate(281.1 252)" stroke-linejoin="round" stroke-linecap="round">
+    <g id="drawer-step" transform="matrix(1 -.2 0 1 0 0) translate(-16 112.5)">
+      <path class="step-under" d="M-74 0 L73 0 Q85 1 101 13 Q106 17 106 23 L105 32 Q104 41 94 44 C81 50 52 52 23 52 C-8 52 -32 49 -47 43 Q-65 36 -70 23 Z"/>
+      <path class="step" d="M-74 0 L73 0 C84 1 96 9 103 14 Q107 17 106 22 L105 31 Q104 38 94 41 C78 47 54 49 22 49 C-8 49 -32 46 -46 40 Q-61 34 -66 25 Q-71 14 -74 1 Z"/>
+      <g transform="matrix(1 0 1 .72 0 0)">
+        <use xlink:href="#pad" class="tread"/>
+        <use xlink:href="#pad" fill="url(#tread-dots)"/>
+      </g>
+    </g>
+    <!-- Between the hinge tabs, the top roll overlaps the lower curve of the
+         opening. The reference photo shows the robot from the opposite side. -->
+    <g id="access-ramp" display="none" transform="matrix(-.655 .005 -.035 .664 0 -7.5) translate(-742 -435)" stroke-linejoin="round" stroke-linecap="round">
+      <style>
+        .light .saddle { fill: #d6d5d1; } .dark .saddle { fill: #353537; }
+        .light .saddle-back { fill: #aaa9a5; } .dark .saddle-back { fill: #242426; }
+        .light .wall-lit { stop-color: #d9d8d3; } .dark .wall-lit { stop-color: #39393b; }
+        .light .wall-shade { stop-color: #c1c0ba; } .dark .wall-shade { stop-color: #232325; }
+        .light .deck-lit { stop-color: #e3e2dc; } .dark .deck-lit { stop-color: #49494b; }
+        .light .deck-mid { stop-color: #d5d4cf; } .dark .deck-mid { stop-color: #3c3c3e; }
+        .light .deck-shade { stop-color: #c2c1bb; } .dark .deck-shade { stop-color: #303032; }
+        .light .apron-lit { stop-color: #e3e2dd; } .dark .apron-lit { stop-color: #474749; }
+        .light .apron-mid { stop-color: #d7d6d0; } .dark .apron-mid { stop-color: #3d3d40; }
+        .light .apron-shade { stop-color: #c7c6c0; } .dark .apron-shade { stop-color: #343436; }
+        .light .far-foot { stop-color: #c0bfb9; } .dark .far-foot { stop-color: #242426; }
+        .light .far-foot-edge { stop-color: #c7c6c0; } .dark .far-foot-edge { stop-color: #353537; }
+        .light .near-foot-edge { fill: #d5d4cf; } .dark .near-foot-edge { fill: #373739; }
+        .light .rail-lit { fill: #e9e8e3; } .dark .rail-lit { fill: #59595b; }
+        .light .well-edge { stroke: #9b9a93; } .dark .well-edge { stroke: #151516; }
+        .light .skin-grain { fill: #807f7a; } .dark .skin-grain { fill: #131315; }
+      </style>
+      <defs>
+        <linearGradient id="far-wall" gradientUnits="userSpaceOnUse" x1="397" y1="733" x2="576" y2="468">
+          <stop class="wall-shade"/><stop offset=".62" class="wall-shade"/><stop offset="1" class="wall-lit"/>
+        </linearGradient>
+        <!-- One molded walking surface. Soft changes in light describe the two
+             curved risers, and its far edge traces their profile against the wall. -->
+        <linearGradient id="deck-light" gradientUnits="userSpaceOnUse" x1="676" y1="440" x2="612" y2="800">
+          <stop class="deck-mid"/><stop offset=".036" class="deck-lit"/>
+          <stop offset=".14" class="deck-mid"/><stop offset=".30" class="deck-shade"/>
+          <stop offset=".345" class="deck-shade"/><stop offset=".393" class="deck-mid"/>
+          <stop offset=".435" class="deck-lit"/><stop offset=".459" class="deck-lit"/>
+          <stop offset=".534" class="deck-mid"/><stop offset=".685" class="deck-shade"/>
+          <stop offset=".746" class="deck-shade"/><stop offset=".807" class="deck-mid"/>
+          <stop offset=".905" class="deck-lit"/><stop offset="1" class="deck-mid"/>
+        </linearGradient>
+        <linearGradient id="front-shell" gradientUnits="userSpaceOnUse" x1="360" y1="744" x2="694" y2="878">
+          <stop class="apron-mid"/><stop offset=".45" class="apron-lit"/>
+          <stop offset=".80" class="apron-mid"/><stop offset="1" class="apron-shade"/>
+        </linearGradient>
+        <linearGradient id="foot-shading" gradientUnits="userSpaceOnUse" x1="306" y1="815" x2="315" y2="845">
+          <stop offset=".70" class="far-foot"/><stop offset=".96" class="far-foot-edge"/>
+        </linearGradient>
+        <linearGradient id="near-wall" gradientUnits="userSpaceOnUse" x1="802" y1="520" x2="644" y2="910">
+          <stop class="wall-shade" stop-opacity=".85"/><stop offset=".55" class="wall-shade" stop-opacity=".42"/><stop offset=".85" class="wall-shade" stop-opacity="0"/>
+        </linearGradient>
+        <pattern id="molded-grain" width="6" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+          <path class="skin-grain" opacity=".12" d="M.9 .8h1v.7h-1z M4 3.2h.8v.6H4z"/>
+        </pattern>
+        <path id="near-flank" d="M832 443 Q837 445 833 455 L814 463 Q806 467 802 479 C786 514 775 550 768 580 C765 596 760 605 751 608 L742 612 C726 665 703 724 691 777 C680 822 678 854 682 894 L685 925 Q685 938 673 946 C655 957 630 963 609 963 Q606 963 603 961 C631 950 642 939 643 922 L638 861 C635 830 627 808 611 795 Q627 789 637 771 C672 703 718 573 750 493 C762 463 771 454 792 450 Z"/>
+        <path id="walking-surface" d="M603 447 C617 441 633 438 644 429 Q649 425 654 425 C676 430 704 438 731 441 C760 445 791 446 816 443 L825 443 Q813 447 802 453 C758 541 705 698 649 783 Q634 810 594 804 C489 793 392 766 339 735 L335 725 Q342 716 367 712 L421 702 C440 699 450 692 454 673 C460 645 464 615 470 597 Q474 583 488 578 C510 570 537 570 556 563 C571 558 576 546 579 532 C583 512 588 477 594 458 Q597 451 603 447 Z"/>
+      </defs>
+      <g id="fence-hinge">
+        <path class="saddle-back" d="M634 427 Q642 421 652 421 C655 421 658 422 662 423 C682 430 706 435 731 438 C760 442 789 444 816 441 Q821 440.5 824 442 L829 452 Q811 461 787 465 L628 448 Z"/>
+        <path class="saddle" d="M638 427 Q645 423 651 423 C655 423 659 424 663 425 C684 432 706 437 731 440 C760 444 790 446 816 443 L826 443 L828 449 Q812 457 792 457 C744 456 684 444 640 443 Z"/>
+      </g>
+      <!-- The far wall is behind the entire stair. Its inner face stays visible
+           between the diagonal rail and each rounded riser. -->
+      <path fill="url(#far-wall)" d="M651 424 Q649 420 640 422 L610 427 C593 429 583 435 570 450 C496 537 389 637 325 710 Q318 719 319 729 L337 746 L616 805 L792 450 C744 448 695 438 653 437 Z"/>
+      <path class="rail-lit" d="M651 423 Q649 420 638 422 L610 427 C591 430 580 437 568 451 C486 545 390 638 326 708 Q320 715 318 722 L330 728 Q331 720 340 711 C410 632 501 545 577 456 C590 441 601 434 613 432 L650 427 Z"/>
+      <use xlink:href="#walking-surface" class="well-edge" fill="none" stroke-width="3" opacity=".40"/>
+      <use xlink:href="#walking-surface" fill="url(#deck-light)"/>
+      <use xlink:href="#walking-surface" fill="url(#molded-grain)"/>
+      <!-- The far foot has a continuous molded edge inside the front cutout. -->
+      <path fill="url(#foot-shading)" d="M310 790 Q335 782 359 800 Q364 805 359 811 C349 820 348 824 342 832 C337.5 838 334.5 840 327 842 C318 844.4 307.5 846.8 301 849 Q300.5 849.2 300.1 849 L304 834 Z"/>
+      <path fill="url(#front-shell)" d="M319 714 C332 731 373 747 415 760 C465 776 534 792 581 792 C610 793 622 783 637 761 L688 749 Q673 804 677 865 L683 923 Q687 935 677 944 C662 955 631 963 609 964 Q600 964 596 954 C587 932 580 906 564 889 C552 874 535 865 511 858 C447 840 393 820 351 805 C330 798 321 798 315 810 Q306 827 301 849 Q299 851 300 842 Z"/>
+      <use xlink:href="#near-flank" fill="url(#front-shell)"/>
+      <use xlink:href="#near-flank" fill="url(#near-wall)"/>
+      <path class="rail-lit" d="M831 444 Q834 444 833 447 L806 455 C780 459 773 464 761 491 C726 574 680 708 644 775 C631 798 608 804 582 801 C497 796 397 763 351 743 Q322 730 318 721 L321 713 Q332 727 354 736 C414 763 513 790 579 793 C611 795 624 785 636 765 C671 696 717 568 751 486 C762 459 773 451 793 448 Z"/>
+      <path class="near-foot-edge" d="M599 955 Q605 961 613 960 C631 959 656 954 672 947 Q664 955 643 960 Q621 966 606 964 Q601 964 599 960 Z"/>
+    </g>
   </g>
 </svg>

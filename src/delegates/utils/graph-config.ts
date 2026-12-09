@@ -22,8 +22,8 @@ import {
 
 /**
  * The user-supplied graph slice of the card config. Both `config.chonk` and
- * `config.visits` satisfy this structurally; `kitties` and `hide` are
- * deliberately omitted since the card resolves those before rendering.
+ * `config.visits` satisfy this structurally; `kitties` is deliberately
+ * omitted since the card resolves it before rendering.
  */
 export type GraphOptions = Pick<
   GraphSectionConfig,
@@ -38,13 +38,12 @@ export type GraphOptions = Pick<
   | 'whole_numbers'
 >;
 
-/** Explicitly configured graphs keep their detailed view on older dashboards. */
+/** How a section is shown: as it asks, or as its card shows one left unset. */
 export const graphPresentation = (
   section: GraphSectionConfig | undefined,
   fallback: 'off' | 'graph' = 'off',
 ): NonNullable<GraphSectionConfig['presentation']> =>
-  section?.presentation ??
-  (section?.hide ? 'off' : section ? 'graph' : fallback);
+  section?.presentation ?? fallback;
 
 /** Fallbacks applied when the matching {@link GraphOptions} key is unset. */
 export interface GraphDefaults {

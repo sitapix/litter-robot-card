@@ -13,7 +13,7 @@ export const visitLogStyles = css`
 
   .log {
     margin: 0;
-    padding: 4px 16px 0;
+    padding: 4px var(--litter-robot-inset, 16px) 0;
     list-style: none;
   }
 
@@ -67,7 +67,7 @@ export const visitLogStyles = css`
     ${pressDim}
     display: block;
     min-height: 44px;
-    margin: 0 16px 4px;
+    margin: 0 var(--litter-robot-inset, 16px) 4px;
     border-radius: 4px;
     color: var(--litter-robot-tint);
     font-size: 0.9375rem;
@@ -78,7 +78,7 @@ export const visitLogStyles = css`
 
   .note {
     margin: 0;
-    padding: 10px 16px 14px;
+    padding: 10px var(--litter-robot-inset, 16px) 14px;
     color: var(--litter-robot-label-secondary);
     font-size: 0.9375rem;
   }

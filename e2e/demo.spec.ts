@@ -37,6 +37,15 @@ const open = async (page: Page, view = ''): Promise<void> => {
 const tab = (page: Page, name: 'Status' | 'Device' | 'Picture' | 'Layout') =>
   page.locator('#tabs').getByText(name, { exact: true }).click();
 
+const chooseRobotColor = (page: Page, name: string) =>
+  page
+    .getByRole('radiogroup', { name: 'Robot color' })
+    .getByText(name, { exact: true })
+    .click();
+
+const rampPicker = (page: Page) =>
+  page.getByRole('combobox', { name: 'Ramp', exact: true });
+
 const status = (page: Page) =>
   page.locator('litter-robot-card litter-robot-litter-status');
 
@@ -177,12 +186,12 @@ test('the globe turns over the photo while a Litter-Robot 5 cleans', async ({
   await expect(clip).toHaveCount(0);
 });
 
-test('shows the matching ramp in the same photo slot when the switch is on', async ({
+test('shows the ramp in the same photo slot with its own color or the robot color', async ({
   page,
 }) => {
   await open(page);
   const card = page.locator('litter-robot-card');
-  const show = page.getByLabel('Show ramp');
+  const finish = rampPicker(page);
   const image = card.locator('.robot-image-stack img').first();
   const original = await image.boundingBox();
   // the model is the pretend robot's; the ramp and colour are the card's
@@ -194,9 +203,10 @@ test('shows the matching ramp in the same photo slot when the switch is on', asy
     await tab(page, 'Picture');
   };
   await tab(page, 'Picture');
-  await expect(show).not.toBeChecked();
-  await show.check();
   const ramp = card.locator('img.ramp');
+  await expect(finish).toHaveValue('none');
+  await expect(ramp).toHaveCount(0);
+  await finish.selectOption('auto');
   await expect(ramp).toHaveAttribute('src', /lr5-ramp-white/);
   await expect
     .poll(() => ramp.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -212,14 +222,143 @@ test('shows the matching ramp in the same photo slot when the switch is on', asy
     /lr5-pro-white/,
   );
   await model('lr4');
-  await page.getByText('Black', { exact: true }).click();
+  const body = card.locator('.ramp-robot img');
+  await finish.selectOption('black');
   await expect(ramp).toHaveAttribute('src', /lr4-ramp-black/);
+  await expect(body).toHaveAttribute('src', /lr4-white/);
+  await chooseRobotColor(page, 'Black');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-black/);
+  await finish.selectOption('white');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-white/);
+  await expect(body).toHaveAttribute('src', /lr4-black/);
   await page.getByRole('button', { name: 'Get YAML' }).click();
-  await expect(page.locator('#yaml')).toContainText('show_ramp: true');
+  await expect(page.locator('#yaml')).toContainText('ramp: white');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await expect(finish).toHaveValue('white');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-white/);
+  await finish.selectOption('auto');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-black/);
+  await finish.selectOption('none');
+  await expect(ramp).toHaveCount(0);
+  await expect(image).toHaveAttribute('src', /lr4-black/);
+  await page.getByRole('button', { name: 'Get YAML' }).click();
+  await expect(page.locator('#yaml')).not.toContainText('ramp');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await model('lre');
-  await expect(show).toBeHidden();
+  await expect(finish).toBeHidden();
   await expect(ramp).toHaveCount(0);
+});
+
+test('restores a mixed-color demo link in the mini Picture section', async ({
+  page,
+}) => {
+  await open(
+    page,
+    '#tab=picture&card=mini&mini_image=1&model=lr4&color=black&ramp=white',
+  );
+  const finish = rampPicker(page);
+  const ramp = page.locator('litter-robot-card img.ramp');
+  await expect(finish).toHaveValue('white');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-white/);
+  await page.getByRole('checkbox', { name: 'Robot photo' }).uncheck();
+  await expect(finish).toBeHidden();
+  await expect(ramp).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Robot photo' }).check();
+  await expect(finish).toHaveValue('white');
+  await expect(ramp).toHaveAttribute('src', /lr4-ramp-white/);
+});
+
+test('the LR4 ramp meets the entrance and fits the photographed footprint', async ({
+  page,
+}) => {
+  await open(page, '#model=lr4&tab=picture&ramp=auto');
+  const ramp = page.locator('litter-robot-card img.ramp');
+  for (const finish of ['White', 'Black']) {
+    await chooseRobotColor(page, finish);
+    await expect(ramp).toHaveAttribute(
+      'src',
+      new RegExp('lr4-ramp-' + finish.toLowerCase()),
+    );
+    const profile = await ramp.evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      const photo = image
+        .parentElement!.querySelector('.ramp-robot img')!
+        .getBoundingClientRect();
+      const frame = image.getBoundingClientRect();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+
+      // Landmarks from the installed-ramp reference, measured from the corner
+      // of a 560-wide robot photo. They exercise the card's placement as well
+      // as the shape of the foreground, in either finish.
+      const pixel = (x: number, y: number) =>
+        ctx.getImageData(
+          Math.round(
+            ((photo.left - frame.left + (x * photo.width) / 560) *
+              canvas.width) /
+              frame.width,
+          ),
+          Math.round(
+            ((photo.top - frame.top + (y * photo.width) / 560) *
+              canvas.height) /
+              frame.height,
+          ),
+          1,
+          1,
+        ).data;
+      return {
+        hinge: pixel(401, 352)[3],
+        // The rear edge covers the curved sill all the way to the far tab.
+        coversSill: [
+          [350, 351],
+          [380, 349],
+          [407, 346],
+          [429, 342],
+          [445, 339],
+          [457, 335],
+          [464, 333],
+        ].every(([x, y]) => pixel(x, y)[3] === 255),
+        nearFoot: pixel(458, 814)[3],
+        farFoot: pixel(761, 711)[3],
+        // Two points just inside the rounded edge and one below its taper.
+        farFootContour: [
+          pixel(737, 705)[3],
+          pixel(739, 711)[3],
+          pixel(735, 715)[3],
+        ],
+        // Sample the molded edges where the two feet meet the floor.
+        footFinishes: [pixel(473, 832), pixel(756, 715)].map(([red]) =>
+          red > 160 ? 'White' : 'Black',
+        ),
+        beneathApron: pixel(624, 764)[3],
+        behindNearRail: pixel(314, 570)[3],
+        beyondFrontFoot: pixel(803, 703)[3],
+        // Compare both ends of each landing with the rolled riser behind it.
+        treadRelief: [
+          [436, 503, 427, 448],
+          [580, 478, 506, 438],
+          [506, 653, 463, 586],
+          [684, 618, 606, 562],
+        ].every(([x, y, rx, ry]) => pixel(x, y)[0] > pixel(rx, ry)[0] + 6),
+      };
+    });
+    expect(profile).toEqual({
+      hinge: 255,
+      coversSill: true,
+      nearFoot: 255,
+      farFoot: 255,
+      farFootContour: [255, 255, 0],
+      footFinishes: [finish, finish],
+      beneathApron: 0,
+      behindNearRail: 0,
+      beyondFrontFoot: 0,
+      treadRelief: true,
+    });
+  }
 });
 
 test('gives the YAML for what is shown', async ({ page }) => {
@@ -268,7 +407,7 @@ test('changes just the rear silhouette for the hopper, independently of its stat
   await expect(body).toHaveAttribute('src', /lr5-white-no-hopper/);
   expect(await body.boundingBox()).toEqual(bounds);
   await expect(card).toContainText('Refill LitterHopper');
-  await page.getByLabel('Show ramp').check();
+  await rampPicker(page).selectOption('auto');
   await fit(model, 'lr4');
   await expect(body).toHaveAttribute('src', /lr4-white\.[^/]+\.avif/);
   const withRamp = await body.boundingBox();
@@ -283,10 +422,79 @@ test('changes just the rear silhouette for the hopper, independently of its stat
     /lr4-ramp-white/,
   );
   await fit(model, 'lr5-pro');
-  await page.getByText('Black', { exact: true }).click();
+  await chooseRobotColor(page, 'Black');
   await mode.selectOption('none');
   await expect(body).toHaveAttribute('src', /lr5-pro-black-no-hopper/);
   await fit(model, 'lre');
   await expect(mode).toBeHidden();
   await expect(card.locator('img.ramp')).toHaveCount(0);
+});
+
+test('another robot can be chosen for the picture alone', async ({ page }) => {
+  await open(page);
+  const card = page.locator('litter-robot-card');
+  const body = card.locator('.robot-image-stack img').first();
+  await tab(page, 'Picture');
+  const shown = page.getByRole('combobox', {
+    name: 'Robot shown',
+    exact: true,
+  });
+  await shown.selectOption('lr4');
+  await expect(body).toHaveAttribute('src', /lr4-white/);
+  // the picture's own options follow the robot it shows
+  await expect(page.getByLabel('Turn the globe while cleaning')).toBeHidden();
+  await rampPicker(page).selectOption('auto');
+  await expect(card.locator('img.ramp')).toHaveAttribute('src', /lr4-ramp/);
+  await shown.selectOption('lr3');
+  await expect(body).toHaveAttribute('src', /lr3-white\.[^/]+\.svg$/);
+  await expect(card.locator('img.ramp')).toHaveCount(0);
+  await chooseRobotColor(page, 'Black');
+  await expect(body).toHaveAttribute('src', /lr3-black\.[^/]+\.svg$/);
+  await shown.selectOption('lre');
+  await expect(body).toHaveAttribute('src', /lre-black/);
+  await expect(rampPicker(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Get YAML' }).click();
+  await expect(page.locator('#yaml')).toContainText('artwork: lre');
+  await expect(page.locator('#yaml')).not.toContainText('animate_cleaning');
+});
+
+test('the picture takes a side of the card, or shrinks beside the name', async ({
+  page,
+}) => {
+  await open(page);
+  const card = page.locator('litter-robot-card');
+  const photo = card.locator('.robot-image-stack');
+  const name = card.locator('.card-title');
+  // large and on the left to begin with: the picture leads, the name follows
+  const [left, title] = [await photo.boundingBox(), await name.boundingBox()];
+  expect(left!.x + left!.width).toBeLessThanOrEqual(title!.x);
+  await tab(page, 'Picture');
+  const pick = (choice: string) =>
+    page.locator('#large-option').getByText(choice, { exact: true }).click();
+  await pick('Right');
+  const [right, after] = [await photo.boundingBox(), await name.boundingBox()];
+  expect(right!.x).toBeGreaterThan(after!.x + after!.width);
+  await pick('Small');
+  const small = await photo.boundingBox();
+  expect(left!.width).toBeGreaterThan(small!.width * 1.5);
+  await page.getByRole('button', { name: 'Get YAML' }).click();
+  await expect(page.locator('#yaml')).toContainText('picture_size: small');
+  await expect(page.locator('#yaml')).not.toContainText('picture_side');
+});
+
+test('the main button is tinted, or filled when asked', async ({ page }) => {
+  await open(page);
+  const fill = (name: string) =>
+    page
+      .getByRole('button', { name })
+      .evaluate((button) => getComputedStyle(button).backgroundColor);
+  // tinted, it is the grey of the button beside it
+  const grey = await fill('Mark drawer empty');
+  expect(await fill('Start cycle')).toBe(grey);
+  await tab(page, 'Layout');
+  await page.getByText('Filled', { exact: true }).click();
+  await expect.poll(() => fill('Start cycle')).not.toBe(grey);
+  expect(await fill('Mark drawer empty')).toBe(grey);
+  await page.getByRole('button', { name: 'Get YAML' }).click();
+  await expect(page.locator('#yaml')).toContainText('button_style: filled');
 });

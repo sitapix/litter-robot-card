@@ -14,7 +14,7 @@ export const footerStyles = css`
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 0 32px;
-    padding: 4px 16px;
+    padding: 4px var(--litter-robot-inset, 16px);
   }
 
   litter-robot-card-footer-item + litter-robot-card-footer-item {

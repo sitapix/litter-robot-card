@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> Cross-agent instructions and the rule for diagnosing `yarn test` failures live in [AGENTS.md](./AGENTS.md) and per-folder `AGENTS.md` files (`test/`, `src/cards/` (+ `mixins/`), `src/delegates/`, `src/html/`, `src/common/`, `src/config/`, `src/types/`). Read the nearest one before editing files in a subdirectory.
+> Cross-agent instructions and the rule for diagnosing `yarn test` failures live in [AGENTS.md](./AGENTS.md) and per-folder `AGENTS.md` files (`test/`, `src/cards/`, `src/delegates/`, `src/html/`, `src/common/`, `src/config/`, `src/types/`). Read the nearest one before editing files in a subdirectory.
 
 ## Project
 

@@ -41,7 +41,11 @@ test('the mini layout is shorter than the full card', async ({ page }) => {
   const full = (await page.locator('litter-robot-card').boundingBox())!.height;
   await mount(page, { ...robot, mini: true });
   const mini = (await page.locator('litter-robot-card').boundingBox())!.height;
-  expect(mini).toBeLessThan(full / 2);
+  // its two levels sit one above the other, so it is not quite half the height
+  expect(mini).toBeLessThan((full * 2) / 3);
+  await mount(page, { ...robot, mini: true, mini_levels: 'side_by_side' });
+  const short = (await page.locator('litter-robot-card').boundingBox())!.height;
+  expect(short).toBeLessThan(full / 2);
 });
 
 test('starts a cycle from the card', async ({ page }) => {
@@ -93,6 +97,7 @@ for (const [name, config] of [
   ['bars', robot],
   ['tanks', { ...robot, features: ['tank_gauges'] }],
   ['mini', { ...robot, mini: true }],
+  ['short mini', { ...robot, mini: true, mini_levels: 'side_by_side' }],
 ] as const) {
   for (const width of [240, 320, 720]) {
     test(`the ${name} gauges stand still at ${width}px whatever they read`, async ({

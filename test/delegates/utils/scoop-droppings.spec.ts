@@ -156,7 +156,7 @@ describe('scoop-droppings.ts', () => {
 
     const report = scoopDroppings(hass, {
       device_id: deviceId,
-      chonk: { kitties: ['sensor.my_cat'] },
+      chonk: { presentation: 'graph', kitties: ['sensor.my_cat'] },
     });
     expect(report?.kitties).to.deep.equal(['sensor.my_cat']);
   });
@@ -196,7 +196,6 @@ describe('scoop-droppings.ts', () => {
     expect(off?.kitties).to.deep.equal([]);
     expect(off?.visits).to.deep.equal([]);
     const chonk: Config['chonk'] = {
-      hide: true,
       presentation: 'trend',
       kitties: [],
     };
@@ -224,7 +223,7 @@ describe('scoop-droppings.ts', () => {
   it('should not auto-detect visits entities when they are configured', () => {
     const report = scoopDroppings(hassWithPet, {
       device_id: deviceId,
-      visits: { kitties: ['sensor.my_cat_visits'] },
+      visits: { presentation: 'graph', kitties: ['sensor.my_cat_visits'] },
     });
     expect(report?.visits).to.deep.equal(['sensor.my_cat_visits']);
   });
@@ -254,7 +253,7 @@ describe('scoop-droppings.ts', () => {
   it('should not collect entities for a hidden visits graph', () => {
     const report = scoopDroppings(hassWithPet, {
       ...config,
-      visits: { hide: true, kitties: ['sensor.my_cat_visits'] },
+      visits: { presentation: 'off', kitties: ['sensor.my_cat_visits'] },
     });
     expect(report?.visits).to.deep.equal([]);
     // the weight graph is unaffected
@@ -264,7 +263,7 @@ describe('scoop-droppings.ts', () => {
   it('should not collect entities for a hidden weight graph', () => {
     const report = scoopDroppings(hassWithPet, {
       ...config,
-      chonk: { hide: true, kitties: ['sensor.my_cat'] },
+      chonk: { presentation: 'off', kitties: ['sensor.my_cat'] },
     });
     expect(report?.kitties).to.deep.equal([]);
     // the visits graph is unaffected

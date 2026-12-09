@@ -42,6 +42,8 @@ The card reads the entities of Home Assistant's official [Whisker integration](h
   <img src="docs/assets/model-evo.webp" alt="Litter-Robot Evo artwork in black." width="24%">
 </p>
 
+[Compare the LR4 step and ramp, with close-ups of the LR3, LR4, and LR5 interiors.](docs/assets/lr4-ramp-and-globe-interiors.webp)
+
 [Features](docs/FEATURES.md) covers each of these with screenshots.
 
 ## Requirements

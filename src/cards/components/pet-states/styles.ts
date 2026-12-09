@@ -21,7 +21,7 @@ export const petStatesStyles = css`
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     gap: 0 32px;
-    padding: 4px 16px 10px;
+    padding: 4px var(--litter-robot-inset, 16px) 10px;
   }
 
   /**
@@ -107,11 +107,11 @@ export const petStatesStyles = css`
 
   ${pressStates(['.pet-stat'])}
 
-  /* the subtitle line: smaller than the name, and it truncates if it must */
+  /* the subtitle line: smaller than the name, and on a second line where one is too short for it */
   .pet-visits {
-    overflow: hidden;
     font-size: 0.8125rem;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /** The weight sits at the trailing edge, right-aligned from row to row. */

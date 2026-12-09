@@ -94,14 +94,36 @@ export const mount = async (
         customElements.define(
           'state-display',
           class extends HTMLElement {
-            set stateObj(entity: {
+            private entity?: {
               state: string;
               attributes: { unit_of_measurement?: string };
-            }) {
-              const unit = entity.attributes.unit_of_measurement;
-              this.textContent = unit
-                ? `${entity.state}${unit === '%' ? '' : ' '}${unit}`
-                : (WORDS[entity.state] ?? entity.state);
+            };
+            private shown?: string | string[];
+            set stateObj(entity: NonNullable<typeof this.entity>) {
+              this.entity = entity;
+              this.draw();
+            }
+            /** What of the entity to show: its state, or when it changed. */
+            set content(content: string | string[] | undefined) {
+              this.shown = content;
+              this.draw();
+            }
+            private draw(): void {
+              if (!this.entity) return;
+              const { state, attributes } = this.entity;
+              const unit = attributes.unit_of_measurement;
+              // as Home Assistant words them: a time as how long ago, a
+              // missing reading as a word without its unit
+              const said =
+                [this.shown ?? 'state'].flat()[0] !== 'state' ||
+                /^\d{4}-\d\d-\d\dT/.test(state)
+                  ? '5 minutes ago'
+                  : state === 'unknown' || state === 'unavailable'
+                    ? state[0]!.toUpperCase() + state.slice(1)
+                    : unit
+                      ? `${state}${unit === '%' ? '' : ' '}${unit}`
+                      : (WORDS[state] ?? state);
+              this.textContent = said;
             }
           },
         );

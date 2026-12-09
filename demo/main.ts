@@ -1,5 +1,14 @@
-import { accessoryFamily } from '../src/common/robot-model';
+import { choiceOptions } from '../src/cards/editors/choice-fields';
+import {
+  accessoryFamily,
+  artworkChoice,
+  DEFAULT_MODEL,
+  isStandardLr5,
+  MODEL_LABELS,
+  type ModelKey,
+} from '../src/common/robot-model';
 import '../src/index';
+import { CONFIG_DEFAULTS, type RobotArtwork } from '../src/types/config';
 import { defineStandIns } from './elements';
 import { Home } from './home';
 import { entityOf, ROBOT, type Model } from './house';
@@ -24,6 +33,18 @@ const form = document.querySelector<HTMLFormElement>('#controls')!;
 const frame = document.querySelector<HTMLElement>('#frame')!;
 const toast = document.querySelector<HTMLElement>('#toast')!;
 const dialog = document.querySelector<HTMLDialogElement>('#yaml-dialog')!;
+// the choices are the card's own, so the page offers what the editor does
+const fill = (name: string, options: { label: string; value: string }[]) => {
+  const select = form.elements.namedItem(name) as HTMLSelectElement;
+  for (const { label, value } of options) select.add(new Option(label, value));
+  return select;
+};
+const rampSelect = fill('ramp', choiceOptions('ramp'));
+fill('artwork', choiceOptions('artwork'));
+fill(
+  'model',
+  Object.entries(MODEL_LABELS).map(([value, label]) => ({ value, label })),
+).value = DEFAULT_MODEL;
 
 const field = (name: string): string =>
   String(new FormData(form).get(name) ?? '');
@@ -41,10 +62,21 @@ const choose = (name: string, value: string): void => {
   if (input) input.checked = true;
 };
 
+const hasPhoto = (kind: CardKind): boolean =>
+  (kind === 'robot' && checked('image')) ||
+  (kind === 'mini' && checked('mini_image'));
+
+/** The model chosen for the picture, when it is not left to the robot. */
+const artwork = (): ModelKey | undefined =>
+  artworkChoice({ artwork: field('artwork') as RobotArtwork });
+
 const hasAccessoryPhoto = (kind: CardKind): boolean =>
-  !!accessoryFamily(field('model'), undefined) &&
-  ((kind === 'robot' && checked('image')) ||
-    (kind === 'mini' && checked('mini_image')));
+  !!accessoryFamily(field('model'), undefined, artwork()) && hasPhoto(kind);
+
+const hasAnimatedPhoto = (kind: CardKind): boolean =>
+  kind === 'robot' &&
+  hasPhoto(kind) &&
+  isStandardLr5(field('model'), undefined, artwork());
 
 /** Restores a shared view from the address, then the visitor's own theme. */
 const restore = (): void => {
@@ -61,6 +93,7 @@ const restore = (): void => {
       input.value = value;
     }
   }
+  if (rampSelect.selectedIndex < 0) rampSelect.value = 'none';
   if (!saved.has('theme')) {
     choose(
       'theme',
@@ -102,24 +135,40 @@ const configOf = (kind: CardKind): Record<string, unknown> => {
     kind === 'mini'
       ? ['mini_image', 'mini_actions']
       : ['tank_gauges', 'animate_cleaning', 'expand_details']
-  ).filter(checked);
+  ).filter(
+    (name) =>
+      checked(name) && (name !== 'animate_cleaning' || hasAnimatedPhoto(kind)),
+  );
   if (kind === 'robot' && !checked('image')) features.unshift('hide_image');
   if (kind === 'robot' && !checked('pets')) features.push('hide_pets');
   if (field('hopper') && checked('hopper_status'))
     features.push('hopper_status');
+  const accessories = hasAccessoryPhoto(kind);
   return {
     type: 'custom:litter-robot-card',
     device_id: ROBOT,
     ...(field('color') === 'black' ? { color: 'black' } : {}),
-    ...(hasAccessoryPhoto(kind) && checked('show_ramp')
-      ? { show_ramp: true }
+    ...(hasPhoto(kind) && artwork() ? { artwork: artwork() } : {}),
+    ...(kind === 'robot' && checked('image') && field('picture') === 'small'
+      ? { picture_size: 'small' }
       : {}),
-    ...(hasAccessoryPhoto(kind) && field('hopper_artwork') !== 'auto'
+    ...(kind === 'robot' && checked('image') && field('picture') === 'right'
+      ? { picture_side: 'right' }
+      : {}),
+    ...(accessories && field('ramp') !== CONFIG_DEFAULTS.ramp
+      ? { ramp: field('ramp') }
+      : {}),
+    ...(accessories &&
+    field('hopper_artwork') !== CONFIG_DEFAULTS.hopper_artwork
       ? { hopper_artwork: field('hopper_artwork') }
       : {}),
     ...(kind === 'mini' ? { mini: true } : {}),
+    ...(kind === 'mini' && checked('mini_side_by_side')
+      ? { mini_levels: 'side_by_side' }
+      : {}),
     ...(features.length ? { features } : {}),
-    ...(field('controls_style') !== 'card'
+    ...(field('button_style') === 'filled' ? { button_style: 'filled' } : {}),
+    ...(field('controls_style') !== CONFIG_DEFAULTS.controls_style
       ? { controls_style: field('controls_style') }
       : {}),
     ...(kind === 'robot' && checked('weight')
@@ -180,8 +229,8 @@ const labels = (): void => {
     output.value = `${field(name)}%`;
     // the slider's track is filled as far as its thumb
     (form.elements.namedItem(name) as HTMLInputElement).style.setProperty(
-      '--at',
-      `${field(name)}%`,
+      '--share',
+      String(Number(field(name)) / 100),
     );
   }
 };
@@ -193,19 +242,23 @@ const apply = (changed?: string): void => {
   const tab = next === 'pets' ? 'layout' : field('tab');
   document.querySelector<HTMLElement>('#tabs')!.hidden = next === 'pets';
   // a setting shows only under its tab, and only for the cards it changes
+  const showPhoto = hasPhoto(next);
   for (const part of form.querySelectorAll<HTMLElement>(
-    '[data-for], [data-tab]',
+    '[data-for], [data-tab], [data-photo]',
   )) {
-    const { for: cards, tab: under } = part.dataset;
+    const { for: cards, tab: under, photo } = part.dataset;
     part.hidden =
       (!!cards && !cards.split(' ').includes(next)) ||
-      (!!under && !under.split(' ').includes(tab));
+      (!!under && !under.split(' ').includes(tab)) ||
+      (photo !== undefined && !showPhoto);
   }
   const showAccessories = hasAccessoryPhoto(next);
   document.querySelector<HTMLElement>('#ramp-option')!.hidden =
     !showAccessories;
   document.querySelector<HTMLElement>('#hopper-artwork-option')!.hidden =
     !showAccessories;
+  document.querySelector<HTMLElement>('#motion-option')!.hidden =
+    !hasAnimatedPhoto(next);
   document.documentElement.dataset.theme = field('theme');
   frame.style.setProperty('--column', `${field('width')}px`);
   labels();

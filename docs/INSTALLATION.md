@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Home Assistant with the **Litter-Robot** integration configured and at least one robot **device** present.
+- Home Assistant **2024.11** or newer, with the **Litter-Robot** integration configured and at least one robot **device** present.
 - The card is configured with a **`device_id`** (pick the robot in the visual editor, or paste the id from **Settings → Devices & services → Litter-Robot → device**).
 
 ## HACS (recommended)
@@ -17,8 +17,8 @@
 
 ## Manual installation
 
-1. Download **`litter-robot-card.js`** from the **`dist`** folder attached to the [latest release](https://github.com/sitapix/litter-robot-card/releases) (the build artifact is `dist/litter-robot-card.js`).
-2. Copy it to `www/community/litter-robot-card/` (create the folder if needed).
+1. Download every file attached to the [latest release](https://github.com/sitapix/litter-robot-card/releases): `litter-robot-card.js` and the robot pictures it loads from beside itself.
+2. Copy them all to `www/community/litter-robot-card/` (create the folder if needed).
 3. Register the module under **Settings → Dashboards → Resources** (or in `configuration.yaml`):
 
 ```yaml

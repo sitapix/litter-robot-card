@@ -3,7 +3,7 @@ import {
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { selectOptions } from '@cards/editors/select-options';
+import { selectOptions, selectSchema } from '@cards/editors/select-options';
 import { deviceName } from '@common/pet-entities';
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import { fireEvent } from '@hass/common/dom/fire_event';
@@ -55,13 +55,11 @@ const getSchema = (
         select: { multiple: true, options: pets },
       },
     },
-    {
-      name: 'display',
-      label: 'Show',
-      selector: {
-        select: { options: selectOptions(PET_DISPLAYS, DISPLAY_LABELS) },
-      },
-    },
+    selectSchema(
+      'display',
+      'Show',
+      selectOptions(PET_DISPLAYS, DISPLAY_LABELS),
+    ),
     ...(display === 'states' ? [] : graphSectionSchemas(config, 'graph')),
   ];
 };

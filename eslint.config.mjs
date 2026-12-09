@@ -22,6 +22,10 @@ export default defineConfig(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['src/**/*.ts', 'test/**/*.ts'],
     rules: {
       // Prettier owns formatting; avoid fighting import sort plugins.

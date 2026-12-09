@@ -124,12 +124,12 @@ describe('pet/editor.ts', () => {
         emit({
           pets: ['pet-1'],
           display: 'both',
-          visits: { hide: true },
+          visits: { presentation: 'off' },
         }),
       ).to.deep.equal({
         pets: ['pet-1'],
         display: 'both',
-        visits: { hide: true },
+        visits: { presentation: 'off' },
       });
     });
   });

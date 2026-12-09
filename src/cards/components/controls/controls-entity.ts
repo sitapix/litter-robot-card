@@ -185,8 +185,54 @@ export class LitterRobotControlsEntity extends LitElement {
     </details>`;
   }
 
+  /** Whether the panel would have a row to show, without building one. */
+  private _hasControls(): boolean {
+    const duty = this.duty;
+    return (
+      !!(
+        duty.cycle_delay ||
+        duty.sleep_start ||
+        duty.globe_light ||
+        duty.night_light_switch ||
+        duty.globe_brightness ||
+        duty.brightness_level ||
+        duty.panel_lockout ||
+        duty.reset
+      ) ||
+      [
+        duty.night_light,
+        duty.next_filter_replacement,
+        duty.change_filter,
+        ...WEEKDAYS.flatMap((day) => {
+          const settings = duty.sleep_schedule?.[day];
+          return settings
+            ? [settings.enabled, settings.start, settings.end]
+            : [];
+        }),
+      ].some((id) => this._liveEntity(id))
+    );
+  }
+
+  private _renderTrigger(label: string): TemplateResult | typeof nothing {
+    return this._hasControls()
+      ? html` <button
+          type="button"
+          class="controls-button controls-menu-trigger"
+          aria-label=${label}
+          aria-expanded=${this.expanded}
+          @click=${() => fireEvent(this, 'open-controls')}
+        >
+          <span>${controlSymbol('more', 22)}</span>
+        </button>`
+      : nothing;
+  }
+
   override render(): TemplateResult | typeof nothing {
     const duty = this.duty;
+    const label = duty.name
+      ? `${PANEL_HEADING} for ${duty.name}`
+      : PANEL_HEADING;
+    if (!this.panel) return this._renderTrigger(label);
     const nightLight = this._liveEntity(duty.night_light);
     const nextFilter = this._liveEntity(duty.next_filter_replacement);
     const changeFilter = this._liveEntity(duty.change_filter);
@@ -246,22 +292,6 @@ export class LitterRobotControlsEntity extends LitElement {
         : nothing,
       this._action('reset', duty.reset),
     ]);
-    const label = duty.name
-      ? `${PANEL_HEADING} for ${duty.name}`
-      : PANEL_HEADING;
-    if (!this.panel) {
-      return rows.length
-        ? html` <button
-            type="button"
-            class="controls-button controls-menu-trigger"
-            aria-label=${label}
-            aria-expanded=${this.expanded}
-            @click=${() => fireEvent(this, 'open-controls')}
-          >
-            <span>${controlSymbol('more', 22)}</span>
-          </button>`
-        : nothing;
-    }
     return html`
       <section
         class="controls-view"

@@ -4,9 +4,9 @@ import {
   isLitterRobotSettled,
   isLitterRobotWaitingToCycle,
   litterRobotEffectiveStatus,
-  litterRobotNeedsAttention,
   litterRobotPlainLabel,
   litterRobotStatusPresentation,
+  needsAttention,
 } from '@common/litterrobot-status';
 import { expect } from 'chai';
 
@@ -67,10 +67,13 @@ describe('litterrobot-status.ts', () => {
     });
   });
 
-  describe('litterRobotNeedsAttention', () => {
+  describe('needsAttention', () => {
+    const asks = (code: string | undefined): boolean =>
+      needsAttention(litterRobotStatusPresentation(code).severity);
+
     it('is true for warnings and faults', () => {
       for (const code of ['df1', 'dfs', 'p', 'pd', 'br', 'csf', 'dhf']) {
-        expect(litterRobotNeedsAttention(code), code).to.be.true;
+        expect(asks(code), code).to.be.true;
       }
     });
 
@@ -84,7 +87,7 @@ describe('litterrobot-status.ts', () => {
         '',
         undefined,
       ]) {
-        expect(litterRobotNeedsAttention(code), String(code)).to.be.false;
+        expect(asks(code), String(code)).to.be.false;
       }
     });
   });
