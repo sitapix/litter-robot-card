@@ -50,7 +50,7 @@ Keep each layout decision in one place. Both faces render the same heading. Add 
 
 For a new gauge state, change `levelReading()` and style the meter's severity. The fill follows the severity even when a warning in the heading already explains the level and the gauge omits its icon.
 
-Put spacing rules that apply across layouts in the [browser layout audit](../e2e/layout-audit.ts). For a particular combination, use [mount](../e2e/card.ts) with `states` for reported values or `missingStates` for sensors still waiting on a first reading. Check the space the text occupies and which control receives a tap. Run `pnpm e2e` to rebuild both the card and demo before testing.
+Use the [demo](../demo/) to try the layout you changed. The [browser checks](../e2e/layout.spec.ts) sample narrow and wide columns and both sides of the layout changes. Keep combinations of settings, states and models in [Vitest](../test/).
 
 Write readable CSS with comments. The [production transform](../scripts/css-literals.mts) removes optional whitespace and shortens private `--_lr-*` names across the cards and editors. Keep these names literal so the build can match declarations to uses. Public theme names stay intact. The transform skips templates with expressions inside strings or URLs.
 
@@ -69,16 +69,16 @@ Run `pnpm pass` before opening a pull request. It uses [Biome](../biome.json) to
 | `pnpm test:coverage`                      | All unit tests with V8 coverage                       |
 | `pnpm compat && pnpm size`                | Production build, JavaScript features and bundle size |
 | `pnpm package`                            | Compatibility, size, ZIP contents and loose files     |
-| `pnpm e2e`                                | Packaged card and demo in Chromium and WebKit         |
+| `pnpm e2e`                                | Loading, layout, clicks and focus in Chromium         |
 | `pnpm test:ha`                            | Picker, editor and saved card in Home Assistant       |
 
-Before the first browser run and after a Playwright upgrade, install the browsers with `pnpm exec playwright install chromium webkit`. Run the browser tests for every layout or CSS change. jsdom cannot measure layout. Failed browser tests save screenshots and traces in `e2e/results/`.
+Run `pnpm e2e` after layout or CSS changes. It builds the ZIP and runs a short set of checks against the extracted files. Install Chromium with `pnpm exec playwright install chromium` before the first run and after Playwright updates. Failed browser tests save screenshots in `e2e/results/`.
 
-If text wraps only in CI, check which font Ubuntu uses with `fc-match system-ui`. To reproduce the layout in a Playwright container, install `fonts-dejavu-core` and check that the command reports DejaVu Sans. The card and demo both use the viewer’s system font.
+For a WebKit issue, install that browser with `pnpm exec playwright install webkit` and run `pnpm e2e --browser webkit`.
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run `pnpm test:ha` after `pnpm package` or `pnpm e2e`. The test gives Marketplace the local release files to choose and extract. It uses the resulting resource URL in a temporary Home Assistant on `127.0.0.1:18330`, opens the picker and saves and reopens a pet card. It removes the test configuration and user on exit. Update the Core, frontend and Marketplace dependency pins together in [the test server](../scripts/home-assistant.py).
 
-Every CI run checks JavaScript compatibility, bundle size and the contents of the ZIP. Pull requests and manual CI runs offer the ZIP as a download for seven days. To test it in Chromium, WebKit and Home Assistant, choose **Actions → CI → Run workflow** and leave the browser tests enabled. Releases always run these tests.
+Every CI run checks JavaScript compatibility, bundle size and the contents of the ZIP. Pull requests and manual CI runs offer the ZIP as a download for seven days. To test it in Chromium and Home Assistant, choose **Actions → CI → Run workflow** and enable browser tests. Releases always run these tests.
 
 The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
 
@@ -156,5 +156,5 @@ After publishing, check that the release includes `litter-robot-card.js` alongsi
 
 1. Check the [guides](../docs/index.md) against the current demo. Update any misleading previews. Set `version` in `package.json` to a new version. Merge the commit to `main` for a stable release. A prerelease can come from any branch.
 2. Push a matching tag such as `0.12.0` or `0.12.0-beta.1`.
-3. The [release workflow](workflows/release.yaml) checks the tag and tests one build in both browsers and Home Assistant. It attaches `litter-robot-card.zip` for Marketplace and manual installs, plus the same modules and pictures for older installers. It downloads the draft assets and compares them byte for byte with `dist/release/`.
+3. The [release workflow](workflows/release.yaml) checks the tag and tests one build in Chromium and Home Assistant. It attaches `litter-robot-card.zip` for Marketplace and manual installs, plus the same modules and pictures for older installers. It downloads the draft assets and compares them byte for byte with `dist/release/`.
 4. Publish only after the workflow succeeds and the draft title matches the tag. If it still says **Unverified build**, inspect the failed step and resolve it before retrying. [Pull request labels](release.yml) group the notes. Review them for plain language, model-specific changes and any setup steps before publishing by hand.

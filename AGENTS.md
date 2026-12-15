@@ -26,7 +26,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 | `pnpm lint` / `pnpm lint:fix`            | Run Biome's linter or apply its safe fixes                                                     |
 | `pnpm build` / `pnpm watch`              | Vite build of `dist/litter-robot-card.js`                                                      |
 | `pnpm package`                           | Checks compatibility and size, then builds and verifies `dist/release/litter-robot-card.zip`   |
-| `pnpm e2e`                               | Packages the card, builds the demo and runs Playwright in Chromium and WebKit                  |
+| `pnpm e2e`                               | Packages the card and runs a short set of Chromium checks                                      |
 | `pnpm test:ha`                           | Tests that ZIP in a temporary Home Assistant using uv after `pnpm package` or `pnpm e2e`       |
 | `pnpm compat`                            | Build and check JavaScript features against `browserslist` in `package.json` with ES Check     |
 | `pnpm size`                              | Checks the built bundle against its budget in `scripts/check-bundle-size.mjs` (build it first) |
@@ -35,7 +35,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 | `pnpm demo:dev`                          | Serves the demo page with live reload                                                          |
 | `pnpm deps:update`                       | Updates dependencies to their latest releases                                                  |
 
-Install the Playwright browsers once with `pnpm exec playwright install chromium webkit`, and again after Playwright is updated. Run `pnpm e2e` after any change to layout or CSS, because jsdom in the unit tests cannot measure anything.
+Use Vitest for card behaviour, configuration and demo settings. Run `pnpm e2e` after layout or CSS changes because jsdom cannot measure layout. Install Chromium with `pnpm exec playwright install chromium` before the first browser run and after Playwright updates.
 
 CI (`.github/workflows/ci.yaml`) runs `pnpm exec biome ci .` for formatting, import order and lint rules, followed by `typecheck` and `test:coverage`. A separate job runs `pnpm package`. Releases and manual CI runs with browser tests enabled use `pnpm e2e` (including `pnpm package`) followed by `pnpm test:ha`. The [Documentation workflow](.github/workflows/docs.yaml) builds and checks the site when its inputs change and publishes it from `main`.
 
@@ -119,7 +119,7 @@ Every string the viewer reads is a key in `src/translations/en.json`, read with 
 - The picture tests load the real AVIF URLs from `src/cards/robot/assets.ts` and check that every model, colour and supported hopper combination has a distinct file.
 - `demo/house.ts` is the robot and pets as data. The snapshot tests, the browser tests and the demo all build from `house()`. Use it before you write a new fixture.
 - `test/docs/options.spec.ts` checks the Reference headings, choices and defaults for both cards, graphs, stats and themes. `pnpm docs:build` also checks the rendered pages. Use `pnpm docs:urls` to record new URLs and keep old heading IDs as aliases. `test/common/localize.spec.ts` checks every translation file for unknown keys, lost `{holes}` and blank strings.
-- Browser tests in `e2e/` load the modules extracted into `dist/release/` on a stand-in Home Assistant (`e2e/card.ts`). `e2e/layout.spec.ts` holds the card to its layout rules at widths from 200px to 1280px. The rules themselves are in [src/cards/AGENTS.md](./src/cards/AGENTS.md#layout-rules-at-every-width).
+- Browser tests in `e2e/` load the modules extracted into `dist/release/` on a stand-in Home Assistant (`e2e/card.ts`). Keep them focused on loading the package, clicks, keyboard focus and representative widths for the full, compact and pet cards. See the [layout rules](./src/cards/AGENTS.md#layout-rules-at-every-width).
 
 ## Demo page
 

@@ -34,11 +34,11 @@ To test a pull request from a contributor you trust, open its successful **CI** 
 
 ## Check a change
 
-| To check                                 | Run                                                                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Formatting, types, lint and unit tests   | `pnpm pass`                                                                                               |
-| The packaged card in Chromium and WebKit | `pnpm exec playwright install chromium webkit` on first use or after a Playwright update, then `pnpm e2e` |
-| The ZIP in a temporary Home Assistant    | `pnpm test:ha` after `pnpm package` or `pnpm e2e`                                                         |
-| The guides and live demo                 | `pnpm docs:build`, then `pnpm demo:serve`                                                                 |
+| To check                               | Run                                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Formatting, types, lint and unit tests | `pnpm pass`                                                                                        |
+| The packaged card in Chromium          | `pnpm exec playwright install chromium` on first use or after a Playwright update, then `pnpm e2e` |
+| The ZIP in a temporary Home Assistant  | `pnpm test:ha` after `pnpm package` or `pnpm e2e`                                                  |
+| The guides and live demo               | `pnpm docs:build`, then `pnpm demo:serve`                                                          |
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Home Assistant test and docs build. See the [contributor guide](https://github.com/sitapix/litter-robot-card/blob/main/.github/CONTRIBUTING.md) for translations, dependency updates and releases.

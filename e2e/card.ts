@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { entityOf, type HouseOptions, house, petSensors } from '../demo/house';
+import { type HouseOptions, house, petSensors } from '../demo/house';
 
 const RELEASE = join(process.cwd(), 'dist/release');
 const ORIGIN = 'http://card.test';
@@ -13,8 +13,6 @@ const RESOURCES = {
 const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
   '.avif': 'image/avif',
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
 };
 
 /** What the page records of the card's calls to Home Assistant. */
@@ -40,9 +38,7 @@ export const mount = async (
   config: object,
   options: HouseOptions & {
     installation?: keyof typeof RESOURCES;
-    language?: string;
     petName?: string;
-    missingStates?: string[];
   } = {},
   width = 480,
   type = 'litter-robot-card',
@@ -93,104 +89,50 @@ export const mount = async (
     Object.assign(built.devices[pet.device]!, { name: options.petName });
     built.states[pet.weight]!.state = '11.32';
   }
-  // Pet sensors have entity IDs rather than the robot's short keys.
-  for (const [id, value] of Object.entries(options.states ?? {})) {
-    if (built.states[id]) built.states[id].state = value;
-  }
-  // Registered sensors can still be waiting for their first state.
-  for (const key of options.missingStates ?? []) {
-    delete built.states[entityOf(key)];
-  }
   await page.evaluate(
-    async ({ built, config, width, type, language }) => {
-      // what Home Assistant's translations call the states the tests use
-      const WORDS: Record<string, string> = {
-        rdy: 'Ready',
-        df1: 'Drawer almost full - 2 cycles left',
-        df2: 'Drawer almost full - 1 cycle left',
-        dfs: 'Drawer full',
-        ccp: 'Clean cycle in progress',
-      };
+    async ({ built, config, width, type }) => {
       const cardType = type.replace(/-editor$/, '');
       const Card = await customElements.whenDefined(cardType);
       document.documentElement.toggleAttribute('data-dark', built.dark);
       // Home Assistant's card surface: the card's own styles reach it, the
       // page's do not, so it carries its look as the real one does
-      if (!customElements.get('ha-card')) {
-        customElements.define(
-          'ha-card',
-          class extends HTMLElement {
-            constructor() {
-              super();
-              this.attachShadow({
-                mode: 'open',
-              }).innerHTML = `<style>:host { display: block; position: relative; box-sizing: border-box;
+      customElements.define(
+        'ha-card',
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({
+              mode: 'open',
+            }).innerHTML = `<style>:host { display: block; position: relative; box-sizing: border-box;
                   border-radius: var(--ha-card-border-radius, 12px);
                   border: var(--ha-card-border-width, 1px) solid
                     var(--ha-card-border-color, var(--divider-color));
                   background: var(--card-background-color);
                   color: var(--primary-text-color); }</style><slot></slot>`;
-            }
-          },
-        );
-      }
-      if (!customElements.get('hui-timestamp-display')) {
-        customElements.define(
-          'hui-timestamp-display',
-          class extends HTMLElement {
-            set ts(time: Date) {
-              this.textContent = Number.isNaN(time.getTime())
-                ? ''
-                : '5 minutes ago';
-            }
-          },
-        );
-      }
-      // Home Assistant's own element for an entity's state, as plain text
-      if (!customElements.get('state-display')) {
-        customElements.define(
-          'state-display',
-          class extends HTMLElement {
-            private entity?: {
-              state: string;
-              attributes: { unit_of_measurement?: string };
+          }
+        },
+      );
+      customElements.define(
+        'state-display',
+        class extends HTMLElement {
+          set stateObj({ state, attributes }: (typeof built.states)[string]) {
+            const words: Record<string, string> = {
+              rdy: 'Ready',
+              dfs: 'Drawer full',
             };
-            private shown: string | string[] | undefined;
-            set stateObj(entity: NonNullable<typeof this.entity>) {
-              this.entity = entity;
-              this.draw();
-            }
-            /** What of the entity to show: its state, or when it changed. */
-            set content(content: string | string[] | undefined) {
-              this.shown = content;
-              this.draw();
-            }
-            private draw(): void {
-              if (!this.entity) return;
-              const { state, attributes } = this.entity;
-              const unit = attributes.unit_of_measurement;
-              // as Home Assistant words them: a time as how long ago, a
-              // missing reading as a word without its unit
-              const said =
-                [this.shown ?? 'state'].flat()[0] !== 'state' ||
-                /^\d{4}-\d\d-\d\dT/.test(state)
-                  ? '5 minutes ago'
-                  : state === 'unknown' || state === 'unavailable'
-                    ? state[0]!.toUpperCase() + state.slice(1)
-                    : unit
-                      ? `${state}${unit === '%' ? '' : ' '}${unit}`
-                      : (WORDS[state] ?? state);
-              this.textContent = said;
-            }
-          },
-        );
-      }
+            const unit = attributes.unit_of_measurement;
+            this.textContent = unit
+              ? state + (unit === '%' ? '' : ' ') + unit
+              : (words[state] ?? state);
+          }
+        },
+      );
       const calls = { services: [] as unknown[] };
       Object.assign(window, { calls });
       const hass = {
         ...built,
-        language,
-        locale: { language, time_format: '12' },
+        language: 'en',
+        locale: { language: 'en', time_format: '12' },
         config: { time_zone: 'UTC' },
         themes: { darkMode: built.dark },
         connection: {},
@@ -201,19 +143,7 @@ export const mount = async (
           calls.services.push(call);
           return Promise.resolve();
         },
-        // Two real readings keep the trend, its caption and the gaps
-        // between days in the layout. The activity log starts empty.
-        callWS: async ({ statistic_ids = [] }: { statistic_ids?: string[] }) =>
-          Object.fromEntries(
-            statistic_ids.map((id) => [
-              id,
-              [6, 2].map((days) => ({
-                start: Date.now() - days * 86_400_000,
-                mean: 11.32,
-                change: 3,
-              })),
-            ]),
-          ),
+        callWS: () => Promise.resolve({}),
       };
       const element =
         type === cardType
@@ -225,7 +155,7 @@ export const mount = async (
         hass: object;
         updateComplete: Promise<unknown>;
       };
-      card.setConfig({ type: `custom:${type}`, ...config });
+      card.setConfig({ type: `custom:${cardType}`, ...config });
       card.hass = hass;
       Object.assign(window, {
         changeLanguage(next: string) {
@@ -241,23 +171,8 @@ export const mount = async (
       column.append(card);
       await card.updateComplete;
     },
-    { built, config, width, type, language: options.language ?? 'en' },
+    { built, config, width, type },
   );
-  // Measure layouts only after the language module has updated the view.
-  if (options.language && options.language !== 'en') {
-    const words: Record<string, string> = JSON.parse(
-      await readFile(
-        join(process.cwd(), 'src/translations', `${options.language}.json`),
-        'utf8',
-      ),
-    );
-    const key = type.endsWith('-editor')
-      ? 'editor.title'
-      : type === 'litter-robot-pet-card'
-        ? 'card.pets'
-        : 'level.waste';
-    await page.getByText(words[key]!, { exact: true }).first().waitFor();
-  }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
 

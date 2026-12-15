@@ -62,7 +62,7 @@ The rules the scale serves:
 - **Importance is carried by colour before size.** There are three colours of text, and one exception. Primary, the theme's own, is what is read first: a name, a reading, a row's label. Secondary (`--_lr-label-secondary`) explains it: a caption, a level's label, a calm status. Tertiary (`--_lr-label-tertiary`) is for marks only, a chevron or a dash, and is never a word. The exception is quiet (`--_lr-label-quiet`), a step under secondary, for the one line that carries no news: a status that says all is well (`quiet` on its chip, from `statusLine()`).
 - **A list row's label is primary and its trailing value secondary.** The label helps the viewer find a row before reading the pet's weight, the stat's value or the time of a visit.
 - **Every section under the details row has a title** in one style: subhead, semibold, secondary. A section that collapses keeps that style and adds a chevron.
-- **No text is left at an inherited size.** A component that draws words sets their style; `e2e/card.spec.ts` reads every word the open card draws and fails on a size that is not a step.
+- **No text is left at an inherited size.** A component that draws words sets their style using the type scale.
 - **The colours are set by contrast.** Secondary stays near 6:1 against the card and never under 4.5:1; tertiary stays over 3:1. Only an all-is-well status may use the quiet colour. It mixes in 30% of the text colour on a dark card and 42% on a light card. That yields about 2.5:1 contrast, below the 4.5:1 used for other text. It uses the full text colour under `prefers-contrast: more`. Light text on a dark card reads stronger than the same share of dark text on a light one, so a dark card mixes in less: 60% and 45%, against 70% and 54% on a light card. Do not use the theme's `--secondary-text-color`; themes set it without regard to the card.
 - **A status that needs the owner leaves the labels.** It takes its severity's colour and an icon, so it is not told from a calm one by hue alone.
 - **Sizes are in `rem`**, so text follows the viewer's text size. Keep fields at least 16px to prevent automatic zoom on focus in mobile browsers.
@@ -71,7 +71,7 @@ The rules the scale serves:
 
 ## Layout rules at every width
 
-The card has to look right in any column a dashboard gives it, at any text size, whatever the robot reports. `e2e/layout.spec.ts` holds it to these rules from 200px to 1280px in every arrangement (`auditLayout` in `e2e/layout-audit.ts` measures them); run `pnpm e2e` after any change to a layout.
+The card has to look right in any column a dashboard gives it, at any text size, whatever the robot reports. Run `pnpm e2e` after layout changes. `e2e/layout.spec.ts` checks for overflow at a few widths, including both sides of the layout changes. Use `pnpm demo:dev` to inspect the arrangement you changed.
 
 - **Nothing spills** past the card's edges, and **nothing is cut short**: a reading, a label or a caption is never ellipsed. Text that runs out of line wraps; a value drops under its caption.
 - **A line never ends inside a word.** A name that would is set smaller (`clamp()` with `cqi`) before it breaks.

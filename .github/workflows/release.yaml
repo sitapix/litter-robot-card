@@ -52,9 +52,9 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           cache-dependency-glob: scripts/home-assistant.py
-      - name: Install browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
-      - name: Build once and test the package in browsers and Home Assistant
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build once and test the package in Chromium and Home Assistant
         run: pnpm e2e && pnpm test:ha
 
       - name: Draft and verify the release

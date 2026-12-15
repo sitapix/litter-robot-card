@@ -2,7 +2,6 @@ import '../src/index';
 import { defineStandIns } from './elements';
 import { labels } from './fields';
 import { form, hopperChoices, write } from './form';
-import { entityOf } from './house';
 import { followLayout, remember, restore } from './links';
 import { createPreview } from './preview';
 import { showYaml } from './yaml';
@@ -63,7 +62,5 @@ document.addEventListener('hass-more-info', (event) => {
   }, 3200);
 });
 
-// kept for the browser tests, which read what the page is showing
-Object.assign(window, {
-  demo: { home, status: () => home.read('status_code'), entityOf },
-});
+// The screenshot script gives the same household to the editor and controls.
+Object.assign(window, { demo: { home } });
