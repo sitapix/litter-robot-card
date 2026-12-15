@@ -109,7 +109,7 @@ Open [the docs](http://127.0.0.1:8391/) or [the demo](http://127.0.0.1:8391/demo
 
 Branch from `main`, add a test for changed behaviour and update the relevant guide. Start commit subjects with a type, for example `fix: show the hopper below the robot status`. Include the checks you ran and screenshots for visible changes. Keep your branch rebased on `main` for a fast-forward merge.
 
-After checks pass, a maintainer applies the `merge` label for a fast-forward merge, including for Dependabot updates. The merge workflow starts CI and the Pages build on `main` because a push with GitHub’s workflow token [does not start push workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+After checks pass, a maintainer applies the `merge` label for a fast-forward merge, including for Dependabot updates. A push with GitHub’s workflow token [does not start push workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow), so the merge workflow starts CI on `main`. It also starts a Pages build when the merge touches a path listed in [the Pages workflow](workflows/docs.yaml).
 
 Contributions use the project’s [MIT license](../LICENSE).
 

@@ -35,7 +35,11 @@ jobs:
           git push origin "HEAD:refs/heads/$GITHUB_BASE_REF"
           # A push with GITHUB_TOKEN does not trigger push workflows.
           if [[ "$GITHUB_BASE_REF" == main ]]; then
-            gh workflow run docs.yaml --ref main
             gh workflow run ci.yaml --ref main
+            # Manual dispatch bypasses the Pages push filter. Use its paths here too.
+            mapfile -t pages_paths < <(yq -r '.on.push.paths[]' .github/workflows/docs.yaml)
+            if ! git diff --quiet FETCH_HEAD HEAD -- "${pages_paths[@]}"; then
+              gh workflow run docs.yaml --ref main
+            fi
           fi
           gh pr comment "$PR" --body "Fast-forward merge completed."
