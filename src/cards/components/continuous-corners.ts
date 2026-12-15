@@ -1,4 +1,4 @@
-import { css, type CSSResult } from 'lit';
+import { type CSSResult, css } from 'lit';
 
 /**
  * In WebKit versions without corner-shape, draw the surface and its outline

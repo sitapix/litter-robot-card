@@ -1,6 +1,6 @@
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('herd-kitties.ts', () => {
   const mockHass = {

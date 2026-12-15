@@ -1,9 +1,5 @@
 import type { LovelaceCardConfig } from '../data/lovelace/config/card';
 import type {
-  LovelaceElement,
-  LovelaceElementConfig,
-} from '../panels/lovelace/elements/types';
-import type {
   LovelaceRow,
   LovelaceRowConfig,
 } from '../panels/lovelace/entity-rows/types';
@@ -17,7 +13,6 @@ declare global {
 export interface CardHelpers {
   createCardElement: (config: LovelaceCardConfig) => LovelaceCard;
   createRowElement: (config: LovelaceRowConfig) => LovelaceRow;
-  createHuiElement: (config: LovelaceElementConfig) => LovelaceElement;
 }
 
 let _helpersPromise: Promise<CardHelpers> | undefined;

@@ -1,0 +1,74 @@
+[project]
+site_name = "Litter-Robot Card"
+site_description = "Set up Litter-Robot controls, status, pet visits and weight on your Home Assistant dashboard."
+site_url = "https://sitapix.github.io/litter-robot-card/"
+repo_name = "sitapix/litter-robot-card"
+repo_url = "https://github.com/sitapix/litter-robot-card"
+edit_uri = "edit/main/docs/"
+extra_css = ["stylesheets/docs.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Live demo" = "demo/" },
+  { "Installation" = "INSTALLATION.md" },
+  { "Features" = "FEATURES.md" },
+  { "Configuration" = [
+    { "Overview" = "CONFIGURATION.md" },
+    { "Options" = "configuration/OPTIONS.md" },
+    { "Pet card" = "configuration/PET-CARD.md" },
+    { "Cleaning reminder" = "configuration/CLEANING-REMINDER.md" },
+    { "Interactions" = "configuration/INTERACTIONS.md" },
+    { "Layout and picture" = "configuration/LAYOUT.md" },
+    { "Stats" = "configuration/STATS.md" },
+    { "Examples" = "configuration/EXAMPLES.md" },
+  ] },
+  { "Troubleshooting" = "TROUBLESHOOTING.md" },
+  { "Build" = "BUILD.md" },
+]
+
+[project.theme]
+variant = "modern"
+logo = "litter-robot.svg"
+favicon = "litter-robot.svg"
+icon.repo = "fontawesome/brands/github"
+features = [
+  "navigation.instant",
+  "navigation.tracking",
+  "navigation.sections",
+  "navigation.expand",
+  "navigation.top",
+  "navigation.footer",
+  "search.highlight",
+  "content.code.copy",
+  "content.action.edit",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "blue"
+accent = "light blue"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "blue"
+accent = "light blue"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/sitapix/litter-robot-card"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}

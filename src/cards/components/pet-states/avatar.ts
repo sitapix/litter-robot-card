@@ -35,9 +35,8 @@ export const PET_COLORS: readonly PetColor[] = [
 ];
 
 /**
- * Avatar color for the pet at a given position. Assigning by position rather
- * than hashing the name guarantees no two pets share a color until the
- * palette runs out.
+ * Avatar color for the pet at a given position. Assigning by position gives
+ * each pet its own color until the palette runs out.
  * @param {number} index - The pet's position in the list
  * @returns {PetColor} The avatar colors
  */
@@ -65,7 +64,7 @@ export const petAvatar = (
     ? hass.states[pet.image]
     : undefined,
 ): TemplateResult => {
-  const path = image?.attributes.entity_picture;
+  const path = image?.attributes['entity_picture'];
   const picture =
     typeof path === 'string' && path ? hassUrl(hass, path) : undefined;
   const color = petColor(index);
@@ -108,22 +107,22 @@ export const petAvatarStyles = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    overflow: hidden;
+    inline-size: 28px;
+    block-size: 28px;
+    overflow: clip;
     border-radius: 50%;
     background: var(--pet-color, #0072b2);
     color: var(--pet-on-color, #fff);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1;
+    font-size: var(--_lr-type-caption);
+    font-weight: var(--_lr-weight-semibold);
+    line-height: var(--_lr-leading-solid);
   }
 
   .pet-avatar img {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: cover;
   }
 
@@ -142,5 +141,5 @@ export const avatarRowSeparator = css`
   position: absolute;
   inset-block-start: 0;
   inset-inline: 40px 0;
-  border-block-start: 0.5px solid var(--_lr-hairline);
+  border-block-start: var(--_lr-divider);
 `;

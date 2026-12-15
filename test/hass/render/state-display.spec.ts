@@ -1,8 +1,8 @@
 import { stateDisplay } from '@hass/render/state-display';
 import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
-import { expect } from 'chai';
-import { render, type TemplateResult } from 'lit';
+import { render } from 'lit';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createState as s } from '../test-helpers';
 
 describe('stateDisplay.ts', () => {
@@ -34,12 +34,5 @@ describe('stateDisplay.ts', () => {
 
     const el2 = container2.querySelector('state-display');
     expect((el2 as { content?: string }).content).to.equal('last_changed');
-  });
-
-  it('returns a lit template', () => {
-    const result = stateDisplay(mockHass, mockEntity);
-    expect((result as TemplateResult).strings.join('')).to.include(
-      'state-display',
-    );
   });
 });

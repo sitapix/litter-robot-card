@@ -1,5 +1,5 @@
 import { haptic } from '@common/haptic';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('haptic.ts', () => {
   it('asks Home Assistant for feedback of the given strength', () => {

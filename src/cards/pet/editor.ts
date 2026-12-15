@@ -1,57 +1,38 @@
-import { dropDefaults, switchOf } from '@/config/choice';
+import { dropDefaults } from '@/config/normalize';
+import { petViewOf } from '@/config/view';
+import { LocalizedElement } from '@cards/components/localized-element';
 import {
-  cleanGraphSections,
+  type EditorForm,
+  renderEditor,
+  titleField,
+} from '@cards/editors/editor-form';
+import {
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
 import { booleanSchema } from '@cards/editors/select-options';
+import { editorStyles } from '@cards/editors/styles';
 import { viewerLanguage } from '@common/frontend-hass';
 import { localize, setLanguage } from '@common/localize';
 import { deviceName } from '@common/pet-entities';
+import { editorHassChanged, petSnapshot } from '@delegates/utils/card-snapshot';
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import { fireEvent } from '@hass/common/dom/fire_event';
-import type { HaFormSchema } from '@hass/components/ha-form/types';
 // declares the `config-changed` event fired below
 import '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import type { PetConfig } from '@type/config';
-import { html, LitElement, nothing, type TemplateResult } from 'lit';
-import { state } from 'lit/decorators.js';
+import type { PetReport } from '@type/types';
+import { nothing, type TemplateResult } from 'lit';
+import { property, state } from 'lit/decorators.js';
 
-/**
- * Builds the pet card schema. Each graph section swaps fields with its
- * presentation.
- * @param {PetConfig} [config] - The current card config
- * @param {{ value: string; label: string }[]} pets - The pets to choose from
- * @returns {HaFormSchema[]} The ha-form schema
- */
-const getSchema = (
-  config: PetConfig | undefined,
-  pets: { value: string; label: string }[],
-): HaFormSchema[] => [
-  {
-    name: 'title',
-    label: localize('editor.title'),
-    required: false,
-    selector: { text: {} },
-  },
-  {
-    name: 'pets',
-    label: localize('editor.pets'),
-    selector: {
-      // Home Assistant's device picker cannot tell a pet from a robot (both
-      // are devices of the integration), so the pets are listed by name
-      select: { multiple: true, options: pets },
-    },
-  },
-  booleanSchema('show_pets', localize('editor.show_pets')),
-  ...graphSectionSchemas(config),
-];
+export class LitterRobotPetCardEditor extends LocalizedElement {
+  static override readonly styles = editorStyles;
 
-export class LitterRobotPetCardEditor extends LitElement {
   @state()
   private _config!: PetConfig;
 
+  @property({ attribute: false, hasChanged: editorHassChanged })
   public hass!: HomeAssistant;
 
   override render(): TemplateResult | typeof nothing {
@@ -61,27 +42,42 @@ export class LitterRobotPetCardEditor extends LitElement {
     // the editor may open before a card on the page has set the language
     setLanguage(viewerLanguage(this.hass));
 
-    const data = {
-      ...graphFormData(this._config),
-      show_pets: switchOf(this._config, 'show_pets'),
+    return renderEditor(this.hass, this._form(), this._save);
+  }
+
+  private _form(): EditorForm<PetConfig> {
+    const { pets, plotted } = petSnapshot(this.hass, this._config);
+    const household = this._config.pets?.length ? herdKitties(this.hass) : pets;
+    const options = this._petOptions(household);
+    return {
+      data: {
+        ...graphFormData(this._config),
+        show_pets: petViewOf(this._config).showPets,
+      },
+      schema: [
+        titleField(localize('card.pets')),
+        {
+          name: 'pets',
+          label: localize('editor.pets'),
+          selector: { select: { multiple: true, options, mode: 'dropdown' } },
+          ...(!options.length && { hint: localize('pets.missing') }),
+        },
+        ...(petViewOf(this._config, plotted).graphs.length
+          ? [booleanSchema('show_pets', localize('editor.show_pets'))]
+          : []),
+        ...graphSectionSchemas(this._config, household, pets),
+      ],
     };
-    return html`
-      <ha-form
-        .hass=${this.hass}
-        .data=${data}
-        .schema=${getSchema(data, this._petOptions())}
-        .computeLabel=${(s: HaFormSchema) => s.label}
-        @value-changed=${this._valueChanged}
-      ></ha-form>
-    `;
   }
 
   /**
    * The household's pets by name, then any chosen id that is no longer a pet
    * (a robot picked before, or a pet since removed) so it can be unticked.
    */
-  private _petOptions(): { value: string; label: string }[] {
-    const pets = herdKitties(this.hass).map((pet) => ({
+  private _petOptions(
+    household: PetReport[],
+  ): { value: string; label: string }[] {
+    const pets = household.map((pet) => ({
       value: pet.id,
       label: pet.name,
     }));
@@ -101,13 +97,12 @@ export class LitterRobotPetCardEditor extends LitElement {
     this._config = config;
   }
 
-  private _valueChanged(ev: CustomEvent) {
-    const config = ev.detail.value as PetConfig;
-
-    cleanGraphSections(config);
+  private _save = (config: PetConfig) => {
     dropDefaults(config);
+    if (!petViewOf(config).graphs.length) delete config.show_pets;
     if (!config.pets?.length) delete config.pets;
 
+    this._config = config;
     fireEvent(this, 'config-changed', { config });
-  }
+  };
 }

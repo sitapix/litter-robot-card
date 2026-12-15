@@ -11,7 +11,12 @@
       name="description"
       content="Try the Litter-Robot Card for Home Assistant on a simulated robot, then copy the YAML for your dashboard."
     />
-    <link rel="icon" type="image/webp" href="../docs/assets/robot.webp" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      sizes="any"
+      href="./litter-robot.svg"
+    />
     <link rel="stylesheet" href="./demo.css" />
     <script>
       // The helpers a dashboard hands out for Home Assistant's own rows and
@@ -22,7 +27,6 @@
         return Promise.resolve({
           createCardElement: empty,
           createRowElement: empty,
-          createHuiElement: empty,
         });
       };
     </script>
@@ -73,18 +77,18 @@
               ><input
                 type="radio"
                 name="card"
-                value="robot"
+                value="full"
                 form="controls"
                 checked
-              /><span>Robot</span></label
+              /><span>Full</span></label
             >
             <label
               ><input
                 type="radio"
                 name="card"
-                value="mini"
+                value="compact"
                 form="controls"
-              /><span>Mini</span></label
+              /><span>Compact</span></label
             >
             <label
               ><input
@@ -96,7 +100,7 @@
             >
           </div>
           <div class="stage-tools">
-            <div class="segments" role="radiogroup" aria-label="Column width">
+            <div class="segments" role="radiogroup" aria-label="Preview width">
               <label
                 ><input
                   type="radio"
@@ -156,6 +160,14 @@
 
       <form class="controls" id="controls" aria-label="Preview settings">
         <div class="tabs" id="tabs">
+          <label class="preview-model">
+            <span>Preview model</span>
+            <select name="model" aria-describedby="model-hint"></select>
+          </label>
+          <p id="model-hint" aria-live="polite" aria-atomic="true">
+            <span id="model-actions"></span>
+            <strong id="picture-override" hidden></strong>
+          </p>
           <div class="segments" role="radiogroup" aria-label="Settings">
             <label
               ><input type="radio" name="tab" value="status" checked /><span
@@ -177,23 +189,28 @@
                 >Layout</span
               ></label
             >
+            <label data-for="full"
+              ><input type="radio" name="tab" value="details" /><span
+                >Details</span
+              ></label
+            >
           </div>
         </div>
 
-        <p class="scope" data-tab="status" data-for="robot mini">
+        <p class="scope" data-tab="status" data-for="full compact">
           <b>Preview only</b>
-          What the pretend robot is doing. Not part of your YAML.
+          Try a robot status or simulate a visit.
         </p>
-        <p class="scope" data-tab="device" data-for="robot mini">
+        <p class="scope" data-tab="device" data-for="full compact">
           <b>Preview only</b>
-          The pretend robot itself. Not part of your YAML.
+          Try different readings and alerts.
         </p>
-        <p class="scope yaml" data-tab="picture layout">
+        <p class="scope yaml" data-tab="picture layout details">
           <b>In your YAML</b>
-          The card’s own settings. Get YAML gives you these.
+          Default settings are omitted.
         </p>
 
-        <section data-tab="status" data-for="robot mini">
+        <section data-tab="status" data-for="full compact">
           <div class="group pad">
             <div class="tiles" role="radiogroup" aria-label="Robot status">
               <label
@@ -227,9 +244,21 @@
                 ></label
               >
               <label
+                ><input type="radio" name="status" value="csi" /><span
+                  data-tone="warn"
+                  >Interrupted</span
+                ></label
+              >
+              <label
                 ><input type="radio" name="status" value="df1" /><span
                   data-tone="warn"
-                  >Almost full</span
+                  >2 cycles left</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="status" value="df2" /><span
+                  data-tone="warn"
+                  >1 cycle left</span
                 ></label
               >
               <label
@@ -241,7 +270,7 @@
               <label
                 ><input type="radio" name="status" value="pd" /><span
                   data-tone="bad"
-                  >Fault</span
+                  >Pinch fault</span
                 ></label
               >
               <label
@@ -259,29 +288,77 @@
             </div>
           </div>
           <button type="button" class="action" id="visit">Send a cat in</button>
-          <p class="hint">
-            Watch a whole visit: the cat is detected, the robot waits, then
-            cleans.
-          </p>
+          <p class="hint">The demo shortens the wait before cleaning.</p>
         </section>
 
-        <section data-tab="device" data-for="robot mini">
+        <section data-tab="status" data-for="full compact">
+          <p class="scope yaml status-settings">
+            <b>In your YAML</b> Status settings
+          </p>
           <div class="group">
-            <label class="row">
-              <span>Model</span>
-              <select name="model"></select>
+            <label class="row" data-setting="show_timing">
+              <span>Show cleaning and sleep times</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_timing"
+                value="true"
+                data-off="false"
+                checked
+              />
             </label>
-            <label class="row">
-              <span>LitterHopper</span>
-              <select name="hopper">
-                <option value="">Not fitted</option>
-                <option value="enabled">Enabled</option>
-                <option value="empty">Empty</option>
-                <option value="motor_fault_short">Motor fault</option>
-                <option value="disabled">Disabled</option>
-              </select>
+            <label class="row" data-setting="show_filter_reminder">
+              <span>Filter replacement reminder</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_filter_reminder"
+                value="true"
+                data-off="false"
+                checked
+              />
             </label>
           </div>
+        </section>
+
+        <section data-tab="device" data-for="full compact">
+          <div class="group">
+            <label class="row">
+              <span>LitterHopper</span>
+              <select name="hopper"></select>
+            </label>
+            <label class="row">
+              <span>Power warning</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="power_warning"
+                value="true"
+                data-off="false"
+              />
+            </label>
+            <label class="row">
+              <span>Dirty laser sensors</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="laser_dirty"
+                value="true"
+                data-off="false"
+              />
+            </label>
+            <label class="row">
+              <span>Filter due</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="filter_due"
+                value="true"
+                data-off="false"
+              />
+            </label>
+          </div>
+          <p class="hint" id="device-hint"></p>
           <div class="group">
             <div class="row level">
               <label for="litter">Litter level</label>
@@ -310,30 +387,28 @@
           </div>
         </section>
 
-        <section data-tab="picture" data-for="robot mini">
+        <!--
+          The card's own settings. Each is named and valued as the YAML has
+          it, so the address a view is kept in reads like the YAML. A switch
+          holds a setting's value when on and its data-off value when off.
+          A row shows while the card offers its setting (data-setting).
+        -->
+        <section data-tab="picture" data-for="full compact">
           <div class="group">
-            <label class="row" data-for="robot">
-              <span>Robot photo</span>
-              <input type="checkbox" class="switch" name="image" checked />
-            </label>
-            <label class="row" data-for="mini">
-              <span>Robot photo</span>
-              <input type="checkbox" class="switch" name="mini_image" />
-            </label>
-            <div class="row" id="large-option" data-for="robot" data-photo>
+            <div class="row" data-setting="picture">
               <span>Picture</span>
               <div class="segments" role="radiogroup" aria-label="Picture">
                 <label
                   ><input
                     type="radio"
                     name="picture"
-                    value="left"
+                    value="large"
                     checked
-                  /><span>Left</span></label
+                  /><span>Large</span></label
                 >
                 <label
-                  ><input type="radio" name="picture" value="right" /><span
-                    >Right</span
+                  ><input type="radio" name="picture" value="medium" /><span
+                    >Medium</span
                   ></label
                 >
                 <label
@@ -341,13 +416,44 @@
                     >Small</span
                   ></label
                 >
+                <label
+                  ><input type="radio" name="picture" value="none" /><span
+                    >None</span
+                  ></label
+                >
               </div>
             </div>
-            <label class="row" id="artwork-option" data-photo>
-              <span>Robot shown</span>
-              <select name="artwork"></select>
-            </label>
-            <div class="row" data-photo>
+            <div class="row" data-setting="picture_side">
+              <span>Picture side</span>
+              <div class="segments" role="radiogroup" aria-label="Picture side">
+                <label
+                  ><input
+                    type="radio"
+                    name="picture_side"
+                    value="start"
+                    checked
+                  /><span>Left</span></label
+                >
+                <label
+                  ><input type="radio" name="picture_side" value="end" /><span
+                    >Right</span
+                  ></label
+                >
+              </div>
+            </div>
+            <div class="row" data-setting="artwork">
+              <label for="artwork">Robot artwork</label>
+              <select
+                id="artwork"
+                name="artwork"
+                aria-describedby="artwork-hint"
+              ></select>
+              <p class="hint" id="artwork-hint">
+                Artwork changes only the picture. Use Preview model to change
+                the buttons and readings.
+              </p>
+            </div>
+            <div class="row" data-setting="color">
               <span>Robot color</span>
               <div class="segments" role="radiogroup" aria-label="Robot color">
                 <label
@@ -365,74 +471,75 @@
                 >
               </div>
             </div>
-            <label class="row" id="ramp-option" hidden>
-              <span>Ramp</span>
-              <select name="ramp"></select>
-            </label>
-            <label class="row" id="hopper-artwork-option" hidden>
+            <label class="row" data-setting="hopper_artwork">
               <span>LitterHopper artwork</span>
-              <select name="hopper_artwork">
-                <option value="auto">Automatic</option>
-                <option value="installed">Installed</option>
-                <option value="none">No hopper</option>
-              </select>
-            </label>
-            <label class="row" id="motion-option" hidden>
-              <span>Turn the globe while cleaning</span>
-              <input
-                type="checkbox"
-                class="switch"
-                name="animate_cleaning"
-                checked
-              />
+              <select name="hopper_artwork"></select>
             </label>
           </div>
+          <p class="hint" id="picture-hint"></p>
         </section>
 
         <section data-tab="layout">
           <div class="group">
-            <label class="row" data-for="mini">
-              <span>Action buttons</span>
-              <input type="checkbox" class="switch" name="mini_actions" />
+            <label class="row" data-setting="title">
+              <span>Title</span>
+              <input
+                type="text"
+                class="field"
+                name="title"
+                autocomplete="off"
+                spellcheck="false"
+              />
             </label>
-            <label class="row" data-for="mini">
-              <span>Levels side by side</span>
-              <input type="checkbox" class="switch" name="mini_side_by_side" />
-            </label>
-            <label class="row" data-for="robot">
+            <label class="row" data-setting="gauges">
               <span>Levels as tanks</span>
-              <input type="checkbox" class="switch" name="tank_gauges" />
+              <input
+                type="checkbox"
+                class="switch"
+                name="gauges"
+                value="tanks"
+                data-off="bars"
+              />
             </label>
-            <label class="row" data-for="robot">
-              <span>Details open</span>
-              <input type="checkbox" class="switch" name="expand_details" />
+            <label class="row" data-setting="levels">
+              <span>Levels side by side</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="levels"
+                value="side_by_side"
+                data-off="stacked"
+              />
             </label>
-            <label class="row" data-for="robot">
-              <span>Pets in details</span>
-              <input type="checkbox" class="switch" name="pets" checked />
+            <label class="row" data-setting="hopper_status">
+              <span id="hopper-status-label"
+                >Always show LitterHopper status</span
+              >
+              <input
+                type="checkbox"
+                class="switch"
+                name="hopper_status"
+                aria-labelledby="hopper-status-label"
+                value="always"
+                data-off="attention"
+              />
+              <span class="hint" id="hopper-status-hint">
+                When off, you’ll only see alerts for refills, jams, motor faults
+                or an offline hopper.
+              </span>
             </label>
-            <label class="row" data-for="robot pets">
-              <span>Weight trend</span>
-              <input type="checkbox" class="switch" name="weight" checked />
+            <label class="row" data-setting="show_actions">
+              <span>Action buttons</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_actions"
+                value="true"
+                data-off="false"
+                checked
+              />
             </label>
-            <label class="row" data-for="robot pets">
-              <span>Visits trend</span>
-              <input type="checkbox" class="switch" name="visits" />
-            </label>
-            <label class="row" id="hopper-always">
-              <span>Always show LitterHopper status</span>
-              <input type="checkbox" class="switch" name="hopper_status" />
-            </label>
-          </div>
-          <p class="hint" data-for="robot pets">
-            Graphs drawn by Home Assistant’s own cards are not shown here.
-          </p>
-        </section>
-
-        <section data-tab="layout" data-for="robot mini">
-          <h2>Buttons and controls</h2>
-          <div class="group">
-            <div class="row">
+            <div class="row" data-setting="button_style">
               <span>Main button</span>
               <div class="segments" role="radiogroup" aria-label="Main button">
                 <label
@@ -452,20 +559,108 @@
                 >
               </div>
             </div>
-            <label class="row" data-for="robot mini">
+            <label class="row" data-setting="show_controls">
+              <span>Settings button</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_controls"
+                value="true"
+                data-off="false"
+                checked
+              />
+            </label>
+            <label class="row" data-setting="controls_style">
               <span>Open settings</span>
               <select name="controls_style">
                 <option value="card">Over the card</option>
-                <option value="auto">Automatic</option>
+                <option value="popup">Popup</option>
                 <option value="popover">Popover</option>
                 <option value="sheet">Sheet</option>
               </select>
             </label>
           </div>
-          <p class="hint">
-            Automatic opens them as a sheet on a phone and as a popover beside
-            the ⋯ button on a larger screen.
+          <p class="hint" data-for="full compact" id="controls-hint">
+            <span id="actions-hint"></span>
+            <span id="style-hint"></span>
           </p>
+        </section>
+
+        <section data-tab="details">
+          <div class="group">
+            <label class="row" data-setting="details">
+              <span>Open details</span>
+              <select name="details"></select>
+            </label>
+            <label class="row" data-setting="show_activity">
+              <span>Show today’s activity</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_activity"
+                value="true"
+                data-off="false"
+                checked
+              />
+            </label>
+            <label class="row" data-setting="show_pets">
+              <span>Show pets</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="show_pets"
+                value="true"
+                data-off="false"
+                checked
+              />
+            </label>
+            <label class="row" data-setting="weight">
+              <span>Weight trend</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="weight"
+                value="trend"
+                data-off="off"
+              />
+            </label>
+            <label class="row" data-setting="visits">
+              <span>Visits trend</span>
+              <input
+                type="checkbox"
+                class="switch"
+                name="visits"
+                value="trend"
+                data-off="off"
+              />
+            </label>
+          </div>
+          <p class="hint" id="pet-list-hint" hidden>
+            Turn on a trend to hide the pet list.
+          </p>
+
+          <h2 data-setting="stats">Stats</h2>
+          <div class="group pad" data-setting="stats">
+            <div class="chips" id="stats" role="group" aria-label="Stats"></div>
+          </div>
+          <p class="hint" id="stats-hint" hidden></p>
+        </section>
+
+        <!-- not the card's: its theme, on every card -->
+        <section data-tab="layout">
+          <h2>Theme</h2>
+          <div class="group">
+            <div class="row">
+              <span>Accent color</span>
+              <div
+                class="swatches"
+                id="accents"
+                role="radiogroup"
+                aria-label="Accent color"
+              ></div>
+            </div>
+          </div>
+          <p class="hint">Set in your theme. Get YAML gives you one.</p>
         </section>
       </form>
     </main>
@@ -482,14 +677,44 @@
             </button>
           </form>
         </div>
-        <p id="yaml-note"></p>
-        <pre><code id="yaml"></code></pre>
+        <div class="sheet-content">
+          <p id="yaml-note"></p>
+          <pre tabindex="0" aria-label="Card YAML"><code id="yaml"></code></pre>
+          <div class="part" id="theme-part" hidden>
+            <div class="part-head">
+              <h3>Theme</h3>
+              <button
+                type="button"
+                class="link"
+                data-copy="theme-yaml"
+                data-done="Theme copied"
+              >
+                Copy theme
+              </button>
+            </div>
+            <p>
+              Add this to your themes file, then pick the theme for the
+              dashboard or your profile.
+            </p>
+            <pre
+              tabindex="0"
+              aria-label="Theme YAML"
+            ><code id="theme-yaml"></code></pre>
+          </div>
+        </div>
         <div class="sheet-actions">
           <a href="https://sitapix.github.io/litter-robot-card/INSTALLATION/"
-            >Installation instructions</a
+            >Install guide</a
           >
           <span class="copied" id="copied" role="status"></span>
-          <button type="button" class="primary" id="copy">Copy YAML</button>
+          <button
+            type="button"
+            class="primary"
+            data-copy="yaml"
+            data-done="Copied"
+          >
+            Copy YAML
+          </button>
         </div>
       </div>
     </dialog>

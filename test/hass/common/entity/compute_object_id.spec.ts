@@ -1,5 +1,5 @@
 import { computeObjectId } from '@hass/common/entity/compute_object_id';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('compute_object_id.ts', () => {
   it('extracts the object id after the domain', () => {

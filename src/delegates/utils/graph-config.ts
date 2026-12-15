@@ -1,12 +1,14 @@
 import type { PetReport } from '@/types/types';
+import { deviceName } from '@common/pet-entities';
 import type { LovelaceCardConfig } from '@hass/data/lovelace/config/card';
+import type { HomeAssistant } from '@hass/types';
 import {
-  WHOLE_NUMBER_AXIS_MIN_MAX,
   type GraphDefaults,
   type GraphPresentation,
   type GraphSectionConfig,
   type GraphType,
   type PetMetric,
+  WHOLE_NUMBER_AXIS_MIN_MAX,
 } from '@type/config';
 
 /** How a graph section shows its metric, `off` until it is asked to. */
@@ -31,6 +33,53 @@ export const graphEntities = (
     ? section.entities
     : pets.flatMap((pet) => pet[metric] ?? []);
 
+/** A sensor a graph plots, and the pet it is drawn as. */
+export interface PlottedSensor {
+  entity: string;
+
+  /**
+   * The pet the card lists that reports it; for a sensor of its own, one
+   * named after the sensor's device
+   */
+  pet: PetReport;
+
+  /**
+   * Its place among the card's pets, which picks its avatar's colour: a
+   * listed pet's own, else after the listed pets, one per device
+   */
+  place: number;
+}
+
+/**
+ * Works out whose each plotted sensor is, so a graph draws it with the
+ * avatar, in the colour, its pet has in the card's other lists. A sensor no
+ * listed pet reports (a scale, say) is named after its device and takes a
+ * colour of its own, after the pets'.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @param {string[]} entities - The sensors, from `graphEntities`
+ * @param {PetReport[]} pets - The pets the card lists
+ * @returns {PlottedSensor[]} Each sensor with its pet, in the given order
+ */
+export const plottedSensors = (
+  hass: HomeAssistant,
+  entities: string[],
+  pets: PetReport[],
+): PlottedSensor[] => {
+  const others = new Map<string, number>();
+  return entities.map((entity) => {
+    const device = hass.entities?.[entity]?.device_id;
+    const listed = pets.findIndex((pet) => pet.id === device);
+    if (listed >= 0) return { entity, pet: pets[listed]!, place: listed };
+    const id = device ?? entity;
+    if (!others.has(id)) others.set(id, pets.length + others.size);
+    const name =
+      deviceName(hass, device) ||
+      hass.states?.[entity]?.attributes.friendly_name ||
+      entity;
+    return { entity, pet: { id, name }, place: others.get(id)! };
+  });
+};
+
 /**
  * Builds the wrapped HA card config for a graph: `history-graph` or
  * `statistics-graph`, as the section's presentation says. Pure — the caller
@@ -46,7 +95,7 @@ export const buildGraphConfig = (
   type: GraphType,
   options: GraphSectionConfig | undefined,
   defaults: GraphDefaults,
-): LovelaceCardConfig => {
+) => {
   // both graph cards take the same y-axis bounds; fit_y_data lets the axis
   // grow past the minimum on busier days
   const axis = options?.whole_numbers
@@ -55,7 +104,7 @@ export const buildGraphConfig = (
 
   if (type === 'statistics') {
     return {
-      type: 'statistics-graph',
+      type: 'statistics-graph' as const,
       entities,
       days_to_show: options?.days_to_show ?? defaults.days_to_show,
       stat_types: options?.stat_types?.length
@@ -65,14 +114,14 @@ export const buildGraphConfig = (
       hide_legend: !!options?.hide_names,
       period: options?.period ?? defaults.period,
       ...axis,
-    };
+    } satisfies LovelaceCardConfig;
   }
 
   return {
-    type: 'history-graph',
+    type: 'history-graph' as const,
     entities,
     hours_to_show: options?.hours_to_show ?? defaults.hours_to_show,
     show_names: !options?.hide_names,
     ...axis,
-  };
+  } satisfies LovelaceCardConfig;
 };

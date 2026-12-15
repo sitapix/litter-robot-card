@@ -10,6 +10,9 @@
  * How much a state asks of the owner: nothing, nothing but it is worth
  * noticing (the robot is busy), something to do, or something broken.
  */
+import type { DutyReport } from '@/types/types';
+import type { HassEntities } from '@hass/ws/types';
+import { stateIn } from './duty-entities';
 import { localize, localizeIn, type TranslationKey } from './localize';
 
 export type Severity = 'none' | 'info' | 'warning' | 'error';
@@ -38,6 +41,9 @@ interface StatusDescriptor extends LitterRobotStatusPresentation {
    */
   plain?: TranslationKey;
 
+  /** The remaining clean cycles reported by a Litter-Robot 3. */
+  countdown?: TranslationKey;
+
   /** Set while a clean cycle is under way, or about to be */
   cycle?: { phase: CyclePhase; label: TranslationKey };
 
@@ -52,6 +58,9 @@ interface StatusDescriptor extends LitterRobotStatusPresentation {
 
   /** A cycle cannot be asked for in this state */
   noCycle?: true;
+
+  /** The cat sensor is active or faulted. A reset can also start a cycle. */
+  catSensor?: true;
 
   /** The globe is turning in a clean cycle */
   turning?: true;
@@ -94,6 +103,7 @@ const DRAWER_FULL: StatusDescriptor = {
 const PINCH: StatusDescriptor = {
   icon: 'mdi:hand-back-left-off',
   severity: 'warning',
+  noCycle: true,
   plain: 'status.pinch',
   advice: 'advice.pinch',
 };
@@ -102,6 +112,7 @@ const CAT_SENSOR_FAULT: StatusDescriptor = {
   icon: 'mdi:alert-octagon',
   severity: 'error',
   sign: 'fault',
+  catSensor: true,
   advice: 'advice.cat_sensor',
 };
 
@@ -109,6 +120,7 @@ const POSITION_FAULT: StatusDescriptor = {
   icon: 'mdi:alert-octagon',
   severity: 'error',
   sign: 'fault',
+  noCycle: true,
   plain: 'status.position_fault',
   advice: 'advice.position',
 };
@@ -137,7 +149,7 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     cycle: { phase: 'cycling', label: 'cycle.cycling' },
     turning: true,
   },
-  cd: { icon: 'mdi:cat', severity: 'info', sign: 'paw', noCycle: true },
+  cd: { icon: 'mdi:cat', severity: 'info', sign: 'paw', catSensor: true },
   /** the wait after a visit, before the globe starts moving */
   cst: {
     icon: 'mdi:timer-outline',
@@ -156,8 +168,8 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     severity: 'warning',
     advice: 'advice.paused',
   },
-  df1: DRAWER_WARN,
-  df2: DRAWER_WARN,
+  df1: { ...DRAWER_WARN, countdown: 'status.two_cycles_left' },
+  df2: { ...DRAWER_WARN, countdown: 'status.one_cycle_left' },
   dfs: { ...DRAWER_FULL, settled: true },
   sdf: { ...DRAWER_FULL, plain: 'status.drawer_full' },
   pd: PINCH,
@@ -165,15 +177,17 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
   br: {
     icon: 'mdi:archive-off-outline',
     severity: 'error',
+    noCycle: true,
     advice: 'advice.bonnet',
     saidBy: 'bonnet_removed',
   },
   csf: CAT_SENSOR_FAULT,
   scf: { ...CAT_SENSOR_FAULT, plain: 'status.cat_sensor_fault' },
-  /** a cat came back mid-cycle: attention, not a hard fault */
+  /** a cat came back mid-cycle: a warning, since the robot carries on */
   csi: {
     icon: 'mdi:motion-sensor-off',
     severity: 'warning',
+    catSensor: true,
     plain: 'status.interrupted',
     advice: 'advice.interrupted',
   },
@@ -184,6 +198,7 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     icon: 'mdi:alert-octagon',
     severity: 'error',
     sign: 'fault',
+    noCycle: true,
     plain: 'status.overloaded',
     advice: 'advice.overloaded',
   },
@@ -198,8 +213,8 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
   },
   /** what Home Assistant reports while the sensor itself has dropped out */
   unavailable: { ...UNAVAILABLE, unreachable: true },
-  pwrd: { icon: 'mdi:power-off', severity: 'none' },
-  pwru: { icon: 'mdi:power-on', severity: 'info' },
+  pwrd: { icon: 'mdi:power-off', severity: 'none', noCycle: true },
+  pwru: { icon: 'mdi:power-on', severity: 'info', noCycle: true },
 };
 
 type RawState = string | undefined | null;
@@ -219,6 +234,21 @@ export const litterRobotEffectiveStatus = (
   online?: RawState,
 ): string | undefined =>
   online === 'off' ? 'offline' : rawState?.toLowerCase();
+
+/**
+ * The status to go by for a robot, read from its status and online entities.
+ * @param duty - The robot's status and online entities
+ * @param states - Home Assistant's states
+ * @returns The status code, in lower case
+ */
+export const dutyStatus = (
+  duty: Partial<Pick<DutyReport, 'status' | 'online'>>,
+  states: HassEntities | undefined,
+): string | undefined =>
+  litterRobotEffectiveStatus(
+    stateIn(states, duty.status),
+    stateIn(states, duty.online),
+  );
 
 /**
  * @param rawState - `sensor.status_code` state string from HA
@@ -307,27 +337,46 @@ export const litterRobotStatusSaidBy = (
  * @param rawState - `sensor.status_code` state string from HA
  * @returns true while a clean cycle can be asked for
  */
-export const canLitterRobotCycle = (rawState: RawState): boolean =>
-  isLitterRobotReachable(rawState) && !describe(rawState).noCycle;
+export const canLitterRobotCycle = (rawState: RawState): boolean => {
+  const status = describe(rawState);
+  return (
+    !status.unreachable && !status.catSensor && !status.noCycle && !status.cycle
+  );
+};
+
+/** Reset robot can restart motion. Mark drawer empty only resets a reading. */
+export const canLitterRobotReset = (rawState: RawState): boolean =>
+  !describe(rawState).catSensor;
 
 /**
- * The card's own wording for a status, when it has one. It answers only in
- * a language the card has that wording in, and for a status code it knows:
- * any other language, a code
- * the integration adds later, or a sensor that starts reporting something
- * other than codes all get `undefined`, and the caller shows Home
- * Assistant's own text exactly as before.
+ * Leave the entire status to Home Assistant if either part is untranslated,
+ * so the cycle count is never lost or shown in a different language.
  * @param rawState - `sensor.status_code` state from HA
  * @param language - The viewer's language tag, such as `en` or `en-GB`
- * @returns The plain label, or `undefined` to defer to Home Assistant
+ * @returns The status and any countdown, or undefined to defer to Home Assistant
  */
+export const litterRobotStatusWords = (
+  rawState: unknown,
+  language: unknown,
+): { words: string; countdown?: string } | undefined => {
+  if (typeof rawState !== 'string') return undefined;
+  const status = describe(rawState);
+  const words = status.plain && localizeIn(language, status.plain);
+  if (!words) return undefined;
+  if (!status.countdown) return { words };
+  const countdown = localizeIn(language, status.countdown);
+  return countdown ? { words, countdown } : undefined;
+};
+
+/** The status as a single value in the stats list. */
 export const litterRobotPlainLabel = (
   rawState: unknown,
   language: unknown,
 ): string | undefined => {
-  if (typeof rawState !== 'string') return undefined;
-  const plain = describe(rawState).plain;
-  return plain && localizeIn(language, plain);
+  const label = litterRobotStatusWords(rawState, language);
+  return label?.countdown
+    ? `${label.words} (${label.countdown})`
+    : label?.words;
 };
 
 /**

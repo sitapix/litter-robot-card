@@ -27,7 +27,7 @@ export const sharedRequest = <T>(
   if (!owner) return request();
   let made = requests.get(owner);
   if (!made) {
-    made = new Map();
+    made = new Map<string, Shared>();
     requests.set(owner, made);
   }
   const now = Date.now();

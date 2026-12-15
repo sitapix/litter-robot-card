@@ -1,103 +1,44 @@
 import { fireEvent } from '@hass/common/dom/fire_event';
-import type { ConfigChangedEvent } from '@hass/panels/lovelace/editor/hui-element-editor';
-import { expect } from 'chai';
-import { stub } from 'sinon';
+import { describe, expect, it, vi } from 'vitest';
 
-describe('fire-event.ts', () => {
-  let element: HTMLElement;
-  let dispatchStub: sinon.SinonStub;
-  let windowStub: sinon.SinonStub;
+describe('fireEvent', () => {
+  it('dispatches and returns the same event with the supplied detail', () => {
+    const element = document.createElement('div');
+    const dispatch = vi.spyOn(element, 'dispatchEvent').mockReturnValue(true);
+    const detail = { config: { title: 'Laundry' } };
+    const event = fireEvent(element, 'config-changed', detail);
 
-  beforeEach(() => {
-    // Create a fresh element before each test
-    element = document.createElement('div');
-    dispatchStub = stub(element, 'dispatchEvent');
-    windowStub = stub(globalThis, 'dispatchEvent');
-  });
-
-  afterEach(() => {
-    dispatchStub.restore();
-    windowStub.restore();
-  });
-
-  it('should create and dispatch a custom event with detail', () => {
-    // @ts-ignore
-    fireEvent(element, 'hass-action', {
-      config: { entity: 'light.test' },
-      action: 'hold',
-    });
-
-    // Ensure the stub was called once
-    expect(dispatchStub.calledOnce).to.be.true;
-
-    // Retrieve the event argument passed to dispatchEvent
-    const event = dispatchStub.firstCall.args[0] as Event;
-    // @ts-ignore
-    expect(event.type).to.equal('hass-action');
-    expect(event.bubbles).to.be.true;
-    expect(event.composed).to.be.true;
-    // @ts-ignore - Access detail property that was added manually
-    expect(event.detail.action).to.equal('hold');
-    // @ts-ignore
-    expect(event.detail.config.entity).to.equal('light.test');
-  });
-
-  it('should create and dispatch a custom event with no detail', () => {
-    // @ts-ignore
-    fireEvent(element, 'hass-action');
-
-    // Ensure the stub was called once
-    expect(dispatchStub.calledOnce).to.be.true;
-
-    // Retrieve the event argument passed to dispatchEvent
-    const event = dispatchStub.firstCall.args[0] as Event;
-    // @ts-ignore
-    expect(event.type).to.equal('hass-action');
-    expect(event.bubbles).to.be.true;
-    expect(event.composed).to.be.true;
-    // @ts-ignore - The detail property is now an empty object, not null
-    expect(event.detail).to.deep.equal({});
-  });
-
-  it('should work with config-changed events', () => {
-    const configDetail: ConfigChangedEvent = {
-      config: { area: 'test-area' },
-    };
-
-    const event = fireEvent(element, 'config-changed', configDetail);
-
-    // Ensure the stub was called once
-    expect(dispatchStub.calledOnce).to.be.true;
-
-    // @ts-ignore - Access detail property
-    expect(event.detail.config).to.deep.equal(configDetail.config);
-  });
-
-  it('should work with Window as target', () => {
-    // @ts-ignore
-    fireEvent(globalThis, 'hass-action');
-
-    // Ensure the stub was called once
-    expect(windowStub.calledOnce).to.be.true;
-
-    // Retrieve the event argument passed to dispatchEvent
-    const event = windowStub.firstCall.args[0] as Event;
-    // @ts-ignore
-    expect(event.type).to.equal('hass-action');
-    expect(event.bubbles).to.be.true;
-    expect(event.composed).to.be.true;
-    // @ts-ignore - The detail property is now an empty object, not null
-    expect(event.detail).to.deep.equal({});
-  });
-
-  it('should return the fired event', () => {
-    // @ts-ignore
-    const event = fireEvent(element, 'hass-action');
-
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(event);
     expect(event).to.be.instanceOf(Event);
-    // @ts-ignore
-    expect(event.type).to.equal('hass-action');
+    expect(event.type).to.equal('config-changed');
+    expect(event.detail).to.equal(detail);
     expect(event.bubbles).to.be.true;
     expect(event.composed).to.be.true;
+    expect(event.cancelable).to.be.false;
+  });
+
+  it('uses an empty object when there is no detail', () => {
+    const element = document.createElement('div');
+    expect(fireEvent(element, 'close-controls').detail).to.deep.equal({});
+  });
+
+  it('honours explicit event options', () => {
+    const element = document.createElement('div');
+    const event = fireEvent(element, 'open-controls', undefined, {
+      bubbles: false,
+      composed: false,
+      cancelable: true,
+    });
+    expect(event.bubbles).to.be.false;
+    expect(event.composed).to.be.false;
+    expect(event.cancelable).to.be.true;
+  });
+
+  it('dispatches haptic feedback on the window', () => {
+    const listener = vi.fn();
+    window.addEventListener('haptic', listener, { once: true });
+    const event = fireEvent(window, 'haptic', 'success');
+    expect(listener).toHaveBeenCalledExactlyOnceWith(event);
+    expect(event.detail).to.equal('success');
   });
 });

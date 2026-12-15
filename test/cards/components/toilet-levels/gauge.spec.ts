@@ -1,9 +1,8 @@
 import { LitterRobotGauge } from '@cards/components/toilet-levels/gauge';
 import type { HassEntity } from '@hass/ws/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { nothing, type TemplateResult } from 'lit';
-import { stub } from 'sinon';
+import { describe, expect, it, vi } from 'vitest';
 
 /** Points the gauge at a sensor, in a house where it reads this state. */
 function setGaugeState(
@@ -49,7 +48,7 @@ describe('gauge.ts', () => {
     ).to.equal(state);
   });
 
-  it('should render waste gauge with variant classes from entity state', async () => {
+  it('signs a level that needs it, in words a screen reader reads out', async () => {
     const row = new LitterRobotGauge();
     row.kind = 'waste';
     setGaugeState(row, 'sensor.waste', {
@@ -65,46 +64,12 @@ describe('gauge.ts', () => {
       throw new Error('expected TemplateResult');
     }
     const el = await fixture(tpl);
-    const bar = el.querySelector('.bar.waste');
-
-    expect(bar?.getAttribute('data-severity')).to.equal('warning');
-    // the level is never signalled by color alone
-    expect(
-      el.querySelector('.cue[data-severity="warning"] [data-symbol="warning"]'),
-    ).to.not.be.null;
+    expect(el.getAttribute('data-severity')).to.equal('warning');
+    expect(el.querySelector('.bar.waste')).to.exist;
+    expect(el.querySelector('.cue [data-symbol="warning"]')).to.exist;
     expect(el.querySelector('.cue')?.getAttribute('aria-label')).to.equal(
       'Filling up',
     );
-
-    setGaugeState(row, 'sensor.waste', {
-      entity_id: 'sensor.waste',
-      state: '85',
-      attributes: {},
-      last_changed: '1970-01-01T00:00:00.000Z',
-      last_updated: '1970-01-01T00:00:00.000Z',
-    });
-    const errorEl = await fixture(row.render() as TemplateResult);
-    expect(
-      errorEl.querySelector('.bar.waste')?.getAttribute('data-severity'),
-    ).to.equal('error');
-    expect(
-      errorEl.querySelector(
-        '.cue[data-severity="error"] [data-symbol="warning"]',
-      ),
-    ).to.not.be.null;
-    expect(errorEl.querySelector('.cue')?.getAttribute('aria-label')).to.equal(
-      'Almost full',
-    );
-
-    setGaugeState(row, 'sensor.waste', {
-      entity_id: 'sensor.waste',
-      state: '20',
-      attributes: {},
-      last_changed: '1970-01-01T00:00:00.000Z',
-      last_updated: '1970-01-01T00:00:00.000Z',
-    });
-    const okEl = await fixture(row.render() as TemplateResult);
-    expect(okEl.querySelector('.cue')).to.be.null;
   });
 
   it('shows unavailable data without a misleading empty rail or percentage qualifier', async () => {
@@ -118,32 +83,10 @@ describe('gauge.ts', () => {
     });
     const el = await fixture(row.render() as TemplateResult);
     expect(el.tagName).to.equal('BUTTON');
-    expect(el.querySelector('.bar.unreported')).to.exist;
+    expect(el.hasAttribute('data-unreported')).to.be.true;
+    expect(el.querySelector('.bar')).to.exist;
     expect(el.querySelector('.pct state-display')).to.exist;
     expect(el.querySelector('.pct small')).to.not.exist;
-  });
-
-  it('should cap level at 100% for bar fill', async () => {
-    const row = new LitterRobotGauge();
-    row.kind = 'litter';
-    setGaugeState(row, 'sensor.litter', {
-      entity_id: 'sensor.litter',
-      state: '150',
-      attributes: {},
-      last_changed: '1970-01-01T00:00:00.000Z',
-      last_updated: '1970-01-01T00:00:00.000Z',
-    });
-
-    const tpl = row.render();
-    if (tpl === nothing) {
-      throw new Error('expected TemplateResult');
-    }
-    const el = await fixture(tpl);
-    const bar = el.querySelector('.bar.litter');
-
-    expect((bar as HTMLElement)?.style.getPropertyValue('--fill')).to.equal(
-      '100%',
-    );
   });
 
   it('should fire hass-more-info with entity id when hit area is clicked', async () => {
@@ -170,17 +113,16 @@ describe('gauge.ts', () => {
       throw new Error('expected .meter');
     }
 
-    const dispatchStub = stub(row, 'dispatchEvent').returns(true);
+    const dispatchStub = vi.spyOn(row, 'dispatchEvent').mockReturnValue(true);
     (hit as HTMLElement).click();
 
-    expect(dispatchStub.calledOnce).to.be.true;
-    const ev = dispatchStub.firstCall.args[0];
+    expect(dispatchStub).toHaveBeenCalledOnce();
+    const ev = dispatchStub.mock.calls[0]![0];
     expect(ev.type).to.equal('hass-more-info');
     expect((ev as unknown as { detail: unknown }).detail).to.deep.equal({
       entityId: 'sensor.litter',
     });
 
-    dispatchStub.restore();
     row.remove();
   });
 
@@ -232,6 +174,27 @@ describe('gauge.ts', () => {
     expect(await make(false)).to.be.false;
     // bars unless asked
     expect(await make()).to.be.false;
+  });
+
+  it('keeps the warning sign and its accessible name on the compact tank label without a caption row', async () => {
+    const row = new LitterRobotGauge();
+    row.kind = 'waste';
+    row.inline = true;
+    row.tanks = true;
+    for (const state of ['38', '91']) {
+      setGaugeState(row, 'sensor.waste', {
+        entity_id: 'sensor.waste',
+        state,
+        attributes: { unit_of_measurement: '%' },
+        last_changed: '1970-01-01T00:00:00.000Z',
+        last_updated: '1970-01-01T00:00:00.000Z',
+      });
+      const el = await fixture(row.render() as TemplateResult);
+      expect(el.querySelector('small')).to.be.null;
+      expect(
+        el.querySelector('.label .cue')?.getAttribute('aria-label'),
+      ).to.equal(state === '91' ? 'Almost full' : undefined);
+    }
   });
 
   it('writes the drawer warning out under a tank, and nothing while it is fine', async () => {

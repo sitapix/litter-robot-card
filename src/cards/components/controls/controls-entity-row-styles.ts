@@ -1,5 +1,6 @@
 import {
   buttonReset,
+  focusRing,
   pressDim,
   pressStates,
   spinKeyframes,
@@ -11,16 +12,16 @@ import { settingError, settingFieldStates, settingRow } from './group-styles';
 export const controlsEntityRowStyles = css`
   :host {
     display: block;
-    min-width: 0;
+    min-inline-size: 0;
   }
   .row-host {
     display: flex;
     align-items: center;
-    min-height: 48px;
+    min-block-size: 48px;
   }
   .row-host > * {
-    width: 100%;
-    min-width: 0;
+    inline-size: 100%;
+    min-inline-size: 0;
   }
   /*
    * A reading opens the entity's own dialog, where its history is. It is a
@@ -30,7 +31,7 @@ export const controlsEntityRowStyles = css`
   .reading {
     ${buttonReset}
     ${pressDim}
-    width: 100%;
+    inline-size: 100%;
     text-align: start;
   }
   /*
@@ -41,26 +42,26 @@ export const controlsEntityRowStyles = css`
     ${settingRow}
     position: relative;
     box-sizing: border-box;
-    padding: 8px 0;
-    line-height: 1.3;
+    padding: var(--_lr-space-part) 0;
+    line-height: var(--_lr-leading-text);
   }
   .name {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    flex: 1 1 min-content;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
   }
   /*
-   * A value sits on its name's line whenever both fit there, and only drops
-   * under the name when they do not: what decides is the text, not a width.
+   * A value sits on its name's line whenever both fit there, and drops under
+   * the name when they do not. The text decides, at any width.
    */
   .wraps .name {
     flex-basis: auto;
   }
   .value {
-    min-width: 0;
+    min-inline-size: 0;
     /* the focus highlight's padding hangs outside the text's own edges */
-    margin-inline: -6px;
-    padding: 3px 6px;
+    margin-inline: calc(var(--_lr-space-part) * -1);
+    padding: var(--_lr-space-pair) var(--_lr-space-part);
     border-radius: 6px;
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
@@ -72,39 +73,47 @@ export const controlsEntityRowStyles = css`
     color: var(--_lr-label-secondary);
   }
   .picker-row {
+    /* metric: the room the picker's 34px chevron button takes at the row's end */
     padding-inline-end: 34px;
   }
   /* the up-and-down chevrons sit in a small grey disc, as a pop-up button's do */
   .indicator {
     position: absolute;
-    inset-block-start: calc(50% - 11px);
+    inset-block: 0;
+    margin-block: auto;
     inset-inline-end: 0;
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    inline-size: 22px;
+    block-size: 22px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--primary-text-color) 9%, transparent);
     color: var(--primary-text-color);
   }
   /* while a choice is on its way to the robot, the disc turns */
   .spin {
-    ${spinnerRing(11, 0.7)}
+    ${spinnerRing(11)}
     border: 1.5px solid currentColor;
     border-inline-end-color: transparent;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .spin {
+      animation: litter-robot-spin 0.7s linear infinite;
+    }
+  }
   ${spinKeyframes}
-  .picker-row:has(select:disabled):not(:has(select[aria-busy='true']))
-    .indicator {
+  .picker-row:has(select:disabled:not([aria-busy='true'])) .indicator {
     visibility: hidden;
   }
   input[role='switch'] {
+    --switch-width: 51px;
+    --knob-inset: 2px;
     appearance: none;
     position: relative;
     flex: none;
     box-sizing: border-box;
-    width: 51px;
-    height: 31px;
+    inline-size: var(--switch-width);
+    block-size: 31px;
     margin: 0;
     border-radius: 16px;
     background: color-mix(in srgb, var(--primary-text-color) 16%, transparent);
@@ -116,48 +125,51 @@ export const controlsEntityRowStyles = css`
   input[role='switch']::before {
     content: '';
     position: absolute;
-    inset-block-start: 2px;
-    inset-inline-start: 2px;
-    width: 27px;
-    height: 27px;
+    inset-block: var(--knob-inset);
+    inset-inline-start: var(--knob-inset);
+    inline-size: 27px;
     border-radius: 50%;
     background: var(--_lr-knob);
     box-shadow: 0 2px 4px rgb(0 0 0 / 18%);
-    transition:
-      translate 0.2s var(--_lr-ease),
-      width 0.2s var(--_lr-ease);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    input[role='switch']::before {
+      transition:
+        translate 0.2s var(--_lr-ease),
+        inline-size 0.2s var(--_lr-ease);
+    }
   }
   /* pressed, the knob stretches towards where it is about to go */
   input[role='switch']:enabled:active::before {
-    width: 32px;
+    inline-size: 32px;
   }
-  input[role='switch']:enabled:checked:active::before {
-    translate: 15px 0;
-  }
-  input[role='switch']:dir(rtl):enabled:checked:active::before {
-    translate: -15px 0;
+  input[role='switch']:dir(rtl) {
+    --switch-direction: -1;
   }
   input[role='switch']:checked {
-    /* a switch that is on is green, as the system's are, whatever the tint */
+    /* a switch that is on keeps its green fill whatever the accent */
     background: var(--_lr-green);
   }
+  /* The percentage is the knob's own width, including while pressed. */
   input[role='switch']:checked::before {
-    translate: 20px 0;
-  }
-  input[role='switch']:dir(rtl):checked::before {
-    translate: -20px 0;
+    translate: calc(
+      (var(--switch-width) - 2 * var(--knob-inset) - 100%) *
+        var(--switch-direction, 1)
+    ) 0;
   }
   input[type='time'] {
     flex: none;
     box-sizing: border-box;
-    min-height: 34px;
+    min-block-size: 34px;
+    max-inline-size: 100%;
     margin: 0;
-    padding: 4px 10px;
+    padding: var(--_lr-space-pair) var(--_lr-space-item);
     border: 0;
     border-radius: 8px;
     background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     color: inherit;
     font: inherit;
+    /* metric: fields below 16px can trigger automatic zoom on focus */
     font-size: max(16px, 1em);
     font-variant-numeric: tabular-nums;
   }
@@ -168,20 +180,11 @@ export const controlsEntityRowStyles = css`
       outline: 1px solid var(--_lr-hairline);
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    input[role='switch'],
-    input[role='switch']::before {
-      transition: none;
-    }
-    .spin {
-      animation-duration: 2.4s;
-    }
-  }
   @media (forced-colors: active) {
     input[role='switch'] {
       appearance: auto;
-      width: 1.25em;
-      height: 1.25em;
+      inline-size: 1.25em;
+      block-size: 1.25em;
     }
     input[role='switch']::before {
       display: none;
@@ -193,20 +196,20 @@ export const controlsEntityRowStyles = css`
   select {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    inline-size: 100%;
+    block-size: 100%;
     box-sizing: border-box;
     opacity: 0;
     cursor: pointer;
     font: inherit;
+    /* metric: fields below 16px can trigger automatic zoom on focus */
     font-size: max(16px, 1em);
   }
   select:disabled {
     cursor: default;
   }
   /*
-   * Where the browser draws its own menu (desktop Safari and Firefox), the
-   * menu is as wide as the select and opens over it. Stretched across the
+   * A native desktop menu can open over the full width of its select. Stretched across the
    * row it would cover the setting's name on a wide card, so there the select
    * sits at the value's end and is only as wide as its longest option. A
    * touch browser shows its own picker, so the whole row stays the target.
@@ -215,9 +218,9 @@ export const controlsEntityRowStyles = css`
     @media (hover: hover) and (pointer: fine) {
       select {
         inset-inline-start: auto;
-        width: auto;
-        min-width: 7.5rem;
-        max-width: 100%;
+        inline-size: auto;
+        min-inline-size: 7.5rem;
+        max-inline-size: 100%;
       }
     }
   }
@@ -234,7 +237,7 @@ export const controlsEntityRowStyles = css`
       opacity: 1;
       border: 0;
       padding: 0;
-      outline: 0;
+      outline: 2px solid transparent;
       color: transparent;
       background: transparent;
     }
@@ -245,7 +248,7 @@ export const controlsEntityRowStyles = css`
       position-area: block-end span-inline-start;
       justify-self: end;
       inset: auto;
-      margin: 3px 0;
+      margin: var(--_lr-space-pair) 0;
       position-try-fallbacks:
         flip-block,
         flip-inline,
@@ -257,7 +260,7 @@ export const controlsEntityRowStyles = css`
       max-block-size: min(20rem, calc(100dvh - 16px));
       overflow: auto;
       overscroll-behavior: contain;
-      padding: 4px;
+      padding: var(--_lr-space-pair);
       border: 0;
       border-radius: 15px;
       background: var(--_lr-fill);
@@ -268,9 +271,9 @@ export const controlsEntityRowStyles = css`
     option {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 5px 10px;
-      min-block-size: 44px;
+      gap: var(--_lr-space-item);
+      padding: var(--_lr-space-pair) var(--_lr-space-item);
+      min-block-size: var(--_lr-target);
       box-sizing: border-box;
       border-radius: 10px;
       color: inherit;
@@ -286,15 +289,23 @@ export const controlsEntityRowStyles = css`
     option:disabled {
       color: var(--_lr-label-secondary);
     }
-    option:enabled:is(:hover, :focus-visible, :active) {
-      outline: none;
+    option:enabled:is(:focus-visible, :active) {
       background: var(--_lr-fill-pressed);
+    }
+    option:enabled:focus-visible {
+      ${focusRing}
+      outline-offset: -2px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      option:enabled:hover {
+        background: var(--_lr-fill-pressed);
+      }
     }
     @media (forced-colors: active) {
       select::picker(select) {
         border: 1px solid CanvasText;
       }
-      option:enabled:is(:hover, :focus-visible, :active) {
+      option:enabled:is(:focus-visible, :active) {
         outline: 2px solid Highlight;
         outline-offset: -2px;
       }
@@ -310,7 +321,7 @@ export const controlsEntityRowStyles = css`
     ${settingError}
   }
   .error[data-shown] {
-    margin: 0 3px 8px;
+    margin: 0 var(--_lr-space-pair) var(--_lr-space-part);
   }
   @media (forced-colors: active) {
     .picker-row {
@@ -326,6 +337,6 @@ export const controlsEntityRowStyles = css`
   .picker-row:has(select:open) .value {
     background: transparent;
     color: inherit;
-    outline: none;
+    outline-color: transparent;
   }
 `;

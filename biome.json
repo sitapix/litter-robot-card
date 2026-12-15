@@ -1,0 +1,137 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "*",
+      "{.github,demo,docs,e2e,examples,scripts,src,test}/**",
+      "!!pnpm-lock.yaml",
+      "!!src/assets"
+    ]
+  },
+  "formatter": { "indentStyle": "space" },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "css": { "formatter": { "quoteStyle": "single" } },
+  "yaml": { "formatter": { "enabled": true, "quoteStyle": "single" } },
+  "markdown": { "formatter": { "enabled": true } },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true,
+      "indentScriptAndStyle": true,
+      "selfCloseVoidElements": "always"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": { "groups": [":ALIAS:", ":PACKAGE:", ":NODE:", ":PATH:"] }
+        }
+      }
+    }
+  },
+  "linter": {
+    "includes": ["**/*.{js,mjs,cjs,ts,mts,json}"],
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUndeclaredDependencies": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noUnsafeMemberAccess": "error",
+        "noUnsafeReturn": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "useConst": "error",
+        "useImportType": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noImportCycles": "error",
+        "noSkippedTests": "error",
+        "noTsIgnore": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**/*.ts", "test/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": { "useThrowOnlyError": "error" },
+          "suspicious": {
+            "useAwait": "error",
+            "noConsole": {
+              "level": "warn",
+              "options": { "allow": ["warn", "error", "info"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/{common,delegates}/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@cards/**", "@/cards/**"],
+                    "message": "Keep common and delegates independent of the cards."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/hass/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "@cards/**",
+                      "@common/**",
+                      "@delegates/**",
+                      "@type/**"
+                    ],
+                    "message": "Keep vendored Home Assistant code independent of the card."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.{ts,mts}"],
+      "linter": {
+        "rules": {
+          "complexity": { "useLiteralKeys": "off" }
+        }
+      }
+    }
+  ]
+}

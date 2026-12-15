@@ -12,14 +12,8 @@ export type HassConfig = {
 export type MessageBase = {
   id?: number;
   type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream HA websocket
+  // biome-ignore lint/suspicious/noExplicitAny: Match Home Assistant's websocket message type.
   [key: string]: any;
-};
-
-export type Context = {
-  id: string;
-  user_id: string | null;
-  parent_id: string | null;
 };
 
 export type HassServiceTarget = {

@@ -1,44 +1,19 @@
 /**
  * https://github.com/home-assistant/frontend/blob/dev/src/data/selector.ts
  *
- * Add selectors from upstream when a card editor needs them.
+ * Only the selectors the two card editors use.
  */
 
 export type Selector =
-  | AreaSelector
-  | AttributeSelector
   | BooleanSelector
   | DeviceSelector
   | EntitySelector
-  | IconSelector
-  | MediaSelector
   | NumberSelector
-  | ObjectSelector
   | SelectSelector
-  | StringSelector
-  | TemplateSelector
-  | UiActionSelector
-  | UiColorSelector
-  | UiStateContentSelector;
-
-export interface AreaSelector {
-  area: {
-    entity?: EntitySelectorFilter | readonly EntitySelectorFilter[];
-    device?: DeviceSelectorFilter | readonly DeviceSelectorFilter[];
-    multiple?: boolean;
-    reorder?: boolean;
-  } | null;
-}
-
-export interface AttributeSelector {
-  attribute: {
-    entity_id?: string | string[];
-    hide_attributes?: readonly string[];
-  } | null;
-}
+  | StringSelector;
 
 export interface BooleanSelector {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  // biome-ignore lint/complexity/noBannedTypes: Match Home Assistant's empty selector options.
   boolean: {} | null;
 }
 
@@ -73,21 +48,6 @@ export interface EntitySelector {
   } | null;
 }
 
-export interface IconSelector {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  icon: {} | null;
-}
-
-export interface MediaSelector {
-  media: {
-    accept?: string[];
-    image_upload?: boolean;
-    clearable?: boolean;
-    hide_content_type?: boolean;
-    content_id_helper?: string;
-  } | null;
-}
-
 export interface NumberSelector {
   number: {
     min?: number;
@@ -97,16 +57,6 @@ export interface NumberSelector {
     unit_of_measurement?: string;
     slider_ticks?: boolean;
     translation_key?: string;
-  } | null;
-}
-
-export interface ObjectSelector {
-  object?: {
-    label_field?: string;
-    description_field?: string;
-    translation_key?: string;
-    fields?: Record<string, unknown>;
-    multiple?: boolean;
   } | null;
 }
 
@@ -131,40 +81,5 @@ export interface SelectSelector {
 export interface StringSelector {
   text: {
     type?: string;
-  } | null;
-}
-
-export interface TemplateSelector {
-  template: {
-    preview?: boolean;
-  } | null;
-}
-
-export interface UiActionSelector {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  ui_action: {} | null;
-}
-
-export interface UiColorExtraOption {
-  value: string;
-  label: string;
-  icon?: string;
-  display_color?: string;
-}
-
-export interface UiColorSelector {
-  ui_color: {
-    default_color?: string;
-    include_none?: boolean;
-    include_state?: boolean;
-    extra_options?: UiColorExtraOption[];
-  } | null;
-}
-
-export interface UiStateContentSelector {
-  ui_state_content: {
-    entity_id?: string;
-    allow_name?: boolean;
-    allow_context?: boolean;
   } | null;
 }

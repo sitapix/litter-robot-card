@@ -1,5 +1,5 @@
 import { localize, type TranslationKey } from '@common/localize';
-import type { HaFormSchema } from '@hass/components/ha-form/types';
+import type { HaFormSelector } from '@hass/components/ha-form/types';
 
 /** One choice in a ha-form select. */
 export interface SelectOption<T extends string = string> {
@@ -36,27 +36,25 @@ export const localizedOptions = <P extends string, T extends NamedUnder<P>>(
  * @param {string} name - The config key the field edits
  * @param {string} label - What the editor calls the field
  * @param {SelectOption[]} options - The choices, as {@link localizedOptions} builds them
- * @param {boolean} [dropdown] - Always a dropdown, where ha-form would lay a short list out as radios
- * @returns {HaFormSchema} The field's schema
+ * @returns {HaFormSelector} The field's schema
  */
 export const selectSchema = (
   name: string,
   label: string,
   options: SelectOption[],
-  dropdown = false,
-): HaFormSchema => ({
+): HaFormSelector => ({
   name,
   label,
-  selector: { select: dropdown ? { mode: 'dropdown', options } : { options } },
+  selector: { select: { options } },
 });
 
 /**
  * An on/off switch field.
  * @param {string} name - The config key the field edits
  * @param {string} label - What the editor calls the field
- * @returns {HaFormSchema} The field's schema
+ * @returns {HaFormSelector} The field's schema
  */
-export const booleanSchema = (name: string, label: string): HaFormSchema => ({
+export const booleanSchema = (name: string, label: string): HaFormSelector => ({
   name,
   label,
   selector: { boolean: {} },

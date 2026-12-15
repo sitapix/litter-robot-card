@@ -1,17 +1,9 @@
-import { WIDE } from '@cards/components/breakpoints';
+import type { LevelsLayout } from '@/config/view';
+import type { DutyReport } from '@/types/types';
 import { HassElement } from '@cards/components/hass-element';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import './gauge';
-
-/**
- * How the levels set their readings.
- * - `large` — each reading large above its rail
- * - `stacked` — each in its label's line, one level above the other
- * - `inline` — the number alone in its label's line, the two levels sharing
- *   a line where the card has room (the mini card's shorter style)
- */
-export type LevelsLayout = 'large' | 'stacked' | 'inline';
 
 /** The litter and waste gauges, side by side (via litter-robot-gauge). */
 @customElement('litter-robot-levels')
@@ -26,77 +18,85 @@ export class LitterRobotLevels extends HassElement {
     .levels {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 16px;
+      gap: var(--_lr-space-item) var(--_lr-tank-gap, var(--_lr-space-group));
       padding: var(--_lr-levels-padding, 0);
       box-sizing: border-box;
     }
+    /* The longest reading can claim at most the whole row. Measure the
+       row here so the gauges keep their intrinsic widths when wrapping. */
+    :host([layout='large']) .levels:not(.tanks) {
+      container-type: inline-size;
+    }
     litter-robot-gauge {
       flex: 1 1 0;
-      min-width: fit-content;
-      max-width: 100%;
+      min-inline-size: fit-content;
+      max-inline-size: 100%;
     }
     /*
-     * With each reading in its label's line the card's width decides, so a
-     * warning sign or a longer number never moves a level: one above the
-     * other, until there is room for both at their longest.
+     * A tank is a small picture with its number beside it, not a rail that
+     * reads better longer: each keeps its own width, so the second stands
+     * beside the first and not half the card away.
      */
-    :host(:is([layout='stacked'], [layout='inline'])) .levels {
-      flex-direction: column;
-      flex-wrap: nowrap;
+    .levels.tanks {
+      justify-content: var(--_lr-tank-spacing, flex-start);
     }
-    :host(:is([layout='stacked'], [layout='inline'])) litter-robot-gauge {
+    .levels.tanks litter-robot-gauge {
       flex: none;
-      min-width: 0;
-      /* the width decides here, so a reading holds no room in reserve */
-      --_lr-reading-reserve: 0px;
+      inline-size: fit-content;
     }
-    /* the mini card's shorter style: the number alone, sharing a line */
+    /* Compact keeps stacked bars one above the other at every width.
+       A wide full card can lay them out in two equal columns. */
+    :host([layout='stacked']) .levels {
+      display: grid;
+      grid-auto-flow: var(--_lr-levels-flow, row);
+      grid-auto-columns: minmax(0, 1fr);
+      column-gap: var(--_lr-space-edge);
+    }
+    :host([layout='stacked']) litter-robot-gauge {
+      /* Scale text to the space left by the picture, not the whole card. */
+      container-type: inline-size;
+      min-inline-size: 0;
+    }
+    /* Side-by-side bars need room for the percentage and its warning sign. */
     :host([layout='inline']) {
       --_lr-inline-qualifier: none;
+      --_lr-reading-reserve: calc(var(--_lr-cue) + var(--_lr-space-pair) + 4.75ch);
     }
-    @container (min-width: 22.5rem) {
-      :host([layout='inline']) .levels {
-        flex-direction: row;
-      }
-      :host([layout='inline']) litter-robot-gauge {
-        flex: 1 1 0;
-      }
-    }
-    /* on a wide card the stacked style has room for both side by side */
-    @container (min-width: ${WIDE}) {
-      :host([layout='stacked']) .levels {
-        flex-direction: row;
-        column-gap: 24px;
-      }
-      :host([layout='stacked']) litter-robot-gauge {
-        flex: 1 1 0;
+    /* In a narrow column put each number below its label to keep both bars
+       together. The gauges themselves wrap when a pair no longer fits. */
+    @container (width < 22.5rem) {
+      :host([layout='inline']) {
+        --_lr-inline-grid: 'label' auto 'reading' auto 'rail' auto / 1fr;
+        --_lr-reading-reserve: 6rem;
+        --_lr-inline-align: start;
       }
     }
   `;
 
+  /**
+   * The robot's entities: its litter level, the litter state where the
+   * integration publishes one, and its waste drawer.
+   */
   @property({ attribute: false })
-  litterEntity?: string | null;
-
-  @property({ attribute: false })
-  wasteEntity?: string | null;
-
-  /** The litter state sensor, where the integration publishes one. */
-  @property({ attribute: false })
-  litterStateEntity?: string | null;
+  duty?: Pick<DutyReport, 'litter_level' | 'litter_state' | 'waste_drawer'>;
 
   /** Set while the card's status line already says the drawer is full. */
   @property({ attribute: false })
   wasteCueSaid = false;
 
-  /** Draw the levels as a globe and a bin rather than bars. */
-  @property({ attribute: false })
+  /** Draw the levels as a globe and a bin. */
+  @property({ type: Boolean, reflect: true })
   tanks = false;
 
   @property({ reflect: true })
   layout: LevelsLayout = 'large';
 
   protected override get watched() {
-    return [this.litterEntity, this.wasteEntity, this.litterStateEntity];
+    return [
+      this.duty?.litter_level,
+      this.duty?.waste_drawer,
+      this.duty?.litter_state,
+    ];
   }
 
   override render() {
@@ -104,22 +104,25 @@ export class LitterRobotLevels extends HassElement {
       html`<litter-robot-gauge
         kind=${kind}
         ?inline=${this.layout !== 'large'}
+        ?stacked=${this.layout === 'stacked'}
         .tanks=${this.tanks}
         .hass=${this.hass}
         .entity=${entity}
-        .stateEntity=${kind === 'litter' ? this.litterStateEntity : null}
+        .stateEntity=${kind === 'litter' ? this.duty?.litter_state : null}
         .cueSaid=${kind === 'waste' && this.wasteCueSaid}
       ></litter-robot-gauge>`;
 
-    // a Litter-Robot 3 has no litter sensor: its one gauge takes the row,
-    // rather than keeping to its own half beside an empty one
+    // a Litter-Robot 3 has no litter sensor: its one gauge takes the whole row
+    const { litter_level: litter, waste_drawer: waste } = this.duty ?? {};
     const gauges = [
-      this.litterEntity ? gauge('litter', this.litterEntity) : nothing,
-      this.wasteEntity ? gauge('waste', this.wasteEntity) : nothing,
+      litter ? gauge('litter', litter) : nothing,
+      waste ? gauge('waste', waste) : nothing,
     ].filter((entry) => entry !== nothing);
     if (!gauges.length) return nothing;
 
-    return html`<div class="levels">${gauges}</div>`;
+    return html`<div class=${this.tanks ? 'levels tanks' : 'levels'}>
+      ${gauges}
+    </div>`;
   }
 }
 

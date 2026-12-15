@@ -1,7 +1,7 @@
 # Cleaning reminder
 
-The card can surface a "this unit needs cleaning" reminder. Point the card at any
-on/off-style entity with the `cleaning_entity` option; when that entity is
+The card can show a "this unit needs cleaning" reminder. Point the
+`cleaning_entity` option at any on/off-style entity. When that entity is
 **active**, the card shows a header badge (`mdi:broom`, warning color) next to the
 status icon, set in bold.
 
@@ -15,8 +15,8 @@ cleaning_entity: input_boolean.litter_robots_needs_cleaned
 
 ## What counts as "active"
 
-The card uses Home Assistant's standard `stateActive` logic, so the right thing
-happens per domain:
+The card uses Home Assistant's standard `stateActive` logic, so what counts as
+active depends on the domain:
 
 | Domain          | Active when                                          |
 | --------------- | ---------------------------------------------------- |
@@ -25,22 +25,21 @@ happens per domain:
 | `switch`        | state is `on`                                        |
 | `alert`         | state is `on` **or** `off` (only `idle` is inactive) |
 
-The `alert` case is intentional: an alert's `off` state means it was acknowledged
-but the underlying condition is still active, so the reminder stays visible until
-the alert returns to `idle`.
+The `alert` case is intentional. An alert turns `off` when you acknowledge it
+while its condition is still active, so the reminder stays visible until the
+alert returns to `idle`.
 
 ## Marking it clean
 
-Tapping the badge opens the standard Home Assistant more-info dialog for the
-configured entity. **Tip:** point `cleaning_entity` at the `input_boolean` flag
-(rather than the alert) so you can toggle it off — i.e. mark the unit clean —
-straight from that dialog.
+Tap the badge to open the standard Home Assistant more-info dialog for the
+configured entity. **Tip:** point `cleaning_entity` at the `input_boolean` flag,
+so the dialog has the switch that marks the unit clean.
 
 ## Build the full reminder loop
 
-Here is a generalized version of a calendar-driven reminder that turns the badge
-on automatically and stays on until you mark the unit clean. Adjust names/icons
-to taste.
+These steps build a calendar-driven reminder that turns the badge on
+automatically and keeps it on until you mark the unit clean. The example is
+generic, so adjust the names and icons to taste.
 
 ### 1. A flag (the "needs cleaned" boolean)
 
@@ -55,8 +54,9 @@ input_boolean:
 ### 2. A schedule (Local Calendar)
 
 Add the **Local Calendar** integration (Settings → Devices & Services → Add
-Integration → Local Calendar) and create a calendar, e.g. `calendar.litter_robots`.
-Add a recurring event for each time the unit should be cleaned.
+Integration → Local Calendar) and create a calendar, such as
+`calendar.litter_robots`. Add a recurring event for each time you want to clean
+the unit.
 
 ### 3. An automation: calendar event start → turn the flag on
 
@@ -95,5 +95,5 @@ When you have cleaned the unit, toggle
 `input_boolean.litter_robots_needs_cleaned` **off**. That clears the alert and
 removes the card badge until the next calendar event turns the flag back on.
 
-Tap the badge on the card (with `cleaning_entity` pointed at the boolean) to open
-its more-info dialog and flip it off right there.
+You can also tap the badge on the card (with `cleaning_entity` pointed at the
+boolean) to open its more-info dialog and flip it off there.

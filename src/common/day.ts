@@ -37,7 +37,7 @@ const onTheWall = (
   time: number,
   timeZone?: string,
 ): { day: number; clock: number } => {
-  const read: Record<string, number> = {};
+  const read: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
   for (const { type, value } of wallClock(timeZone).formatToParts(time)) {
     read[type] = Number(value);
   }

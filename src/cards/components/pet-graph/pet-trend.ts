@@ -1,20 +1,19 @@
-import type { PetReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
 import {
   petAvatar,
   petAvatarStyles,
 } from '@cards/components/pet-states/avatar';
-import { calendarDay, watchDay } from '@common/day';
-import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
+import { RecorderRead } from '@cards/components/recorder-read';
+import { viewerLanguage } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { memo } from '@common/memo';
-import { deviceName } from '@common/pet-entities';
-import { fetchPetTrend, type PetTrend } from '@delegates/utils/pet-trend';
+import type { PlottedSensor } from '@delegates/utils/graph-config';
+import type { PetTrend } from '@delegates/utils/pet-trend';
+import { PET_WEEK } from '@delegates/utils/recorder-views';
 import type { HomeAssistant } from '@hass/types';
-import { Task } from '@lit/task';
 import type { PetMetric } from '@type/config';
-import { html, nothing, svg, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues, svg } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { petTrendStyles } from './pet-trend-styles';
@@ -78,78 +77,62 @@ const formatsFor = (locale: string | undefined, metric: PetMetric) =>
 
 @customElement('litter-robot-pet-trend')
 export class LitterRobotPetTrend extends HassElement {
-  @property({ attribute: false }) entities: string[] = [];
-
-  /** The pets the card lists, so a row wears the avatar its pet has there. */
-  @property({ attribute: false }) pets: PetReport[] = [];
+  /**
+   * The sensors it plots, each with the pet it is drawn as, so a row wears
+   * the avatar its pet has in the card's other lists.
+   */
+  @property({ attribute: false }) sensors: PlottedSensor[] = [];
   @property() metric: PetMetric = 'weight';
   @property({ type: Boolean }) collapsed = false;
-  @state() private _expanded?: boolean;
+  @state() private _expanded: boolean | undefined;
 
   private get open() {
     return this._expanded ?? !this.collapsed;
   }
 
-  /** Its pets' sensors (their names and units) and their photos. */
+  /** Its sensors (their units) and its pets' photos. */
   protected override get watched() {
-    return [...this.entities, ...this.pets.map((pet) => pet.image)];
+    return this.sensors.flatMap(({ entity, pet }) => [entity, pet.image]);
   }
 
   /**
-   * A finished week draws again only for what it shows: its entities, the
-   * registries naming its pets, the connection it reads through, and the
-   * time zone that decides its days.
+   * A finished week draws again only for what it shows: its sensors, its
+   * pets' photos, and whatever the week itself says bears on its read.
    */
   protected override hassChanged(previous: HomeAssistant): boolean {
-    return (
-      super.hassChanged(previous) ||
-      previous.entities !== this.hass.entities ||
-      previous.devices !== this.hass.devices ||
-      previous.connection !== this.hass.connection ||
-      recorderTimeZone(previous) !== recorderTimeZone(this.hass)
-    );
+    return super.hassChanged(previous) || this._week.hassChanged(previous);
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
     if (changed.has('collapsed')) this._expanded = undefined;
   }
 
-  private _dayCheck?: ReturnType<typeof setInterval>;
+  /** The week, read while the trend is open. */
+  private readonly _week = new RecorderRead(this, PET_WEEK, () =>
+    this.open
+      ? {
+          entities: this.sensors.map(({ entity }) => entity),
+          metric: this.metric,
+        }
+      : undefined,
+  );
 
-  // A dashboard left open overnight would go on showing yesterday's week:
-  // nothing else makes the trend look at the date again.
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this._dayCheck = watchDay(
-      () => calendarDay(Date.now(), this.hass && recorderTimeZone(this.hass)),
-      () => this.requestUpdate(),
-    );
+  /** The week as its read stands: on its way, failed, or each pet's row. */
+  private _renderWeek() {
+    const week = this._week;
+    if (week.pending) {
+      return html`<p role="status">${localize('trend.loading')}</p>`;
+    }
+    if (week.error !== undefined) {
+      return html`<p role="status">
+        ${localize('trend.error')}
+        <button class="retry" @click=${() => week.retry()}>
+          ${localize('retry')}
+        </button>
+      </p>`;
+    }
+    return week.value ? this._series(week.value) : nothing;
   }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    clearInterval(this._dayCheck);
-  }
-
-  private readonly _history = new Task(this, {
-    args: () => {
-      const zone = this.hass && recorderTimeZone(this.hass);
-      return [
-        this.open && this.hass ? this.entities.join(',') : '',
-        this.metric,
-        calendarDay(Date.now(), zone),
-        zone,
-        this.hass?.connection,
-        this.entities
-          .map((id) => this.hass?.states?.[id]?.attributes.unit_of_measurement)
-          .join(','),
-      ] as const;
-    },
-    task: async ([ids, metric, today, zone]) =>
-      ids
-        ? fetchPetTrend(this.hass, ids.split(','), metric, today, zone)
-        : undefined,
-  });
 
   private _series(data: PetTrend) {
     const formats = formatsFor(viewerLanguage(this.hass), this.metric);
@@ -165,33 +148,21 @@ export class LitterRobotPetTrend extends HassElement {
         <span>${date.formatRange(data.days[0]!, data.days[6]!)}</span>
       </div>
       ${repeat(
-        this.entities,
-        (id) => id,
-        (id, position) => this._row(data, id, position, visitCeiling, formats),
+        this.sensors,
+        ({ entity }) => entity,
+        (sensor) => this._row(data, sensor, visitCeiling, formats),
       )}`;
   }
 
   /** One pet's week: its name, a plot and a reading, over the days one by one. */
   private _row(
     data: PetTrend,
-    id: string,
-    position: number,
+    { entity: id, pet, place }: PlottedSensor,
     visitCeiling: number,
     { date, number }: ReturnType<typeof formatsFor>,
   ) {
-    const deviceId = this.hass.entities?.[id]?.device_id;
-    const name =
-      deviceName(this.hass, deviceId) ||
-      this.hass.states?.[id]?.attributes.friendly_name ||
-      id;
-    // the same avatar, in the same colour, as the pet has in the other lists
-    const listed = this.pets.findIndex((pet) => pet.id === deviceId);
     const label = html`<span class="name"
-      >${petAvatar(
-        this.hass,
-        this.pets[listed] ?? { id: deviceId ?? id, name },
-        listed < 0 ? position : listed,
-      )}<span>${name}</span></span
+      >${petAvatar(this.hass, pet, place)}<span>${pet.name}</span></span
     >`;
     const weight = this.metric === 'weight';
     const unit = weight
@@ -255,7 +226,7 @@ export class LitterRobotPetTrend extends HassElement {
   }
 
   override render() {
-    if (!this.entities.length) return nothing;
+    if (!this.sensors.length) return nothing;
     return html`<button
         class="heading"
         type="button"
@@ -268,24 +239,15 @@ export class LitterRobotPetTrend extends HassElement {
         ${localize(this.metric === 'weight' ? 'trend.weight_history' : 'trend.visit_history')}${controlSymbol('chevron', 13)}
       </button>
       <div id="week" ?hidden=${!this.open}>
-        ${
-          this.open
-            ? this._history.render({
-                pending: () =>
-                  html`<p role="status">${localize('trend.loading')}</p>`,
-                error: () =>
-                  html`<p role="status">
-                    ${localize('trend.error')}
-                    <button class="retry" @click=${() => this._history.run()}>
-                      ${localize('retry')}
-                    </button>
-                  </p>`,
-                complete: (data) => (data ? this._series(data) : nothing),
-              })
-            : nothing
-        }
+        ${this.open ? this._renderWeek() : nothing}
       </div>`;
   }
 
   static override readonly styles = [petAvatarStyles, petTrendStyles];
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'litter-robot-pet-trend': LitterRobotPetTrend;
+  }
 }

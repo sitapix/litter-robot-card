@@ -1,6 +1,6 @@
 import { getDevice } from '@hass/delegates/retrievers/device';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 describe('device.ts', () => {
   let mockHass: HomeAssistant;

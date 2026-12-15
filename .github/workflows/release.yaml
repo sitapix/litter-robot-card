@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag that matches package.json's version to draft a release:
 #   0.12.0          a release
-#   0.12.0-beta.1   a pre-release, which HACS offers only to those who ask
+#   0.12.0-beta.1   a pre-release, which Marketplace offers only to those who ask
 # The draft carries the built card; publishing it is done by hand, once the
 # notes read well.
 on:
@@ -21,9 +21,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check the tag
         env:
@@ -40,23 +41,31 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: yarn
-      - run: yarn install --frozen-lockfile
-      - name: Typecheck, lint and test
-        run: yarn typecheck && yarn lint && yarn test
-      - name: Build and check the built card
-        run: yarn compat && yarn size
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check formatting, lint, types and unit tests
+        run: pnpm exec biome ci . && pnpm typecheck && pnpm test
+      - uses: astral-sh/setup-uv@v10
+        with:
+          cache-dependency-glob: scripts/home-assistant.py
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Build once and test the package in browsers and Home Assistant
+        run: pnpm e2e && pnpm test:ha
 
-      - name: Draft the release
+      - name: Draft and verify the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          flags=(--draft --generate-notes --verify-tag --title "$TAG")
+          flags=(--draft --generate-notes --verify-tag --title "Unverified build $TAG")
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease --latest=false); fi
-          # the map is for debugging, not for a dashboard to download
-          find dist -type f ! -name '*.map' -print0 |
-            xargs -0 gh release create "$TAG" "${flags[@]}"
+          # Marketplace prefers the ZIP. Older installations use the loose files.
+          gh release create "$TAG" "${flags[@]}" dist/release/*
+          gh release download "$TAG" --dir "$RUNNER_TEMP/draft"
+          diff -qr dist/release "$RUNNER_TEMP/draft"
+          gh release edit "$TAG" --title "$TAG"

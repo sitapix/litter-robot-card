@@ -6,9 +6,8 @@ import { arrayLiteralIncludes } from '../../common/array/literal-includes';
 
 export const UNAVAILABLE = 'unavailable';
 export const UNKNOWN = 'unknown';
-export const ON = 'on';
 export const OFF = 'off';
 
-export const UNAVAILABLE_STATES = [UNAVAILABLE, UNKNOWN] as const;
+const UNAVAILABLE_STATES = [UNAVAILABLE, UNKNOWN] as const;
 
 export const isUnavailableState = arrayLiteralIncludes(UNAVAILABLE_STATES);

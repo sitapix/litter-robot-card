@@ -1,19 +1,7 @@
+import type { RequestPhase } from '@common/action-reading';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-/**
- * How long a sent value stays on show while the robot has yet to report it.
- * The integration hears back from the cloud, which can take a few seconds;
- * after this the control says what the entity says.
- */
-export const SENT_HOLD_MS = 6000;
-
-/** How long a value being typed or stepped must rest, in ms, before it is sent. */
-export const TYPING_SETTLES_MS = 800;
-
-/** Where a request a control sent stands. */
-export type RequestPhase = 'idle' | 'sending' | 'sent' | 'error';
-
-export interface SendOptions {
+interface SendOptions {
   /**
    * How long `sent` lasts, in ms. The robot hears through the cloud and takes
    * a while to report back; until it does, or this runs out, the control goes
@@ -35,51 +23,22 @@ export interface SendOptions {
  * One request at a time from a control to the robot: sending, then sent (and
  * held until the robot reports or time runs out) or failed. An answer that
  * arrives after the control was reset, or sent something newer, is dropped.
+ * An action button uses it as it is; a setting goes through `PendingSetting`,
+ * which keeps the value on show around it.
  */
 export class SentRequest implements ReactiveController {
   phase: RequestPhase = 'idle';
   private _generation = 0;
   private _hold?: ReturnType<typeof setTimeout>;
-  private _released?: () => void;
-  private _deferred?: () => unknown;
-  private _settling?: ReturnType<typeof setTimeout>;
-  /** A rested value is waiting on the request on its way */
-  private _queued = false;
+  private _released: (() => void) | undefined;
 
   constructor(private readonly _host: ReactiveControllerHost) {
     _host.addController(this);
   }
 
   hostDisconnected(): void {
-    clearTimeout(this._settling);
-    this._deferred = undefined;
     this.reset();
   }
-
-  /**
-   * Holds a send back until the value has rested: a field reports every digit
-   * and every step, and each would be its own command to the robot. A newer
-   * one takes the place of one still waiting.
-   * @param {() => unknown} send - Sends what the control now holds
-   * @param {number} settleMs - How long the value must rest first
-   */
-  defer(send: () => unknown, settleMs: number): void {
-    this._deferred = send;
-    clearTimeout(this._settling);
-    this._settling = setTimeout(this.flush, settleMs);
-  }
-
-  /** Sends what was held back now, or once the request on its way is answered. */
-  flush = (): void => {
-    clearTimeout(this._settling);
-    const send = this._deferred;
-    if (!send) return;
-    // the last one is still on its way; this one follows its answer
-    this._queued = this.phase === 'sending';
-    if (this._queued) return;
-    this._deferred = undefined;
-    void send();
-  };
 
   /** Whether a request is on its way, or just went. */
   get pending(): boolean {
@@ -109,7 +68,6 @@ export class SentRequest implements ReactiveController {
     this._set(failed ? 'error' : 'sent');
     settled?.(failed);
     if (!failed) this._hold = setTimeout(() => this.release(), holdMs);
-    if (this._queued) this.flush();
   }
 
   /** Ends `sent`: the robot has reported, or has had long enough to. */
@@ -125,7 +83,6 @@ export class SentRequest implements ReactiveController {
     clearTimeout(this._hold);
     this._generation++;
     this._set('idle');
-    if (this._queued) this.flush();
   }
 
   private _set(phase: RequestPhase): void {

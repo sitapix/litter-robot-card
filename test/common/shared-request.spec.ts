@@ -1,59 +1,56 @@
 import { sharedRequest } from '@common/shared-request';
-import { expect } from 'chai';
-import { stub, useFakeTimers, type SinonFakeTimers } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('shared-request.ts', () => {
-  let clock: SinonFakeTimers;
-
   beforeEach(() => {
-    clock = useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    clock.restore();
+    vi.useRealTimers();
   });
 
   it('asks every time when there is nothing to share through', async () => {
-    const request = stub().resolves(1);
+    const request = vi.fn().mockResolvedValue(1);
     await sharedRequest(undefined, 'a', 1000, request);
     await sharedRequest(undefined, 'a', 1000, request);
-    expect(request.callCount).to.equal(2);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it('gives askers of the same thing one request while it is on its way', async () => {
     const owner = {};
-    const request = stub().resolves('week');
+    const request = vi.fn().mockResolvedValue('week');
     const answers = await Promise.all([
       sharedRequest(owner, 'a', 0, request),
       sharedRequest(owner, 'a', 0, request),
     ]);
     expect(answers).to.deep.equal(['week', 'week']);
-    expect(request.callCount).to.equal(1);
+    expect(request).toHaveBeenCalledTimes(1);
 
     // with nothing kept, the next asker gets a fresh read
     await sharedRequest(owner, 'a', 0, request);
-    expect(request.callCount).to.equal(2);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it('keeps an answer for as long as asked, per key and per owner', async () => {
     const owner = {};
-    const request = stub().resolves('week');
+    const request = vi.fn().mockResolvedValue('week');
     await sharedRequest(owner, 'a', 1000, request);
     await sharedRequest(owner, 'a', 1000, request);
-    expect(request.callCount).to.equal(1);
+    expect(request).toHaveBeenCalledTimes(1);
 
     await sharedRequest(owner, 'b', 1000, request);
     await sharedRequest({}, 'a', 1000, request);
-    expect(request.callCount).to.equal(3);
+    expect(request).toHaveBeenCalledTimes(3);
 
-    clock.tick(1000);
+    vi.advanceTimersByTime(1000);
     await sharedRequest(owner, 'a', 1000, request);
-    expect(request.callCount).to.equal(4);
+    expect(request).toHaveBeenCalledTimes(4);
   });
 
   it('does not keep a request that failed', async () => {
     const owner = {};
-    const request = stub().rejects(new Error('offline'));
+    const request = vi.fn().mockRejectedValue(new Error('offline'));
     for (let attempt = 0; attempt < 2; attempt++) {
       let failed = false;
       await sharedRequest(owner, 'a', 1000, request).catch(() => {
@@ -61,6 +58,6 @@ describe('shared-request.ts', () => {
       });
       expect(failed).to.be.true;
     }
-    expect(request.callCount).to.equal(2);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

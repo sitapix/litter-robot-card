@@ -7,7 +7,7 @@ import { computeObjectId } from './compute_object_id';
 
 export const computeStateNameFromEntityAttributes = (
   entityId: string,
-  attributes: Record<string, unknown>,
+  attributes: HassEntity['attributes'],
 ): string =>
   attributes.friendly_name === undefined
     ? computeObjectId(entityId).replace(/_/g, ' ')

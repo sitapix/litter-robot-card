@@ -5,15 +5,12 @@ import {
   petAvatar,
   petAvatarStyles,
 } from '@cards/components/pet-states/avatar';
-import { startOfDay, watchDay } from '@common/day';
-import { formatTime, recorderTimeZone } from '@common/frontend-hass';
-import {
-  isLitterRobotCleaning,
-  isLitterRobotSettled,
-} from '@common/litterrobot-status';
+import { RecorderRead } from '@cards/components/recorder-read';
+import { formatTime } from '@common/frontend-hass';
 import { localize } from '@common/localize';
-import { fetchActivityToday, visitSensors } from '@delegates/utils/visit-log';
-import { Task } from '@lit/task';
+import { ACTIVITY_TODAY } from '@delegates/utils/recorder-views';
+import { visitSensors } from '@delegates/utils/visit-log';
+import type { HomeAssistant } from '@hass/types';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -21,11 +18,6 @@ import { visitLogStyles as styles } from './styles';
 
 /** How many visits show before the rest fold behind "Show all". */
 export const VISITS_SHOWN = 5;
-
-/** How long the watched sensors must stay still before the day is read, in ms. */
-const SETTLE_MS = 150;
-/** Longer than the recorder takes to write a change (5 s by default), in ms. */
-const COMMIT_MS = 8000;
 
 /**
  * Today at the litter box, most recent first: which pet visited and when, and
@@ -47,128 +39,67 @@ export class LitterRobotVisitLog extends HassElement {
   statusEntity?: string | null;
 
   /**
-   * Today's activity. It is read when asked, not when a property changes;
-   * while a newer read is on its way the list from the last one stays up,
-   * and of two reads only the later one is shown.
+   * Today's activity, read again when a visit is counted, a cycle finishes
+   * or the day turns. While a newer read is on its way the list from the
+   * last one stays up.
    */
-  private readonly _day = new Task(this, {
-    autoRun: false,
-    args: () => [],
-    task: () => fetchActivityToday(this.hass, this.pets, this.statusEntity),
-  });
+  private readonly _day = new RecorderRead(this, ACTIVITY_TODAY, () => ({
+    pets: this.pets,
+    status: this.statusEntity ?? null,
+  }));
 
-  /** Whether the viewer asked for the whole day rather than the latest few. */
+  /** Whether the viewer asked for the whole day's visits. */
   @state()
   private _showAll = false;
 
-  /** The counter values the current list was read for. */
-  private _loadedFor?: string;
-
-  /** The robot's status when it was last looked at. */
-  private _status?: string;
-
-  /** The visit counter of every pet that has one. */
-  private get _sensors(): string[] {
-    return visitSensors(this.pets);
-  }
-
-  /** Every sensor whose change makes the list stale, and the pets' photos. */
+  /** The pets' photos; the list itself is the read's to keep current. */
   protected override get watched() {
-    return [
-      ...this._sensors,
-      this.statusEntity,
-      ...this.pets.map((pet) => pet.image),
-    ];
+    return this.pets.map((pet) => pet.image);
   }
 
-  protected override updated(): void {
-    // any counter changing (a visit, or the midnight reset) makes the list stale
-    if (!this.isConnected || !this._sensors.length || !this.hass) return;
-
-    const counters = this._sensors
-      .map((id) => this.stateOf(id)?.state ?? '')
-      .join('|');
-    const status = this.stateOf(this.statusEntity)?.state;
-    // a row is a cycle that finished: a robot that cleaned and has settled.
-    // Settling from anything else (a pause, coming back online) adds none
-    const settled =
-      isLitterRobotCleaning(this._status) && isLitterRobotSettled(status);
-    this._status = status;
-    if (counters !== this._loadedFor || settled) {
-      // the first read is at once; after that, wait until the sensors are still
-      if (this._loadedFor === undefined) this._read();
-      else this._read(SETTLE_MS, true);
-      this._loadedFor = counters;
-    }
-  }
-
-  private _settle?: ReturnType<typeof setTimeout>;
-  private _confirm?: ReturnType<typeof setTimeout>;
-  private _dayCheck?: ReturnType<typeof setInterval>;
-
-  /**
-   * Reads the day. A read that a sensor's change prompted is made once more:
-   * the recorder writes a change to disk a few seconds after it happens, so
-   * the first read can miss the very event that prompted it.
-   * @param {number} wait - How long to let the sensors settle first, in ms
-   * @param {boolean} confirm - Whether a change prompted the read
-   */
-  private _read(wait = 0, confirm = false): void {
-    clearTimeout(this._settle);
-    clearTimeout(this._confirm);
-    const read = () => {
-      void this._day.run();
-      if (confirm)
-        this._confirm = setTimeout(() => void this._day.run(), COMMIT_MS);
-    };
-    if (wait) this._settle = setTimeout(read, wait);
-    else read();
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    // A quiet night changes no sensor, so nothing else would clear
-    // yesterday's rows from under "Today".
-    this._dayCheck = watchDay(
-      () =>
-        this.hass
-          ? startOfDay(Date.now(), recorderTimeZone(this.hass))
-          : undefined,
-      () => this._read(),
-    );
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    clearTimeout(this._settle);
-    clearTimeout(this._confirm);
-    clearInterval(this._dayCheck);
-    // read again when it comes back: the day may have moved on meanwhile
-    this._loadedFor = undefined;
+  protected override hassChanged(previous: HomeAssistant): boolean {
+    return super.hassChanged(previous) || this._day.hassChanged(previous);
   }
 
   override render(): TemplateResult | typeof nothing {
-    if (!this.hass || !this._sensors.length) {
+    if (!this.hass || (!this.statusEntity && !visitSensors(this.pets).length)) {
       return nothing;
     }
+    const count = this._day.value?.filter(
+      (entry) => entry.kind === 'cycle',
+    ).length;
+    return html`
+      <h4>
+        ${localize('card.today')}
+        ${count ? html`<span>${count === 1 ? localize('log.one_cycle') : localize('log.cycles', { count })}</span>` : nothing}
+      </h4>
+      ${this._rows()}
+    `;
+  }
+
+  private _rows(): TemplateResult {
     if (this._day.error !== undefined) {
       return html`<p class="note">
         ${localize('log.error')}
-        <button type="button" class="more" @click=${() => this._read()}>
+        <button type="button" class="more" @click=${() => this._day.retry()}>
           ${localize('retry')}
         </button>
       </p>`;
     }
     const all = this._day.value;
     if (!all) {
-      return nothing;
+      return html`<p class="note" role="status">${localize('log.loading')}</p>`;
     }
     if (!all.length) {
       return html`<p class="note">${localize('log.empty')}</p>`;
     }
 
-    const hidden = this._showAll ? 0 : all.length - VISITS_SHOWN;
-    const visits = hidden > 0 ? all.slice(0, VISITS_SHOWN) : all;
+    // a list longer than this folds, and what is shown in full folds back
+    const folds = all.length > VISITS_SHOWN;
+    const visits = folds && !this._showAll ? all.slice(0, VISITS_SHOWN) : all;
+    const kind = all.some((entry) => entry.kind === 'cycle')
+      ? 'log.all_events'
+      : 'log.all_visits';
 
     return html`
       <ol class="log">
@@ -196,27 +127,30 @@ export class LitterRobotVisitLog extends HassElement {
                         >${controlSymbol('cycle', 15)}</span
                       >`
                 }
-                <span class="visit-name"
-                  >${pet?.name ?? localize('log.cycle')}</span
-                >
-                <span class="visit-time"
-                  >${formatTime(this.hass, visit.time)}</span
-                >
+                <div class="visit-entry">
+                  <span class="visit-name"
+                    >${pet?.name ?? localize('log.cycle')}</span
+                  >
+                  <span class="visit-time"
+                    >${formatTime(this.hass, visit.time)}</span
+                  >
+                </div>
               </li>
             `;
           },
         )}
       </ol>
       ${
-        hidden > 0
+        folds
           ? html`<button
               type="button"
               class="more"
+              aria-expanded=${this._showAll}
               @click=${() => {
-                this._showAll = true;
+                this._showAll = !this._showAll;
               }}
             >
-              ${localize(all.some((entry) => entry.kind === 'cycle') ? 'log.all_events' : 'log.all_visits', { count: all.length })}
+              ${this._showAll ? localize('log.fewer') : localize(kind, { count: all.length })}
             </button>`
           : nothing
       }

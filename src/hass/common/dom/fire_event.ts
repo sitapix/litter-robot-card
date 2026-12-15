@@ -33,60 +33,25 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- upstream HA event map extension point
+  // Home Assistant extends the event map through declaration merging.
   interface HASSDomEvents {}
 }
 
-export type ValidHassDomEvent = keyof HASSDomEvents;
-
-export interface HASSDomEvent<T> extends Event {
-  detail: T;
-}
-
-export type HASSDomTargetEvent<T extends EventTarget> = Event & {
-  target: T;
-};
-
-export type HASSDomCurrentTargetEvent<T extends EventTarget> = Event & {
-  currentTarget: T;
-};
-
-/**
- * Dispatches a custom event with an optional detail value.
- *
- * @param {string} type Name of event type.
- * @param {*=} detail Detail value containing event-specific
- *   payload.
- * @param {{ bubbles: (boolean|undefined),
- *           cancelable: (boolean|undefined),
- *           composed: (boolean|undefined) }=}
- *  options Object specifying options.  These may include:
- *  `bubbles` (boolean, defaults to `true`),
- *  `cancelable` (boolean, defaults to false), and
- *  `node` on which to fire the event (HTMLElement, defaults to `this`).
- * @return {Event} The new event that was fired.
- */
-export const fireEvent = <HassEvent extends ValidHassDomEvent>(
+/** Sends a Home Assistant event that crosses shadow roots by default. */
+export const fireEvent = <HassEvent extends keyof HASSDomEvents>(
   node: HTMLElement | Window,
   type: HassEvent,
   detail?: HASSDomEvents[HassEvent],
-  options?: {
-    bubbles?: boolean;
-    cancelable?: boolean;
-    composed?: boolean;
-  },
+  options?: EventInit,
 ) => {
-  options = options || {};
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- upstream HA
-  // @ts-ignore
-  detail = detail === null || detail === undefined ? {} : detail;
-  const event = new Event(type, {
-    bubbles: options.bubbles === undefined ? true : options.bubbles,
-    cancelable: Boolean(options.cancelable),
-    composed: options.composed === undefined ? true : options.composed,
-  });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream HA Event detail
-  (event as any).detail = detail;
+  const event = Object.assign(
+    new Event(type, {
+      bubbles: options?.bubbles ?? true,
+      cancelable: options?.cancelable ?? false,
+      composed: options?.composed ?? true,
+    }),
+    { detail: detail ?? {} },
+  );
   node.dispatchEvent(event);
   return event;
 };

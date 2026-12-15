@@ -1,0 +1,267 @@
+import { faceActions } from '@common/action-reading';
+import { deviceControls } from '@common/device-controls';
+import { hopperFitted } from '@common/hopper-status';
+import { statusLine } from '@common/status-line';
+import { petSnapshot, robotSnapshot } from '@delegates/utils/card-snapshot';
+import type { PlottedSensor } from '@delegates/utils/graph-config';
+import type { HomeAssistant } from '@hass/types';
+import { type Config, STAT_ITEMS } from '@type/config';
+import { describe, expect, it } from 'vitest';
+import { house, ROBOT } from '../../../demo/house';
+
+// the demo's house: a robot and two pets, Ada and Bo, as the integration
+// registers them
+describe('card-snapshot.ts', () => {
+  const hass = (changes: Partial<HomeAssistant> = {}): HomeAssistant =>
+    ({ ...house(), ...changes }) as unknown as HomeAssistant;
+  const entities = (plotted: PlottedSensor[]) =>
+    plotted.map(({ entity }) => entity);
+  const card = (config: Partial<Config> = {}): Config => ({
+    device_id: ROBOT,
+    ...config,
+  });
+
+  describe('robotSnapshot', () => {
+    // Entity maps in home-assistant/core@2026.12.2, homeassistant/components/litterrobot.
+    // The display registry omits disabled entities. A robot's own weight
+    // reading never belongs in the household's list of pets.
+    for (const model of ['lr3', 'lr4'] as const) {
+      it(`uses only the ${model} entities enabled by default`, () => {
+        const home = house({ model }) as unknown as HomeAssistant;
+        const { duty, watched, stats, pets } = robotSnapshot(
+          home,
+          card({ stats: [...STAT_ITEMS] }),
+        );
+        const robot = duty!;
+        const controls = deviceControls(robot, home.states)!;
+        expect(controls.timing.schedule).to.be.empty;
+        expect(controls.filter).to.deep.equal({
+          next: undefined,
+          change: undefined,
+        });
+        expect(controls.lights.nightLight).to.be.undefined;
+        expect(robot.online).to.be.undefined;
+        expect(robot.power_status).to.be.undefined;
+        expect(robot.sleeping).to.be.undefined;
+        expect(robot.hopper_connected).to.be.undefined;
+        expect(pets.map((pet) => pet.name)).to.deep.equal(['Ada', 'Bo']);
+        expect(
+          statusLine(robot, home).chips.map((chip) => chip.kind),
+        ).to.deep.equal(['status']);
+        expect(watched).to.include.members([
+          'sensor.laundry_status_code',
+          'select.laundry_cycle_delay',
+          'switch.laundry_panel_lockout',
+        ]);
+        const common = [
+          'status_changed',
+          'last_seen',
+          'status',
+          'waste_drawer',
+        ];
+        const keys = stats.map((stat) => stat.key);
+        if (model === 'lr3') {
+          expect(keys).to.have.members(common);
+          expect(faceActions(robot)).to.deep.equal([
+            'vacuum',
+            'reset_waste_drawer',
+          ]);
+          expect(controls.reset).to.be.undefined;
+          expect(controls.timing.sleepStart).to.equal(
+            'time.laundry_sleep_mode_start_time',
+          );
+          expect(watched).to.include.members([
+            'time.laundry_sleep_mode_start_time',
+            'switch.laundry_night_light_mode',
+          ]);
+          expect(watched).not.to.include(
+            'sensor.laundry_sleep_mode_start_time',
+          );
+        } else {
+          expect(keys).to.have.members([
+            ...common,
+            'pet_weight',
+            'litter_level',
+            'hopper_status',
+          ]);
+          expect(faceActions(robot)).to.deep.equal(['vacuum']);
+          expect(controls.reset).to.equal('button.laundry_reset');
+          expect(controls.timing.sleepStart).to.be.undefined;
+          expect(hopperFitted(robot, home.states, false)).to.be.false;
+          expect(watched).to.include.members([
+            'binary_sensor.laundry_laser_dirty',
+            'sensor.laundry_hopper_status',
+            'select.laundry_globe_light',
+            'select.laundry_globe_brightness',
+            'select.laundry_brightness_level',
+          ]);
+        }
+      });
+
+      it(`reads ${model} offline from the status code and picks up optional sensors when enabled`, () => {
+        const config = card({ stats: ['total_cycles', 'hopper_connected'] });
+        const home = house({
+          model,
+          states: { status_code: 'offline' },
+        }) as unknown as HomeAssistant;
+        const before = robotSnapshot(home, config);
+        expect(statusLine(before.duty!, home).chips[0]).to.include({
+          kind: 'offline',
+          entity: 'sensor.laundry_status_code',
+        });
+        const enabled = house({
+          model,
+          diagnostics: true,
+          hopper: true,
+          states: { sleeping: 'on' },
+        }) as unknown as HomeAssistant;
+        const after = robotSnapshot(enabled, config, before);
+        expect(after.watched).to.include.members([
+          'binary_sensor.laundry_power_status',
+          'binary_sensor.laundry_sleeping',
+        ]);
+        expect(statusLine(after.duty!, enabled).chips[0]?.kind).to.equal(
+          'sleeping',
+        );
+        expect(after.stats.map((stat) => stat.key)).to.deep.equal(
+          model === 'lr3'
+            ? ['total_cycles']
+            : ['total_cycles', 'hopper_connected'],
+        );
+      });
+    }
+
+    it('finds the robot, its pets, their sensors and its stats', () => {
+      const snapshot = robotSnapshot(
+        hass(),
+        card({ stats: ['pet_weight', 'next_filter_replacement'] }),
+      );
+      expect(snapshot.stats.map((s) => s.key)).to.deep.equal([
+        'pet_weight',
+        'next_filter_replacement',
+      ]);
+      expect(snapshot.watched).to.include.members([
+        'sensor.laundry_pet_weight',
+        'sensor.laundry_sleep_mode_end_time',
+        'sensor.laundry_next_filter_replacement',
+        'select.laundry_cycle_delay',
+      ]);
+      expect(snapshot.duty?.name).to.equal('Laundry Robot');
+      expect(snapshot.pets.map(({ name }) => name)).to.deep.equal([
+        'Ada',
+        'Bo',
+      ]);
+      expect(entities(snapshot.plotted.weight)).to.deep.equal([
+        'sensor.ada_weight',
+        'sensor.bo_weight',
+      ]);
+      expect(entities(snapshot.plotted.visits)).to.deep.equal([
+        'sensor.ada_visits_today',
+        'sensor.bo_visits_today',
+      ]);
+      // each drawn as its pet, in the pet's place in the card's lists
+      expect(
+        snapshot.plotted.visits.map(({ pet, place }) => [pet, place]),
+      ).to.deep.equal([
+        [snapshot.pets[0], 0],
+        [snapshot.pets[1], 1],
+      ]);
+      expect(snapshot.stats).to.not.be.empty;
+    });
+
+    it('watches the robot, the pets’ sensors and the cleaning reminder', () => {
+      const { watched } = robotSnapshot(
+        hass(),
+        card({ cleaning_entity: 'input_boolean.clean' }),
+      );
+      expect(watched).to.include.members([
+        'sensor.laundry_status_code',
+        'sensor.laundry_litter_level',
+        'sensor.ada_weight',
+        'sensor.bo_visits_today',
+        'input_boolean.clean',
+      ]);
+    });
+
+    it('plots the sensors a graph lists, in place of the pets’', () => {
+      const { plotted } = robotSnapshot(
+        hass(),
+        card({
+          weight: { presentation: 'trend', entities: ['sensor.scale'] },
+        }),
+      );
+      expect(entities(plotted.weight)).to.deep.equal(['sensor.scale']);
+    });
+
+    it('leaves the pets out where the card has no room for them', () => {
+      expect(robotSnapshot(hass(), card({ layout: 'compact' })).pets).to.be
+        .empty;
+      expect(robotSnapshot(hass(), card({ show_pets: false })).pets).to.be
+        .empty;
+      // a graph still needs them, for its sensors and avatars
+      expect(
+        robotSnapshot(
+          hass(),
+          card({ show_pets: false, visits: { presentation: 'trend' } }),
+        ).pets,
+      ).to.have.length(2);
+    });
+
+    it('has nothing for a robot it cannot find', () => {
+      const snapshot = robotSnapshot(
+        hass(),
+        card({ device_id: 'gone', cleaning_entity: 'input_boolean.clean' }),
+      );
+      expect(snapshot.duty).to.be.undefined;
+      expect(snapshot.pets).to.be.empty;
+      expect(snapshot.stats).to.be.empty;
+      expect(snapshot.watched).to.deep.equal(['input_boolean.clean']);
+    });
+
+    it('keeps what did not change, so nothing is drawn again for it', () => {
+      const config = card();
+      const first = robotSnapshot(hass(), config);
+      // the registries were sent again, unchanged
+      expect(robotSnapshot(hass(), config, first)).to.equal(first);
+
+      // a pet renamed: the pets change, the robot does not
+      const renamed = hass();
+      (renamed.devices['pet-ada'] as { name: string }).name = 'Ada Lovelace';
+      const next = robotSnapshot(renamed, config, first);
+      expect(next.pets).to.not.equal(first.pets);
+      expect(next.pets[0]?.name).to.equal('Ada Lovelace');
+      expect(next.duty).to.equal(first.duty);
+      expect(next.stats).to.equal(first.stats);
+      // the graphs draw the pet by its new name
+      expect(next.plotted.weight[0]?.pet.name).to.equal('Ada Lovelace');
+    });
+  });
+
+  describe('petSnapshot', () => {
+    it('shows every pet, or only those the card names', () => {
+      expect(petSnapshot(hass(), {}).pets).to.have.length(2);
+      const ada = petSnapshot(hass(), { pets: ['pet-ada'] });
+      expect(ada.pets.map(({ name }) => name)).to.deep.equal(['Ada']);
+      expect(entities(ada.plotted.weight)).to.deep.equal(['sensor.ada_weight']);
+      expect(ada.watched).to.include('sensor.ada_visits_today');
+      expect(ada.watched).to.not.include('sensor.bo_weight');
+    });
+
+    it('keeps itself while the registries say the same', () => {
+      const first = petSnapshot(hass(), {});
+      expect(petSnapshot(hass(), {}, first)).to.equal(first);
+    });
+
+    it('plots only the pets’ own sensors by default', () => {
+      const { plotted } = petSnapshot(hass(), {});
+      expect(entities(plotted.weight)).to.deep.equal([
+        'sensor.ada_weight',
+        'sensor.bo_weight',
+      ]);
+      expect(entities(plotted.visits)).to.deep.equal([
+        'sensor.ada_visits_today',
+        'sensor.bo_visits_today',
+      ]);
+    });
+  });
+});

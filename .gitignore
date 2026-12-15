@@ -1,47 +1,23 @@
-# Example .gitignore file for custom card.
-# An * ensures that everything will be ignored.
-*
+# Dependencies and caches
+node_modules/
+.pnpm-store/
+/.cache/
+*.tsbuildinfo
 
-# Don't ignore directories (so we can look inside them, for other files)
-!*/
+# Builds, test results and local previews
+/dist/
+/site/
+/coverage/
+/e2e/results/
+/playwright-report/
+/design-previews/
+/preview/
 
-# You can whitelist files/folders with !, these will not be ignored.
-!*.json
-!*.ts
-!*.cjs
-!.prettierrc
-!eslint.config.mjs
-!eslint.compat.config.mjs
-!.nycrc
-!.browserslistrc
-!.node-version
-!assets/**
-!dist/**
-!.github/**
-!.gitignore
-!*.md
-!LICENSE
-!yarn.lock
-!docs/**
-!examples/**
-!demo/**
-!mkdocs.yml
-!*.avif
-!src/assets/**
-
-!scripts/
-!scripts/**
-!*.sh
-!*.mdc
-
-# Ignore folders.
-node_modules
-dist
-coverage
-.vscode
+# Local settings and logs
 .DS_Store
-.nyc_output
-site
-
-# Playwright output
-e2e/results/
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+*.log

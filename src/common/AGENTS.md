@@ -9,26 +9,28 @@ This folder contains shared utilities used across cards, delegates, and helpers.
 
 ## Words
 
-Nothing the viewer reads is written in the code. It is a key in `src/translations/en.json`, read with `localize('key')` from `localize.ts` at the moment it is shown (never at module load: the language is set later, from `hass`). A table of wording holds keys typed `TranslationKey`, so a key English lacks does not compile.
+Every word the viewer reads is a key in `src/translations/en.json`, read with `localize('key')` from `localize.ts` at the moment it is shown (never at module load: the language is set later, from `hass`). A table of wording holds keys typed `TranslationKey`, so a key English lacks does not compile.
 
 - `localize(key, values?)` speaks the viewer's language and falls back to English. `{holes}` in a sentence are filled from `values`.
 - `localizeIn(language, key)` answers only in that language. Use it where Home Assistant has its own translated wording to fall back on (the status line).
-- The cards and editors call `setLanguage()` from `hass`; nothing else needs `hass` to find its words.
-- Another language is a file beside `en.json` holding any part of its keys, plus one line in `LANGUAGES`. `test/common/localize.spec.ts` checks every file for unknown keys, lost `{holes}` and blanks.
+- The cards and editors call `setLanguage()` from `hass`; English is available immediately. `watchTranslations()` tells connected views when the selected language has loaded.
+- Another language is a file beside `en.json` holding any part of its keys, plus one dynamic import in `LANGUAGES`. `test/common/localize.spec.ts` checks every file for unknown keys, lost `{holes}` and blanks.
 - Config errors thrown from `setConfig` and the card picker's descriptions stay English: neither has a `hass` to read a language from.
 
 ## Notable utilities
 
-- **`map-entities.ts`** — maps Whisker integration `translation_key` values onto `DutyReport` fields.
-- **`stat-slots.ts`** — `resolveStatSlots(config, duty)`: the configured `stats` (or `DEFAULT_STATS`) the robot has an entity for, in order.
+- **`action-reading.ts`** — `actionReading(kind, duty, states, phase)`: everything an action button says and does (its words, sign, busy and locked, whether it is the main button, what a screen reader hears, the captions it reserves room for, and the service a tap calls) from the robot's status and the button's own request. The button only draws it and times the hold. A new action is one row in its table.
+- **`stat-slots.ts`** — `resolveStatSlots(config, duty)`: the configured `stats` the robot has an entity for, in order.
 - **`litterrobot-status.ts`** — one descriptor per `status_code` (severity, sign, wording, cycle phase, advice) and the predicates read from it (`isLitterRobotSettled`, `canLitterRobotCycle`, …). A new code is one row here; components never compare status codes or colours themselves. `litterRobotEffectiveStatus()` is the one place that decides a robot is offline.
-- **`robot-headline.ts`** — `robotHeadline(duty, states)`: the alerts, the robot's own line (offline / sleeping / status / none), its advice and help link, and whether the waste gauge's sign is already said. The card only renders it.
+- **`status-line.ts`** — `statusLine(duty, hass, config)`: every chip the card's status line shows, in order (the hardware alerts, the robot's own line — offline with when it was last seen, sleeping, or its status — with the next step and help link under it, the hopper, and the reminder to clean), each with its entity, sign and words; plus the status to go by and whether the waste gauge's sign is already said. The card draws every chip the same way and decides none of them.
 - **`litterrobot-help.ts`** — Whisker support article per status and robot family.
-- **`robot-model.ts`** — `MODELS` (one row per model), `identifyModelKey()` / `detectModelKey()` from the device's model and serial, `pictureModel()` (the model the picture shows), `accessoryFamily()` and `hasGlobeMotion()`.
-- **`level-severity.ts`** — the thresholds that make a litter or waste level a caution, warning or error.
-- **`hopper-status.ts`** — hopper state → label and severity.
-- **`shared-request.ts`** — `sharedRequest()`, so cards that show the same pets share one recorder read.
-- **`pet-entities.ts`** — how a pet's weight / visits / photo entities are recognized, shared by the duty report and the pet card. `litterRobotEntities(hass)` returns the integration's entities, filtered once per `hass.entities` registry object; scan that, not the whole registry.
-- **`frontend-hass.ts`** — `hassUrl()` and `formatTime()`, the one place that reads `hass` fields the vendored type does not declare.
-- **`hass-changed.ts`** — `entitiesChanged(previous, hass, ids)`, the one test `HassElement` (and each card's `hass` setter) uses to ignore `hass` updates that touch none of its entities.
-- **`day.ts`** — days in a time zone: `calendarDay()` (a sortable label), `startOfDay()` (the midnight it began, exact across clock changes) and `watchDay()`, the timer a view of "today" uses to notice midnight on a dashboard left open.
+- **`robot-model.ts`** — `MODELS` (one row per model), `identifyModelKey()` / `detectModelKey()` from the device's model and serial. Which picture a robot gets is decided in `src/cards/robot/picture.ts`.
+- **`level-reading.ts`** — `levelReading(kind, level, { word, tanks, cueSaid })`: everything a gauge says about one level (how far to fill it, its colour, its sign and the words with the number), from the thresholds that make a litter or waste level a caution, warning or error. The gauge only draws it. `plausibleLevel()` pulls an impossible percentage to the nearest real level for display.
+- **`hopper-status.ts`** — hopper state → label and severity, and `hopperFitted(duty, states, before)`: whether the robot has a LitterHopper fitted, keeping what was last confirmed through a reading that settles nothing.
+- **`shared-request.ts`** — `sharedRequest()`, so cards that show the same pets share one recorder read (through `RecorderRead`).
+- **`pet-entities.ts`** — how a pet's weight / visits / photo entities are recognized, shared by the duty report and the pet card. `litterRobotEntities(hass)` returns the integration's entities, filtered once per `hass.entities` registry object; scan that list.
+- **`frontend-hass.ts`** — resolves server paths, parses timestamps and formats dates and times for the viewer. It handles missing fields in the picker preview, demo and tests.
+- **`hass-changed.ts`** — `entitiesChanged(previous, hass, ids)`, the one test `HassElement` (and each card's `CardReader`) uses to ignore `hass` updates that touch none of its entities. It also counts the wording (language, formats, the server's time zone) and the connection the recorder is read through.
+- **`sheet-pull.ts`** — `SheetPull`, the controls sheet's pull-to-dismiss as plain numbers: when a press becomes a pull, where the sheet is drawn, whether it goes or springs back, and the click a pull ends with. `controls-sheet.ts` only wires events, reads geometry and runs the animations; `popover.ts` keeps the placement and the spring curves.
+- **`day.ts`** — days in a time zone: `calendarDay()` (a sortable label), `startOfDay()` (the midnight it began, exact across clock changes) and `watchDay()`, the timer a view of "today" uses to notice midnight on a dashboard left open (through `RecorderRead`).
+- **`device-controls.ts`** — `deviceControls(duty, states, actions)`: the settings a robot offers, grouped as its controls panel lists them, with the action buttons first when `actions` says the card's face hides them, or nothing when there is nothing to open. Entities registered for every robot (the night light, the filter, the schedule's days) count only while they report a state.

@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
-    "skipLibCheck": true,
+    "skipLibCheck": false,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "target": "es2022",
     "lib": ["es2022", "dom"],
     "module": "ESNext",
@@ -11,20 +13,25 @@
     "resolveJsonModule": true,
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
-    "allowSyntheticDefaultImports": true,
     "strict": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "paths": {
       "@/*": ["./src/*"],
       "@cards/*": ["./src/cards/*"],
       "@common/*": ["./src/common/*"],
       "@delegates/*": ["./src/delegates/*"],
       "@hass/*": ["./src/hass/*"],
-      "@html/*": ["./src/html/*"],
       "@test/*": ["./test/*"],
-      "@type/*": ["./src/types/*"],
-      "@util/*": ["./src/util/*"]
+      "@type/*": ["./src/types/*"]
     }
   },
   "include": ["src/**/*.ts"]

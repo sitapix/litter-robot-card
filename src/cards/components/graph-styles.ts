@@ -15,7 +15,7 @@ export const graphStyles = css`
    * min-height guarantees the transition always runs.
    */
   .graph {
-    min-height: 48px;
+    min-block-size: 48px;
   }
 
   /**

@@ -7,6 +7,11 @@ import type { HomeAssistant } from '@hass/types';
  * there yet is read with care here, once.
  */
 
+// A bare number or time from a sensor must not become a date in the
+// distant past. Home Assistant timestamps include the date and time.
+export const parseTimestamp = (value?: string): number =>
+  value && /^\d{4}-\d{2}-\d{2}T/.test(value) ? Date.parse(value) : NaN;
+
 /** Recorder groups daily statistics in the server's time zone. */
 export const recorderTimeZone = (hass: HomeAssistant): string | undefined =>
   hass.config?.time_zone;

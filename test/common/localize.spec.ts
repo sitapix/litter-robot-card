@@ -3,15 +3,16 @@ import {
   localizeIn,
   setLanguage,
   TRANSLATED_LANGUAGES,
+  watchTranslations,
 } from '@common/localize';
-import { expect } from 'chai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (language: string): Record<string, string> =>
   JSON.parse(
     readFileSync(
-      join(__dirname, `../../src/translations/${language}.json`),
+      join(import.meta.dirname, `../../src/translations/${language}.json`),
       'utf8',
     ),
   ) as Record<string, string>;
@@ -27,16 +28,39 @@ describe('localize.ts', () => {
     expect(localize('card.sleeping')).to.equal('Sleeping');
   });
 
-  it('speaks the viewer’s language once set', () => {
+  it('uses English until the requested words arrive and keeps them for later', async () => {
+    const redraw = vi.fn();
+    const stop = watchTranslations(redraw);
     expect(setLanguage('de')).to.be.true;
     expect(setLanguage('de')).to.be.false;
+    expect(localize('card.sleeping')).to.equal('Sleeping');
+    expect(localizeIn('de', 'card.sleeping')).to.be.undefined;
+    await vi.dynamicImportSettled();
+    stop();
+    expect(redraw).toHaveBeenCalledOnce();
+    expect(localize('card.sleeping')).to.equal('Schlafmodus');
+    setLanguage('en');
+    setLanguage('de_DE');
     expect(localize('card.sleeping')).to.equal('Schlafmodus');
   });
 
-  it('reads a regional tag as its language', () => {
+  it('reads a regional tag as its language', async () => {
     setLanguage('fr-CA');
+    await vi.dynamicImportSettled();
     expect(localize('card.today')).to.equal('Aujourd’hui');
     expect(localizeIn('en_US', 'card.today')).to.equal('Today');
+  });
+
+  it('keeps a late translation without redrawing in the wrong language', async () => {
+    const redraw = vi.fn();
+    const stop = watchTranslations(redraw);
+    setLanguage('es');
+    setLanguage('en');
+    await vi.dynamicImportSettled();
+    stop();
+    expect(redraw).not.toHaveBeenCalled();
+    expect(localize('card.today')).to.equal('Today');
+    expect(localizeIn('es', 'card.today')).to.equal('Hoy');
   });
 
   it('falls back to English in a language it has no words in', () => {
@@ -46,9 +70,11 @@ describe('localize.ts', () => {
     expect(localize('card.sleeping')).to.equal('Sleeping');
   });
 
-  it('answers nothing, not English, when asked for one language only', () => {
+  it('skips the English fallback when asked for one language only', async () => {
     expect(localizeIn('ja', 'card.sleeping')).to.be.undefined;
     expect(localizeIn(undefined, 'card.sleeping')).to.be.undefined;
+    setLanguage('nl');
+    await vi.dynamicImportSettled();
     expect(localizeIn('nl', 'card.sleeping')).to.equal('Slaapstand');
   });
 

@@ -1,9 +1,14 @@
 import { HassElement } from '@cards/components/hass-element';
-import { viewerLanguage } from '@common/frontend-hass';
-import { plausibleLevel } from '@common/level-severity';
+import {
+  formatDate,
+  parseTimestamp,
+  viewerLanguage,
+} from '@common/frontend-hass';
+import { plausibleLevel } from '@common/level-reading';
 import { litterRobotPlainLabel } from '@common/litterrobot-status';
 import { localize } from '@common/localize';
 import type { StatSlot } from '@common/stat-slots';
+import { isUnavailableState, UNKNOWN } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
 import { moreInfoTooltip } from '@hass/panels/lovelace/common/compute-tooltip';
 import { stateDisplay } from '@hass/render/state-display';
@@ -33,11 +38,16 @@ export class LitterRobotStat extends HassElement {
     const state = this.stateOf(slot?.entity);
     if (!slot || !state) return nothing;
 
-    // the status reads the same here as at the top of the card
-    const plain =
-      slot.key === 'status' && !slot.content
-        ? litterRobotPlainLabel(state.state, viewerLanguage(this.hass))
-        : undefined;
+    let reading = plausibleLevel(state);
+    let plain: string | undefined;
+    if (slot.key === 'next_filter_replacement') {
+      const date = parseTimestamp(state.state);
+      if (Number.isFinite(date)) plain = formatDate(this.hass, date);
+      else if (!isUnavailableState(state.state))
+        reading = { ...state, state: UNKNOWN };
+    } else if (slot.key === 'status' && !slot.content) {
+      plain = litterRobotPlainLabel(state.state, viewerLanguage(this.hass));
+    }
 
     return html`
       <button
@@ -48,7 +58,7 @@ export class LitterRobotStat extends HassElement {
       >
         <span class="stat-label">${localize(`stats.${slot.key}`)}</span>
         <span class="stat-value"
-          >${plain ?? stateDisplay(this.hass, plausibleLevel(state), slot.content)}</span
+          >${plain ?? stateDisplay(this.hass, reading, slot.content)}</span
         >
       </button>
     `;

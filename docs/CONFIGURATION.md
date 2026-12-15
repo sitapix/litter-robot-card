@@ -17,17 +17,24 @@ Configure Litter-Robot Card from the dashboard visual editor or in YAML.
 
 This page covers the main `litter-robot-card`. For the separate pet card, see [Pet card](configuration/PET-CARD.md).
 
-Add the card from the dashboard editor and choose **Litter Robot Device** (filtered to the `litterrobot` integration). Optionally set **Card Title** to override the device name shown in the header, and **Robot color** to match your hardware. The robot model (Litter-Robot 3, 4, 5, 5 Pro, or Evo) is detected automatically from the device; only the color (white or black) is a manual choice. On the LR3 — which only shipped in Beige and Grey — `white` shows the Beige unit and `black` the Grey one.
+In **Add card**, search for **Litter-Robot Card**. If you have several robots, the card prefers one whose entities Home Assistant still lists as unused on this dashboard. You can also start from a robot entity and choose the full or compact card.
 
-On **Litter-Robot 4 or 5** with a **LitterHopper** attached, the card shows a hopper badge next to the robot status when the hopper needs a refill or has a fault. You can also add **Hopper status** or **Hopper connected** under **Details** → **Stats** in the editor. See [LitterHopper header badge](FEATURES.md#litterhopper-badge) for the conditions.
+Choose your **Litter-Robot** in the dashboard editor. Leave **Card title** blank to use the robot’s name. **Full** includes activity and details. **Compact** starts with the name, status and levels. Switch back to **Full** to see your activity and graph settings again.
 
-**Content** sets the layout (full or mini), the levels, the action buttons and when the LitterHopper status shows; **Robot picture** sets the picture; **Details** sets whether the Details row starts open, whether it lists the pets, and its stats. See [Layout and picture](configuration/LAYOUT.md).
+Each row shows the current choice. Open a row to change it. The settings follow your layout and the sensors the robot reports.
 
-In **Weight history** and **Visit history**, choose **Off**, **7-day trend**, **History graph**, or **Statistics graph** for each metric. New robot cards start with both off. [Weight history](configuration/OPTIONS.md#pet-weight-graph) and [visit history](configuration/OPTIONS.md#pet-visits-graph) list the YAML options.
+| Open                                     | What you can change                                                                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Robot picture**                        | Choose the picture size, side, model, color and LitterHopper artwork. Changing the picture leaves the robot’s controls and readings alone.      |
+| **Levels & status**                      | Choose how to draw the gauges, when to show [LitterHopper status](FEATURES.md#litterhopper-badge) and whether to show cleaning and sleep times. |
+| **Actions & controls**                   | Choose which buttons appear and where ⋯ opens the controls. Hide the action buttons and keep ⋯ to move the actions into the menu.               |
+| **Reminders**                            | Set a [cleaning reminder](configuration/CLEANING-REMINDER.md) or show when the filter needs replacing.                                          |
+| **Activity & details**                   | Choose a sheet or an inline list, then pick today’s activity, pets and [stats](configuration/STATS.md).                                         |
+| **Weight history** and **Visit history** | Choose a 7-day trend, a history graph or a statistics graph. Leave the sensor list empty to follow the pets named below it.                     |
 
-Each graph renders in its own collapsible section on the card. Both editor sections have a **Start collapsed** toggle to have that graph begin closed. See [Collapsible sections](configuration/OPTIONS.md#collapsible-sections).
+Both graphs start off. When you turn one on, the editor shows its default range and settings. **Start collapsed** keeps the graph closed until you tap its heading. See [weight history](configuration/OPTIONS.md#pet-weight-graph) and [visit history](configuration/OPTIONS.md#pet-visits-graph) for the YAML options.
 
-![Card editor](assets/editor.webp)
+![Full layout with Actions & controls open in the visual editor](assets/editor.webp)
 
 ## YAML basics
 

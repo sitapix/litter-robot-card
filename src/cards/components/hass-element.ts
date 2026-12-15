@@ -1,8 +1,10 @@
+import { entityIn } from '@common/duty-entities';
 import { entitiesChanged, soleHassChange } from '@common/hass-changed';
 import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
-import { LitElement, type PropertyValues } from 'lit';
+import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
+import { LocalizedElement } from './localized-element';
 
 /**
  * A part of a card drawn from Home Assistant's `hass`. Home Assistant hands
@@ -11,7 +13,7 @@ import { property } from 'lit/decorators.js';
  * (`watched`), or how they are worded, changed. A part names its entities
  * from its own properties, so a different entity is picked up as it arrives.
  */
-export class HassElement extends LitElement {
+export class HassElement extends LocalizedElement {
   @property({ attribute: false }) hass!: HomeAssistant;
 
   /** The entities this part draws from. */
@@ -25,7 +27,7 @@ export class HassElement extends LitElement {
    * @returns {HassEntity | undefined} Its state, when Home Assistant has one
    */
   protected stateOf(id: string | null | undefined): HassEntity | undefined {
-    return id ? this.hass?.states?.[id] : undefined;
+    return entityIn(this.hass?.states, id);
   }
 
   /**

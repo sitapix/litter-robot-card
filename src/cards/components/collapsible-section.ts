@@ -20,6 +20,7 @@ export class LitterRobotCollapsibleSection extends LitElement {
     }
 
     ha-expansion-panel {
+      /* metric: Home Assistant's expansion panel, set to the row's own inset */
       --expansion-panel-summary-padding: 0 8px;
       --expansion-panel-content-padding: 0;
     }
@@ -38,7 +39,7 @@ export class LitterRobotCollapsibleSection extends LitElement {
    * to `!collapsed` so config still drives the initial open/closed state.
    */
   @state()
-  private _expanded?: boolean;
+  private _expanded: boolean | undefined;
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);

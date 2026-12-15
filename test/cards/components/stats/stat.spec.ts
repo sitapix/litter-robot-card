@@ -3,9 +3,8 @@ import type { StatSlot } from '@common/stat-slots';
 import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html, nothing } from 'lit';
-import { stub } from 'sinon';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('stat.ts (LitterRobotStat)', () => {
   const labelSlot: StatSlot = {
@@ -41,7 +40,7 @@ describe('stat.ts (LitterRobotStat)', () => {
       ></litter-robot-stat>`,
     );
 
-  before(() => {
+  beforeAll(() => {
     if (!customElements.get('state-display')) {
       customElements.define(
         'state-display',
@@ -59,7 +58,7 @@ describe('stat.ts (LitterRobotStat)', () => {
       localize: (key: string, values?: Record<string, unknown>) => {
         if (key.endsWith('.tap')) return 'Tap:';
         if (key.endsWith('.more_info'))
-          return `Show more info: ${values?.name ?? ''}`;
+          return `Show more info: ${values?.['name'] ?? ''}`;
         return key;
       },
       states: {
@@ -90,6 +89,36 @@ describe('stat.ts (LitterRobotStat)', () => {
     expect(display).to.exist;
     expect(display?.content).to.be.undefined;
     expect(display?.stateObj?.state).to.equal('1234');
+  });
+
+  it('shows the filter date at home even across midnight UTC', async () => {
+    const slot = {
+      key: 'next_filter_replacement',
+      entity: 'sensor.filter',
+    } as const;
+    const home = (state: string) =>
+      ({
+        ...hass,
+        language: 'en-US',
+        config: { time_zone: 'America/Chicago' },
+        states: {
+          [slot.entity]: { ...statusState, entity_id: slot.entity, state },
+        },
+      }) as HomeAssistant;
+    const el = await mount(slot, home('2026-12-15T01:00:00Z'));
+    expect(el.shadowRoot!.querySelector('.stat-value')?.textContent).to.equal(
+      'Dec 14, 2026',
+    );
+    for (const state of ['7', 'unavailable', 'unknown']) {
+      el.hass = home(state);
+      await el.updateComplete;
+      const display = el.shadowRoot!.querySelector('state-display') as {
+        stateObj?: HassEntity;
+      } | null;
+      expect(display?.stateObj?.state).to.equal(
+        state === '7' ? 'unknown' : state,
+      );
+    }
   });
 
   it('shows when the status last changed for status_changed', async () => {
@@ -142,17 +171,15 @@ describe('stat.ts (LitterRobotStat)', () => {
     const el = await mount(lastSeenSlot);
 
     const button = el.shadowRoot?.querySelector('.stat') as HTMLElement;
-    const dispatchStub = stub(el, 'dispatchEvent').returns(true);
+    const dispatchStub = vi.spyOn(el, 'dispatchEvent').mockReturnValue(true);
     button.click();
 
-    expect(dispatchStub.calledOnce).to.be.true;
-    const ev = dispatchStub.firstCall.args[0] as Event & {
+    expect(dispatchStub).toHaveBeenCalledOnce();
+    const ev = dispatchStub.mock.calls[0]![0] as Event & {
       detail: { entityId: string };
     };
     expect(ev.type).to.equal('hass-more-info');
     expect(ev.detail).to.deep.equal({ entityId: 'sensor.last_seen' });
-
-    dispatchStub.restore();
   });
 
   it('renders nothing while Home Assistant has no state for it', () => {

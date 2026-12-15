@@ -1,6 +1,6 @@
 import { moreInfoTooltip } from '@hass/panels/lovelace/common/compute-tooltip';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('compute-tooltip.ts', () => {
   const hass = {
@@ -17,7 +17,7 @@ describe('compute-tooltip.ts', () => {
         case 'ui.panel.lovelace.cards.picture-elements.tap':
           return 'Tap:';
         case 'ui.panel.lovelace.cards.picture-elements.more_info':
-          return `Show more info: ${values?.name ?? ''}`;
+          return `Show more info: ${values?.['name'] ?? ''}`;
         default:
           return key;
       }

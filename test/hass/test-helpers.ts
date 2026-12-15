@@ -1,10 +1,10 @@
-import { HassEntity } from '@hass/ws/types';
+import type { HassEntity } from '@hass/ws/types';
 
-/** Build {@link EntityState} from a full `entity_id` (e.g. `sensor.foo_bar`). */
+/** Build a {@link HassEntity} from a full `entity_id` (e.g. `sensor.foo_bar`). */
 export const createState = (
   entityId: string,
   state: string,
-  attributes: Record<string, any> = {},
+  attributes: HassEntity['attributes'] = {},
 ): HassEntity => {
   return {
     entity_id: entityId,

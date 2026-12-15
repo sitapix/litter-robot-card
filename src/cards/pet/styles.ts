@@ -6,12 +6,12 @@ export const styles = css`
   }
 
   .card-title {
-    padding: 16px 16px 4px;
+    padding: var(--_lr-space-group) var(--_lr-space-group) var(--_lr-space-pair);
   }
 
   litter-robot-pet-graph {
     display: block;
-    padding-bottom: 8px;
-    border-top: 0.5px solid var(--_lr-hairline);
+    padding-block-end: var(--_lr-space-part);
+    border-block-start: var(--_lr-divider);
   }
 `;

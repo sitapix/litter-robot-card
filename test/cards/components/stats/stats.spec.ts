@@ -3,8 +3,8 @@ import { resolveStatSlots } from '@common/stat-slots';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { DutyReport } from '@type/types';
-import { expect } from 'chai';
 import { html } from 'lit';
+import { describe, expect, it } from 'vitest';
 
 type LitterRobotStats = HTMLElementTagNameMap['litter-robot-stats'];
 
@@ -18,10 +18,17 @@ describe('stats.ts (LitterRobotStats)', () => {
     total_cycles: 'sensor.total_cycles',
     status: 'sensor.status',
     last_seen: 'sensor.last_seen',
-    pet_weight: 'sensor.weight',
   };
 
-  const mount = (slots = resolveStatSlots(undefined, duty)) =>
+  const mount = (
+    slots = resolveStatSlots(
+      {
+        device_id: 'r',
+        stats: ['total_cycles', 'status_changed', 'last_seen'],
+      },
+      duty,
+    ),
+  ) =>
     fixture<LitterRobotStats>(
       html`<litter-robot-stats
         .hass=${hass}
@@ -34,7 +41,7 @@ describe('stats.ts (LitterRobotStats)', () => {
     expect(el.shadowRoot?.querySelector('.stats')).to.be.null;
   });
 
-  it('renders a litter-robot-stat for each default stat', async () => {
+  it('renders a litter-robot-stat for each selected stat', async () => {
     const el = await mount();
     expect(el.shadowRoot?.querySelector('.stats')).to.exist;
     const stats = [...el.shadowRoot!.querySelectorAll('litter-robot-stat')];
@@ -48,7 +55,7 @@ describe('stats.ts (LitterRobotStats)', () => {
 
   it('renders only the configured stats', async () => {
     const el = await mount(
-      resolveStatSlots({ device_id: 'd1', stats: ['pet_weight'] }, duty),
+      resolveStatSlots({ device_id: 'd1', stats: ['last_seen'] }, duty),
     );
     expect(el.shadowRoot?.querySelectorAll('litter-robot-stat')).to.have.length(
       1,

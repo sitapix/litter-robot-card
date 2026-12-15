@@ -138,21 +138,6 @@ export function placePopover({
 export const isCompact = (vw: number, vh: number): boolean =>
   vw <= 539 || vh <= 439;
 
-// Let go, a pull goes if it is past half way, or will be: what its speed
-// carries it on in this many ms is counted with how far it has come.
-const LET_GO = { share: 0.5, ahead: 300 } as const;
-
-/**
- * Whether a sheet let go part-way down goes on out, or back to its place.
- *
- * @param {number} travel - How far it has been pulled down, in px
- * @param {number} height - The sheet's height, in px
- * @param {number} speed - How fast it was going down when let go, in px a ms
- * @returns {boolean} True when it should go on out
- */
-export const letsGo = (travel: number, height: number, speed: number) =>
-  travel > 0 && travel + speed * LET_GO.ahead >= height * LET_GO.share;
-
 /** A spring read off as points of a CSS `linear()` easing, and how long it runs. */
 export interface SpringCurve {
   points: number[];

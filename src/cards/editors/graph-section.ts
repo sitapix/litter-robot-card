@@ -3,23 +3,24 @@ import {
   localizedOptions,
   selectSchema,
 } from '@cards/editors/select-options';
-import { localize, type TranslationKey } from '@common/localize';
-import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
-import { graphPresentation } from '@delegates/utils/graph-config';
-import type { HaFormSchema } from '@hass/components/ha-form/types';
-import type { EntitySelectorFilter } from '@hass/data/selector';
+import { localize } from '@common/localize';
+import {
+  graphEntities,
+  graphPresentation,
+} from '@delegates/utils/graph-config';
 import {
   CHART_TYPES,
   GRAPH_DEFAULTS,
   GRAPH_PRESENTATIONS,
-  PET_METRICS,
-  STATISTIC_PERIODS,
   type GraphPresentation,
   type GraphSectionConfig,
+  PET_METRICS,
   type PetMetric,
+  STATISTIC_PERIODS,
   type StatisticType,
 } from '@type/config';
-import equal from 'fast-deep-equal';
+import type { PetReport } from '@type/types';
+import type { EditorField, EditorSection } from './editor-form';
 
 /**
  * Editor pieces for the `weight` / `visits` graph sections, shared by the
@@ -31,54 +32,43 @@ import equal from 'fast-deep-equal';
 type ConfigWithGraphs = Partial<Record<PetMetric, GraphSectionConfig>>;
 
 /**
- * The config as the form shows it: each section's presentation filled in.
+ * Show the same range and series as the graph, even before the first edit.
  * @param {T} config - Either card's config
  * @returns {T} The form's data
  */
 export const graphFormData = <T extends ConfigWithGraphs>(config: T): T => ({
   ...config,
-  weight: {
-    ...config.weight,
-    presentation: graphPresentation(config.weight),
-  },
-  visits: {
-    ...config.visits,
-    presentation: graphPresentation(config.visits),
-  },
+  weight: graphData(config.weight, 'weight'),
+  visits: graphData(config.visits, 'visits'),
 });
 
-/** Entity picker filter for weight sensors (they expose a device class). */
-const WEIGHT_ENTITY_FILTER: EntitySelectorFilter = {
-  integration: LITTERROBOT_PLATFORM,
-  device_class: 'weight',
+const graphData = (
+  section: GraphSectionConfig | undefined,
+  metric: PetMetric,
+): GraphSectionConfig => {
+  const presentation = graphPresentation(section);
+  const defaults = GRAPH_DEFAULTS[metric];
+  if (presentation === 'history')
+    return { hours_to_show: defaults.hours_to_show, ...section, presentation };
+  if (presentation === 'statistics')
+    return {
+      days_to_show: defaults.days_to_show,
+      period: defaults.period,
+      chart_type: defaults.chart_type,
+      ...section,
+      stat_types: section?.stat_types?.length
+        ? section.stat_types
+        : [...defaults.stat_types],
+      presentation,
+    };
+  return { ...section, presentation };
 };
 
-/**
- * Entity picker filter for visit counters. `visits_today` has no device class,
- * so this can only narrow to litterrobot sensors.
- */
-const VISITS_ENTITY_FILTER: EntitySelectorFilter = {
-  integration: LITTERROBOT_PLATFORM,
-  domain: 'sensor',
-};
-
-/**
- * Builds the fields shown only for the live `history-graph`.
- * @param {string} prefix - Section label prefix, e.g. `Weight graph`
- * @returns {HaFormSchema[]} The history-graph-only fields
- */
-const historyGraphSchema = (prefix: string): HaFormSchema[] => [
+const historyGraphSchema = (): EditorField[] => [
   {
     name: 'hours_to_show',
-    label: localize('editor.graph.hours', { graph: prefix }),
-    selector: {
-      number: {
-        min: 1,
-        max: 720,
-        mode: 'box',
-        unit_of_measurement: 'hours',
-      },
-    },
+    label: localize('editor.graph.hours'),
+    selector: { number: { min: 1, max: 720, mode: 'box' } },
   },
 ];
 
@@ -90,34 +80,31 @@ type OfferedStat = Extract<
 
 /**
  * Builds the fields shown only for the `statistics-graph`.
- * @param {string} prefix - Section label prefix, e.g. `Weight graph`
  * @param {readonly OfferedStat[]} stats - Statistic series this section offers
- * @returns {HaFormSchema[]} The statistics-graph-only fields
+ * @returns {EditorField[]} The statistics-graph-only fields
  */
 const statisticsGraphSchema = (
-  prefix: string,
   stats: readonly OfferedStat[],
-): HaFormSchema[] => [
+): EditorField[] => [
   {
     name: 'days_to_show',
-    label: localize('editor.graph.days', { graph: prefix }),
+    label: localize('editor.graph.days'),
     selector: {
       number: {
         min: 1,
         max: 365,
         mode: 'box',
-        unit_of_measurement: 'days',
       },
     },
   },
   selectSchema(
     'period',
-    localize('editor.graph.period', { graph: prefix }),
+    localize('editor.graph.period'),
     localizedOptions(STATISTIC_PERIODS, 'editor.period'),
   ),
   {
     name: 'stat_types',
-    label: localize('editor.graph.stat_types', { graph: prefix }),
+    label: localize('editor.graph.stat_types'),
     selector: {
       select: {
         options: localizedOptions(stats, 'editor.stat'),
@@ -127,7 +114,7 @@ const statisticsGraphSchema = (
   },
   selectSchema(
     'chart_type',
-    localize('editor.graph.chart_type', { graph: prefix }),
+    localize('editor.graph.chart_type'),
     localizedOptions(CHART_TYPES, 'editor.chart'),
   ),
 ];
@@ -135,7 +122,6 @@ const statisticsGraphSchema = (
 /** What sets one graph section apart from the other, in the form. */
 interface GraphSection {
   icon: string;
-  entityFilter: EntitySelectorFilter;
   /**
    * The statistic series offered. Weight is a continuous measurement, so its
    * mean, min and max; `visits_today` resets daily, so only running totals.
@@ -148,12 +134,10 @@ interface GraphSection {
 const GRAPH_SECTIONS: Record<PetMetric, GraphSection> = {
   weight: {
     icon: 'mdi:weight',
-    entityFilter: WEIGHT_ENTITY_FILTER,
     stats: ['mean', 'min', 'max'],
   },
   visits: {
     icon: 'mdi:paw',
-    entityFilter: VISITS_ENTITY_FILTER,
     stats: ['change', 'sum'],
     wholeNumbers: true,
   },
@@ -164,15 +148,18 @@ const GRAPH_SECTIONS: Record<PetMetric, GraphSection> = {
  * chosen presentation calls for.
  * @param {PetMetric} metric - The section
  * @param {GraphPresentation} presentation - How it shows now
- * @returns {HaFormSchema} The expandable section schema
+ * @param {PetReport[]} household - All pets whose sensors the picker offers
+ * @param {PetReport[]} pets - The pets the card follows when no sensors are chosen
+ * @returns {EditorSection} The expandable section schema
  */
 const graphSectionSchema = (
   metric: PetMetric,
   presentation: GraphPresentation,
-): HaFormSchema => {
+  household: PetReport[],
+  pets: PetReport[],
+): EditorSection => {
   const section = GRAPH_SECTIONS[metric];
-  const prefix = localize(`editor.${metric}.graph`);
-  const fields: HaFormSchema[] = [
+  const fields: EditorField[] = [
     selectSchema(
       'presentation',
       localize('editor.presentation'),
@@ -180,15 +167,19 @@ const graphSectionSchema = (
     ),
   ];
   if (presentation !== 'off') {
+    const names = pets.filter((pet) => pet[metric]).map((pet) => pet.name);
     fields.push(
       {
         name: 'entities',
+        hint: names.length
+          ? localize('editor.graph.automatic', { pets: names.join(', ') })
+          : localize('editor.graph.no_sensors'),
         label: localize(`editor.${metric}.entities`),
         selector: {
           entity: {
             multiple: true,
             reorder: true,
-            filter: section.entityFilter,
+            include_entities: graphEntities(undefined, household, metric),
           },
         },
       },
@@ -198,8 +189,8 @@ const graphSectionSchema = (
   if (presentation === 'history' || presentation === 'statistics') {
     fields.push(
       ...(presentation === 'statistics'
-        ? statisticsGraphSchema(prefix, section.stats)
-        : historyGraphSchema(prefix)),
+        ? statisticsGraphSchema(section.stats)
+        : historyGraphSchema()),
       booleanSchema('hide_names', localize('editor.hide_names')),
     );
     if (section.wholeNumbers)
@@ -209,59 +200,32 @@ const graphSectionSchema = (
   }
   return {
     name: metric,
-    label: localize(`editor.${metric}` satisfies TranslationKey),
-    type: 'expandable',
+    label: localize(`editor.${metric}`),
+    summary: localize(`editor.presentation.${presentation}`),
+    nested: true,
     icon: section.icon,
     schema: fields,
   };
 };
 
 /**
- * Strips empty and default values from one graph section in place, deleting
- * the whole object when nothing meaningful remains, so a saved config holds
- * only what was chosen.
- * @param {ConfigWithGraphs} config - The card config to normalize
- * @param {PetMetric} metric - Which graph section to clean
- */
-const cleanGraphSection = (
-  config: ConfigWithGraphs,
-  metric: PetMetric,
-): void => {
-  const section = config[metric];
-  if (!section) return;
-  const defaults: GraphSectionConfig = {
-    ...GRAPH_DEFAULTS[metric],
-    presentation: 'off',
-    collapsed: false,
-    hide_names: false,
-    whole_numbers: false,
-  };
-  for (const key of Object.keys(section) as (keyof GraphSectionConfig)[]) {
-    const value = section[key];
-    const empty =
-      value === undefined || (Array.isArray(value) && !value.length);
-    if (empty || equal(value, defaults[key])) delete section[key];
-  }
-  if (Object.keys(section).length === 0) delete config[metric];
-};
-
-/**
  * Builds both expandable graph sections for an editor, each with the fields
  * its chosen presentation calls for.
- * @param {ConfigWithGraphs} [config] - The card's configuration so far
- * @returns {HaFormSchema[]} The weight section, then the visits section
+ * @param {ConfigWithGraphs | undefined} config - The card's configuration so far
+ * @param {PetReport[]} household - All pets whose sensors the picker offers
+ * @param {PetReport[]} pets - The pets selected for this card
+ * @returns {EditorSection[]} The weight section, then the visits section
  */
 export const graphSectionSchemas = (
   config: ConfigWithGraphs | undefined,
-): HaFormSchema[] =>
+  household: PetReport[],
+  pets: PetReport[] = household,
+): EditorSection[] =>
   PET_METRICS.map((metric) =>
-    graphSectionSchema(metric, graphPresentation(config?.[metric])),
+    graphSectionSchema(
+      metric,
+      graphPresentation(config?.[metric]),
+      household,
+      pets,
+    ),
   );
-
-/**
- * Strips empty and default values from both graph sections, in place.
- * @param {ConfigWithGraphs} config - The card config to normalize
- */
-export const cleanGraphSections = (config: ConfigWithGraphs): void => {
-  for (const metric of PET_METRICS) cleanGraphSection(config, metric);
-};

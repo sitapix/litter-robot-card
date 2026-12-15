@@ -1,10 +1,12 @@
+import { recorderTimeZone } from '@common/frontend-hass';
 import type { HomeAssistant } from '@hass/types';
 
 /**
  * Home Assistant hands over a new `hass` whenever anything in the house
- * changes. Says whether the change touched one of these entities, or how
- * their states are worded: the language, the viewer's number and time
- * formats, or Home Assistant's own state formatting.
+ * changes. Says whether the change touched one of these entities, how their
+ * states are worded (the language, the viewer's number and time formats,
+ * Home Assistant's own state formatting, the server's time zone), or the
+ * connection the recorder is read through.
  * @param {HomeAssistant} previous - The `hass` before the change
  * @param {HomeAssistant} hass - The `hass` after it
  * @param {(string | null | undefined)[]} ids - The entities a view draws from
@@ -18,6 +20,8 @@ export const entitiesChanged = (
   previous.language !== hass.language ||
   previous.locale !== hass.locale ||
   previous.formatEntityState !== hass.formatEntityState ||
+  previous.connection !== hass.connection ||
+  recorderTimeZone(previous) !== recorderTimeZone(hass) ||
   ids.some((id) => id && previous.states?.[id] !== hass.states?.[id]);
 
 /**

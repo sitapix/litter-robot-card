@@ -3,7 +3,7 @@ import {
   computeStateNameFromEntityAttributes,
 } from '@hass/common/entity/compute_state_name';
 import type { HassEntity } from '@hass/ws/types';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('compute_state_name.ts', () => {
   describe('computeStateNameFromEntityAttributes', () => {

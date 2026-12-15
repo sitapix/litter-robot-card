@@ -2,7 +2,14 @@ import type { Page } from '@playwright/test';
 
 /** One thing the layout got wrong at one width. */
 export interface Fault {
-  rule: 'spills' | 'clipped' | 'broken-word' | 'crowded' | 'small-target';
+  rule:
+    | 'spills'
+    | 'clipped'
+    | 'broken-word'
+    | 'crowded'
+    | 'small-target'
+    | 'heading-spacing'
+    | 'bar-spacing';
   what: string;
 }
 
@@ -18,6 +25,9 @@ export interface Fault {
  *   things never overlap, and never come closer than 8px on a shared line
  * - `small-target`: everything tappable is at least 44px in both directions,
  *   counting the invisible padding a control grows its hit area with
+ * - `heading-spacing`: one 4px gap separates the title and its status
+ * - `bar-spacing`: the reading starts at the top inset and the bar follows
+ *   the last line by 2px, even when the number wraps below the label
  * @param {Page} page - A page holding a mounted card
  * @param {number} width - The column width to measure at, in px
  * @returns {Promise<Fault[]>} What broke a rule, if anything
@@ -108,6 +118,31 @@ export const auditLayout = (page: Page, width: number): Promise<Fault[]> =>
     const pieces: Piece[] = [];
     for (const el of all) {
       if (!shown(el)) continue;
+      if (el.matches('.card-title-status')) {
+        const title = el.parentElement!.querySelector('.card-title')!;
+        const gap =
+          el.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+        if (Math.abs(gap - 4) > 0.5) {
+          faults.push({
+            rule: 'heading-spacing',
+            what: `title to status gap ${gap}px`,
+          });
+        }
+      }
+      if (el.matches('.meter:not(.tanks)')) {
+        const label = el.querySelector('.label')!.getBoundingClientRect();
+        const reading = el.querySelector('.pct')!.getBoundingClientRect();
+        const rail = el.querySelector('.bar')!.getBoundingClientRect();
+        const inset =
+          Math.min(label.top, reading.top) - el.getBoundingClientRect().top;
+        const gap = rail.top - Math.max(label.bottom, reading.bottom);
+        if (Math.abs(inset - 2) > 0.5 || Math.abs(gap - 2) > 0.5) {
+          faults.push({
+            rule: 'bar-spacing',
+            what: `${name(el)} inset ${inset}px, gap ${gap}px`,
+          });
+        }
+      }
       for (const node of el.childNodes) {
         if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) {
           continue;

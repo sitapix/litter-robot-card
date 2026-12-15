@@ -8,7 +8,7 @@ import {
   litterRobotStatusPresentation,
   needsAttention,
 } from '@common/litterrobot-status';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('litterrobot-status.ts', () => {
   it('should map rdy to good presentation', () => {
@@ -94,6 +94,15 @@ describe('litterrobot-status.ts', () => {
 });
 
 describe('litterRobotPlainLabel', () => {
+  it('keeps the countdown in a single status value for stats', () => {
+    expect(litterRobotPlainLabel('df1', 'en')).to.equal(
+      'Drawer almost full (2 cycles left)',
+    );
+    expect(litterRobotPlainLabel('df2', 'en')).to.equal(
+      'Drawer almost full (1 cycle left)',
+    );
+  });
+
   it('gives plain words for a jargon status to an English viewer', () => {
     expect(litterRobotPlainLabel('cst', 'en')).to.equal('Waiting to clean');
     expect(litterRobotPlainLabel('DHF', 'en-GB')).to.equal('Position fault');

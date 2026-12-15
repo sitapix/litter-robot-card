@@ -15,10 +15,3 @@ export interface EntityRegistryDisplayEntry {
   translation_key?: string;
   platform?: string;
 }
-
-export interface EntityRegistryEntry {
-  entity_id: string;
-  name: string | null;
-  device_id: string | null;
-  original_name?: string;
-}

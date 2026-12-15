@@ -4,6 +4,8 @@ export const statsStyles = css`
   :host {
     display: block;
     container-type: inline-size;
+    box-sizing: border-box;
+    padding-inline: var(--_lr-inset);
   }
 
   /**
@@ -13,21 +15,21 @@ export const statsStyles = css`
   .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 0 32px;
-    padding: 4px var(--_lr-inset, 16px);
+    gap: 0 var(--_lr-space-gutter);
+    padding-block: var(--_lr-space-pair);
   }
 
   litter-robot-stat + litter-robot-stat {
-    border-top: 0.5px solid var(--_lr-hairline);
+    border-block-start: var(--_lr-divider);
   }
 
   /*
-   * Once the stats flow into two columns (2 x 260 + the 32 gap + padding), a
+   * Once the stats flow into two columns (2 x 260 + the 32 gap), a
    * rule would sit over the first stat of the second column only.
    */
-  @container (min-width: 584px) {
+  @container (min-width: 552px) {
     litter-robot-stat + litter-robot-stat {
-      border-top: 0;
+      border-block-start: 0;
     }
   }
 `;

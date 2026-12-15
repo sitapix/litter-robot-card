@@ -1,33 +1,15 @@
-# Litter-Robot Card layout test dashboard — issue #86 / discussion #93
+# Litter-Robot Card layout test dashboard
 #
-# Exercises `picture: none` next to the options that also change how much of
-# the card renders, plus the `visits.whole_numbers` axis:
-#   - picture: none vs the default card vs mini
-#   - picture: none combined with mini / color
-#   - cleaning reminder glow with a shorter card
-#   - whole_numbers on low-visit cats (would otherwise show 0.5 ticks) and on
-#     a busy household (axis grows past 4)
-#   - the standalone pet card with the list, the graphs, or both
+# Run `pnpm build`, copy the module and all AVIF files from dist/ to the
+# Lovelace resource directory and refresh the browser.
 #
-# Each card's title says what it tests and what SHOULD render.
+# Replace the robot and pet device IDs with your own. The cleaning reminders
+# use input_boolean.test_toggle and binary_sensor.test_always_on. For the
+# visits axis comparisons, choose two pets with up to three visits per day.
 #
-# Devices (two Litter-Robot 5 Pros, six cats):
-#   - Pink Eye    3ac374b8219b337705bfdfb7f1c2348e  (most cards)
-#   - Puss Bidet  59879713413a5ca5a75f9453eee8e75e  (color / regression cards)
-#   - Pets: Ellie, Gnar, Lagertha, Marbles, Murderbot, The Punisher
-#     (The Punisher and Marbles top out at 2–3 visits a day)
-#
-# Before loading: build this branch (`yarn build`) and copy dist/litter-robot-card.js
-# over the Lovelace resource (e.g. www/community/litter-robot-card/litter-robot-card.js), then
-# hard refresh the browser.
-#
-# Demo helpers (same as the room-summary-card test dashboards):
-#   - input_boolean.test_toggle     → toggles the needs-cleaning glow
-#   - binary_sensor.test_always_on  → fixed needs-cleaning glow
-#
-# Usage: copy to <config>/dashboards/whisker/layout-test.yaml and merge
-# lovelace.yaml (next to this file) into configuration.yaml. Or paste this file
-# into a new dashboard's raw configuration editor.
+# Copy this file to <config>/dashboards/litter-robot-card/layout-test.yaml
+# and merge lovelace.yaml into configuration.yaml, or paste it into a new
+# dashboard's raw configuration editor.
 
 title: Litter-Robot Card Layout Test
 views:
@@ -35,9 +17,6 @@ views:
     type: sections
     max_columns: 3
     sections:
-      #################################################
-      # CONTROLS
-      #################################################
       - type: grid
         column_span: 3
         cards:
@@ -50,14 +29,11 @@ views:
               - entity: input_boolean.test_toggle
                 name: 'Needs cleaning (drives the cleaning cards below)'
 
-      #################################################
-      # #86 — picture: none vs default vs mini
-      #################################################
       - type: grid
         column_span: 3
         cards:
           - type: heading
-            heading: '#86 — picture: none compared'
+            heading: 'Robot picture and compact layout'
             heading_style: title
 
       - type: grid
@@ -77,12 +53,9 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'mini: title + gauges only'
-            layout: mini
+            title: 'Compact with name, status and levels'
+            layout: compact
 
-      #################################################
-      # #86 — overview-page style
-      #################################################
       - type: grid
         cards:
           - type: custom:litter-robot-card
@@ -102,10 +75,6 @@ views:
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'TIGHTEST FULL: picture none + graphs hidden'
             picture: none
-            weight:
-              presentation: off
-            visits:
-              presentation: off
             stats:
               - litter_level
               - waste_drawer
@@ -115,7 +84,7 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'CLEANING: picture none + glow (toggle above)'
+            title: 'Cleaning reminder without a picture'
             cleaning_entity: input_boolean.test_toggle
             picture: none
             weight:
@@ -125,9 +94,6 @@ views:
               presentation: statistics
               collapsed: true
 
-      #################################################
-      # #86 — interaction with other flags
-      #################################################
       - type: grid
         column_span: 3
         cards:
@@ -139,8 +105,8 @@ views:
         cards:
           - type: custom:litter-robot-card
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
-            title: 'picture none + mini: same as plain mini'
-            layout: mini
+            title: 'picture none + compact: same as plain compact'
+            layout: compact
             picture: none
 
       - type: grid
@@ -150,37 +116,27 @@ views:
             title: 'picture none + color black: no photo, no error'
             color: black
             picture: none
-            weight:
-              presentation: off
-            visits:
-              presentation: off
 
-      #################################################
-      # Related layouts (regression check)
-      #################################################
       - type: grid
         column_span: 3
         cards:
           - type: heading
-            heading: 'Related layouts (should be unchanged)'
+            heading: 'Compact layout with a cleaning reminder'
             heading_style: title
 
       - type: grid
         cards:
           - type: custom:litter-robot-card
             device_id: 59879713413a5ca5a75f9453eee8e75e
-            title: 'mini + cleaning (always on)'
-            layout: mini
+            title: 'compact + cleaning (always on)'
+            layout: compact
             cleaning_entity: binary_sensor.test_always_on
 
-      #################################################
-      # #93 — whole-number visits axis
-      #################################################
       - type: grid
         column_span: 3
         cards:
           - type: heading
-            heading: '#93 — whole-number visits axis'
+            heading: 'Whole-number visits axis'
             heading_style: title
 
       - type: grid
@@ -227,8 +183,6 @@ views:
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'whole_numbers: busy household (axis grows past 4)'
             picture: none
-            weight:
-              presentation: off
             visits:
               presentation: statistics
               whole_numbers: true
@@ -237,15 +191,10 @@ views:
             device_id: 3ac374b8219b337705bfdfb7f1c2348e
             title: 'whole_numbers: history graph'
             picture: none
-            weight:
-              presentation: off
             visits:
               presentation: history
               whole_numbers: true
 
-      #################################################
-      # Pet card (regression check)
-      #################################################
       - type: grid
         column_span: 3
         cards:

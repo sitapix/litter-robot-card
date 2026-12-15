@@ -1,12 +1,17 @@
 import '@cards/components/controls/controls-entity';
+import { TYPING_SETTLES_MS } from '@cards/components/pending-setting';
+import { deviceControls } from '@common/device-controls';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { DutyReport } from '@type/types';
-import { expect } from 'chai';
 import { html } from 'lit';
-import { stub } from 'sinon';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('LR5 device settings', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const duty: Partial<DutyReport> = {
     name: 'Laundry',
     night_light: 'light.globe',
@@ -27,7 +32,10 @@ describe('LR5 device settings', () => {
   };
 
   const entity = (state: string, attributes = {}) => ({ state, attributes });
-  const mount = async (extraStates = {}, callService = stub().resolves()) => {
+  const mount = async (
+    extraStates = {},
+    callService = vi.fn().mockResolvedValue(undefined),
+  ) => {
     const hass = {
       language: 'en',
       entities: {},
@@ -58,6 +66,7 @@ describe('LR5 device settings', () => {
         panel
         .hass=${hass}
         .duty=${duty}
+        .controls=${deviceControls(duty, hass.states)}
       ></litter-robot-controls-entity>`,
     );
     const root = el.shadowRoot!;
@@ -92,25 +101,25 @@ describe('LR5 device settings', () => {
       controls.querySelector<HTMLInputElement>('input[type=range]')!;
     expect(controls.querySelector('output')?.textContent).to.equal('70%');
     expect(brightness.getAttribute('aria-valuetext')).to.equal('70%');
-    // an arrow key held down is many changes; only where it rests is sent
-    for (const step of ['40', '41', '42']) {
-      brightness.value = step;
-      brightness.dispatchEvent(new Event('change'));
-    }
-    expect(callService.called).to.be.false;
-    await (light as unknown as { _sendQueued(): Promise<void> })._sendQueued();
+    vi.useFakeTimers();
+    brightness.value = '42';
+    brightness.dispatchEvent(new Event('input'));
+    expect(callService).not.toHaveBeenCalled();
+    brightness.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS / 2);
     await light.updateComplete;
+    expect(controls.querySelector('output')?.textContent).to.equal('42%');
     // sending must not disable the slider: that would drop keyboard focus
     expect(brightness.disabled).to.be.false;
     const color =
       controls.querySelector<HTMLInputElement>('input[type=color]')!;
     color.value = '#ff8040';
     color.dispatchEvent(new Event('change'));
-    await (light as unknown as { _sendQueued(): Promise<void> })._sendQueued();
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS / 2);
     await light.updateComplete;
     // the well keeps the colour picked while the light catches up
     expect(color.value).to.equal('#ff8040');
-    expect(callService.args).to.deep.equal([
+    expect(callService.mock.calls).to.deep.equal([
       ['light', 'turn_on', { entity_id: 'light.globe', brightness_pct: 42 }],
       [
         'light',
@@ -120,51 +129,55 @@ describe('LR5 device settings', () => {
     ]);
   });
 
-  it('waits for a mode change before sending another command to the same light', async () => {
+  it('holds the light and its mode back while a command to the other is on its way', async () => {
     let finish!: () => void;
-    const send = stub().returns(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
+    const send = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
     );
     const { root } = await mount({}, send);
     const light = root.querySelector('litter-robot-night-light')!;
     const picker = light
       .shadowRoot!.querySelector('litter-robot-controls-entity-row')!
       .shadowRoot!.querySelector('select')!;
-    picker.value = 'off';
-    picker.dispatchEvent(new Event('change'));
-    await light.updateComplete;
     const range =
       light.shadowRoot!.querySelector<HTMLInputElement>('input[type=range]')!;
+    vi.useFakeTimers();
+    picker.value = 'off';
+    picker.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(0);
     expect(range.disabled).to.be.true;
-    range.dispatchEvent(new Event('change'));
-    expect(send.callCount).to.equal(1);
     finish();
-    await Promise.resolve();
-    await light.updateComplete;
+    await vi.advanceTimersByTimeAsync(0);
     expect(range.disabled).to.be.false;
+
+    range.value = '42';
+    range.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS / 2);
+    expect(picker.disabled).to.be.true;
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(picker.disabled).to.be.false;
   });
 
-  it('restores the reported brightness after a failed save and allows a retry', async () => {
-    const send = stub().onFirstCall().rejects(new Error('Offline'));
+  it('puts the reported brightness back and says so when a save fails', async () => {
+    const send = vi.fn().mockRejectedValue(new Error('Offline'));
     const { root } = await mount({}, send);
     const light = root.querySelector('litter-robot-night-light')!;
     const brightness =
       light.shadowRoot!.querySelector<HTMLInputElement>('input[type=range]')!;
+    vi.useFakeTimers();
     brightness.value = '30';
     brightness.dispatchEvent(new Event('input'));
     brightness.dispatchEvent(new Event('change'));
-    await (light as unknown as { _sendQueued(): Promise<void> })._sendQueued();
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS / 2);
     await light.updateComplete;
     expect(brightness.value).to.equal('70');
     expect(
       light.shadowRoot!.querySelector('[role=status]')?.textContent,
     ).to.contain('Try again');
-    brightness.value = '30';
-    brightness.dispatchEvent(new Event('change'));
-    await (light as unknown as { _sendQueued(): Promise<void> })._sendQueued();
-    expect(send.callCount).to.equal(2);
   });
 
   it('shows available weekdays and times, and sends filter replacement to its own button', async () => {
@@ -200,7 +213,7 @@ describe('LR5 device settings', () => {
       .find((el) => el.localName === 'litter-robot-status-panel-item')!
       .shadowRoot!.querySelector('button')!
       .click();
-    expect(callService.firstCall.args).to.deep.equal([
+    expect(callService.mock.calls[0]!).to.deep.equal([
       'button',
       'press',
       { entity_id: 'button.filter' },

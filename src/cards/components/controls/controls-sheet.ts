@@ -1,18 +1,33 @@
+import { LocalizedElement } from '@cards/components/localized-element';
 import { observeResize, reducedMotion } from '@common/environment';
+import { localize } from '@common/localize';
 import {
-  backCurve,
   isCompact,
-  letsGo,
   openingCurve,
   placePopover,
-  thrownCurve,
   type SpringCurve,
 } from '@common/popover';
+import { SheetPull } from '@common/sheet-pull';
 import { fireEvent } from '@hass/common/dom/fire_event';
 import type { ControlsStyle } from '@type/config';
-import { css, html, LitElement, type TemplateResult } from 'lit';
+import { css, html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { LitterRobotControlsEntity } from './controls-entity';
+
+/**
+ * What a sheet holds: one element that fills it and scrolls its own rows.
+ * The sheet measures the rows to size itself, and a pull on the rows moves
+ * the sheet only once they are scrolled to the top.
+ */
+export interface SheetContent {
+  /** The part that scrolls */
+  readonly scroller: HTMLElement | null;
+
+  /** The rows inside it, which grow and shrink as their groups open */
+  readonly list: HTMLElement | null;
+
+  /** Settles once the content has drawn */
+  readonly updateComplete?: Promise<unknown>;
+}
 
 /** The curve a sheet slides on where a spring cannot be given point by point. */
 const SLIDES = 'cubic-bezier(.32,.72,0,1)';
@@ -24,14 +39,8 @@ const CLOSING = {
   easing: 'ease-out',
   fill: 'forwards',
 } as const;
-/** How far back a drag's speed is read from, in ms. */
-const SPEED_OVER = 100;
-/** How far a press goes, in px, before it says where it is going. */
-const PRESS_SETTLES = 6;
 /** The popover's width, in px. */
 const POPOVER_WIDTH = 380;
-/** A click this soon after a pull ends, in ms, belongs to the pull. */
-const PULL_CLICK_MS = 350;
 /** Controls that take a drag for their own. */
 const OWN_DRAG = 'input, select, textarea, ha-slider, ha-control-slider';
 
@@ -48,20 +57,9 @@ const timing = (
     ? { duration: curve.ms, easing: `linear(${curve.points.join(', ')})` }
     : { duration: slideMs, easing: SLIDES };
 
-interface Press {
-  x: number;
-  y: number;
-  /** Whether it came down on the title bar, which scrolls nothing */
-  head: boolean;
-  /** Whether the content under it was at its top */
-  atTop: boolean;
-  /** How far below its place the sheet stood when pressed, in px */
-  from: number;
-}
-
 /**
- * The device controls in a layer of their own, over the dashboard rather
- * than over the card. Where there is room it is a popover standing beside
+ * The device controls in a layer of their own, over the dashboard. Where there
+ * is room it is a popover standing beside
  * the button that opened it; on a phone it is a sheet that rises from the
  * foot of the screen and can be pulled back down.
  *
@@ -70,7 +68,7 @@ interface Press {
  * back to its place if not. It can be caught again on its way back.
  */
 @customElement('litter-robot-controls-sheet')
-export class LitterRobotControlsSheet extends LitElement {
+export class LitterRobotControlsSheet extends LocalizedElement {
   static override readonly styles = css`
     :host {
       display: contents;
@@ -79,14 +77,14 @@ export class LitterRobotControlsSheet extends LitElement {
       position: fixed;
       inset: auto;
       box-sizing: border-box;
-      width: min(${POPOVER_WIDTH}px, 100vw - 24px);
-      max-width: none;
-      max-height: none;
+      inline-size: min(${POPOVER_WIDTH}px, 100vw - 24px);
+      max-inline-size: none;
+      max-block-size: none;
       margin: 0;
       padding: 0;
       border: 0;
       border-radius: 26px;
-      overflow: hidden;
+      overflow: clip;
       background: var(--_lr-sheet);
       color: inherit;
       box-shadow:
@@ -99,7 +97,7 @@ export class LitterRobotControlsSheet extends LitElement {
     }
     dialog[data-bottom] {
       inset: auto 0 0;
-      width: min(540px, 100vw);
+      inline-size: min(540px, 100vw);
       margin-inline: auto;
       border-radius: 30px 30px 0 0;
       padding-block-end: env(safe-area-inset-bottom, 0px);
@@ -126,40 +124,38 @@ export class LitterRobotControlsSheet extends LitElement {
   @property({ attribute: false })
   anchor?: HTMLElement;
 
+  @property({ attribute: false })
+  label?: string;
+
   /**
    * Which of the two it is: by the screen's size, or always the one. Read
    * once, as it opens.
    */
   @property()
-  mode: Exclude<ControlsStyle, 'card'> = 'auto';
+  mode: Exclude<ControlsStyle, 'card'> = 'popup';
 
   private _dialog?: HTMLDialogElement;
   private _closing = false;
   private _done = false;
-  private _measure?: ResizeObserver;
-  private _returning?: Animation;
-  private _press?: Press;
-  private _dragging = false;
-  /** When the last pull ended, so the click it ends with can be dropped. */
-  private _pulledAt = 0;
-  private _drawn = 0;
-  private _trail: { y: number; time: number }[] = [];
+  private _measure: ResizeObserver | undefined;
+  private _returning: Animation | undefined;
+  private readonly _pull = new SheetPull();
   private _width = 0;
 
   private get _bottom(): boolean {
     return this._dialog?.hasAttribute('data-bottom') ?? false;
   }
 
-  /** Whether it moves at all: not for a viewer who asked for less motion. */
+  /** It moves unless the viewer asked for less motion. */
   private get _animates(): boolean {
     return (
       typeof this._dialog?.animate === 'function' && !reducedMotion()?.matches
     );
   }
 
-  /** The slotted controls panel, and the list inside it that scrolls. */
-  private get _panel(): Partial<LitterRobotControlsEntity> | null {
-    return this.firstElementChild;
+  /** What the sheet holds, and the list inside it that scrolls. */
+  private get _panel(): Partial<SheetContent> | null {
+    return this.firstElementChild as Partial<SheetContent> | null;
   }
 
   private get _scroller(): HTMLElement | null {
@@ -173,7 +169,7 @@ export class LitterRobotControlsSheet extends LitElement {
     dialog.toggleAttribute(
       'data-bottom',
       this.mode === 'sheet' ||
-        (this.mode === 'auto' &&
+        (this.mode === 'popup' &&
           isCompact(window.innerWidth, window.innerHeight)),
     );
     if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -294,7 +290,7 @@ export class LitterRobotControlsSheet extends LitElement {
       this._leave(
         dialog.animate(
           [
-            { transform: `translateY(${this._drawn}px)` },
+            { transform: `translateY(${this._pull.drawn}px)` },
             { transform: 'translateY(100%)' },
           ],
           { duration: SLIDE_MS * 0.7, easing: SLIDES, fill: 'forwards' },
@@ -305,7 +301,7 @@ export class LitterRobotControlsSheet extends LitElement {
     this._leave(dialog.animate({ opacity: 0 }, CLOSING));
   }
 
-  /** Once `motion` ends it has closed. Nothing brings it back on the way. */
+  /** The close runs to the end: once `motion` ends, the sheet has closed. */
   private _leave(motion: Animation): void {
     this._closing = true;
     this._returning?.cancel();
@@ -363,13 +359,9 @@ export class LitterRobotControlsSheet extends LitElement {
     this.dismiss();
   };
 
-  /**
-   * Letting go of a pull is not a press: the click that follows it must not
-   * reach the button the pull began on, nor count as a press outside.
-   */
+  /** The click a pull ends with reaches nothing. */
   private _afterPull = (event: Event): void => {
-    if (Date.now() - this._pulledAt > PULL_CLICK_MS) return;
-    this._pulledAt = 0;
+    if (!this._pull.claimsClick(Date.now())) return;
     event.stopPropagation();
     event.preventDefault();
   };
@@ -384,7 +376,7 @@ export class LitterRobotControlsSheet extends LitElement {
   /** Caught on its way back, it stops where it has got to. */
   private _grabbed(): number {
     const dialog = this._dialog;
-    if (!dialog || !this._returning) return this._drawn;
+    if (!dialog || !this._returning) return this._pull.drawn;
     const by = new DOMMatrixReadOnly(getComputedStyle(dialog).transform).m42;
     this._returning.cancel();
     this._returning = undefined;
@@ -393,27 +385,23 @@ export class LitterRobotControlsSheet extends LitElement {
   }
 
   private _begin(x: number, y: number, path: EventTarget[]): void {
-    if (!this._bottom || this._closing || this._press) return;
+    if (!this._bottom || this._closing) return;
     const elements = path.filter(
       (node): node is Element => node instanceof Element,
     );
     if (elements[0] === this._dialog) return;
     if (elements.some((element) => element.matches(OWN_DRAG))) return;
-    this._trail = [];
-    this._press = {
+    this._pull.begin({
       x,
       y,
-      head: elements.some((element) => element.matches('header')),
-      atTop: (this._scroller?.scrollTop ?? 0) <= 0,
+      onTitleBar: elements.some((element) => element.matches('header')),
+      scrolled: this._scroller?.scrollTop ?? 0,
       from: this._grabbed(),
-    };
-    this._drawn = this._press.from;
+    });
   }
 
   /**
-   * Says whether this move draws the sheet. The first move far enough to say
-   * where it is going decides: from the title bar, or with the content at its
-   * top, the sheet takes it if it goes more down than across.
+   * Draws the sheet where the pull has it, once the pull has taken it.
    *
    * @param {number} x - Where the pointer is, across
    * @param {number} y - Where the pointer is, down
@@ -421,53 +409,24 @@ export class LitterRobotControlsSheet extends LitElement {
    * @returns {boolean} True while the sheet follows the pointer
    */
   private _move(x: number, y: number, time: number): boolean {
-    const press = this._press;
     const dialog = this._dialog;
-    if (!press || !dialog) return false;
-    const across = x - press.x;
-    const down = y - press.y;
-    if (!this._dragging) {
-      if (Math.hypot(across, down) < PRESS_SETTLES && press.from === 0) {
-        return false;
-      }
-      const takes =
-        press.from > 0 ||
-        ((press.head || press.atTop) && down > Math.abs(across));
-      if (!takes) {
-        this._press = undefined;
-        return false;
-      }
-      this._dragging = true;
-    }
-    this._trail = [...this._trail, { y, time }].filter(
-      (mark) => time - mark.time <= SPEED_OVER,
-    );
-    // it follows the finger exactly, and never rises past its place
-    this._drawn = Math.max(0, press.from + down);
-    dialog.style.translate = `0 ${this._drawn}px`;
+    const drawn = this._pull.move(x, y, time);
+    if (!dialog || typeof drawn !== 'number') return false;
+    dialog.style.translate = `0 ${drawn}px`;
     return true;
   }
 
-  private _end(finished: boolean): void {
-    const press = this._press;
+  private _end(lifted: boolean): void {
     const dialog = this._dialog;
-    const drew = this._dragging;
-    this._press = undefined;
-    this._dragging = false;
-    if (drew) this._pulledAt = Date.now();
-    if (!press || !dialog || (!drew && press.from === 0)) return;
-
-    const first = this._trail[0];
-    const last = this._trail[this._trail.length - 1];
-    const span = first && last ? last.time - first.time : 0;
-    const speed = first && last && span ? (last.y - first.y) / span : 0;
+    // with no press to let go (a mouse passing over), the page is not measured
+    if (!dialog || !this._pull.pressed) return;
     const height = dialog.offsetHeight;
-    const by = this._drawn;
+    const end = this._pull.end(lifted, height, Date.now());
+    if (!end) return;
+    const { by } = end;
     dialog.style.translate = '';
 
-    if (finished && letsGo(by, height, speed)) {
-      // on out, setting off as fast as the finger was going
-      const curve = thrownCurve(Math.max(1, height - by), speed);
+    if (end.goes) {
       if (!this._animates) {
         this._finish();
         return;
@@ -478,18 +437,16 @@ export class LitterRobotControlsSheet extends LitElement {
             { transform: `translateY(${by}px)` },
             { transform: `translateY(${height}px)` },
           ],
-          { ...timing(curve, 300), fill: 'forwards' },
+          { ...timing(end.curve, 300), fill: 'forwards' },
         ),
       );
       return;
     }
 
-    this._drawn = 0;
-    if (by < 1 || !this._animates) return;
-    const curve = backCurve(by, speed);
+    if (!end.curve || !this._animates) return;
     const back = dialog.animate(
       [{ transform: `translateY(${by}px)` }, { transform: 'none' }],
-      timing(curve, SLIDE_MS),
+      timing(end.curve, SLIDE_MS),
     );
     this._returning = back;
     const settled = () => {
@@ -507,12 +464,12 @@ export class LitterRobotControlsSheet extends LitElement {
   };
 
   private _pointerMove = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse' || !this._press) return;
+    if (event.pointerType !== 'mouse') return;
     if (!event.buttons) {
-      this._end(this._dragging);
+      this._end(this._pull.dragging);
       return;
     }
-    const began = !this._dragging;
+    const began = !this._pull.dragging;
     if (this._move(event.clientX, event.clientY, event.timeStamp) && began) {
       this._dialog?.setPointerCapture?.(event.pointerId);
     }
@@ -531,7 +488,7 @@ export class LitterRobotControlsSheet extends LitElement {
 
   private _touchMove = (event: TouchEvent): void => {
     const touch = event.touches[0];
-    if (!touch || !this._press) return;
+    if (!touch) return;
     // drawing the sheet, the finger's moves scroll nothing
     if (
       this._move(touch.clientX, touch.clientY, event.timeStamp) &&
@@ -548,6 +505,7 @@ export class LitterRobotControlsSheet extends LitElement {
 
   override render(): TemplateResult {
     return html`<dialog
+      aria-label=${this.label ?? localize('controls.heading')}
       @close-controls=${this._asked}
       @cancel=${this._cancelled}
       @close=${() => this._finish()}

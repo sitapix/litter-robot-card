@@ -10,32 +10,33 @@ export const controlsEntityStyles = css`
   :host {
     display: block;
   }
-  :host(:not([panel])) {
+  /* Only the menu trigger shrinks to its button. Activity shares these
+     styles and needs the full width of its sheet. */
+  :host(litter-robot-controls-entity:not([panel])) {
     inline-size: fit-content;
   }
   .controls-button {
-    ${buttonReset} box-sizing:border-box;
+    ${buttonReset}
+    box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    inline-size: var(--_lr-target);
+    block-size: var(--_lr-target);
     flex: none;
     border-radius: 50%;
     color: var(--primary-text-color);
   }
   /*
-   * The "more" button and the panel's close button are discs of glass, the
-   * shape iOS gives both: translucent, with a lit rim and a soft shadow
-   * instead of a flat fill.
+   * The menu and close buttons share a translucent disc with a soft shadow.
    */
   .controls-button span {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    inline-size: 40px;
+    block-size: 40px;
     border-radius: 50%;
     background: var(--_lr-glass);
-    /* no drawn edge: a soft shadow is what lifts the disc off a white card */
+    /* the soft shadow alone lifts the disc off a white card */
     box-shadow:
       inset 0 0 0 0.5px
         color-mix(
@@ -44,12 +45,12 @@ export const controlsEntityStyles = css`
           transparent
         ),
       var(--_lr-glass-rim, 0 0 transparent),
-      0 1px 3px rgb(0 0 0 / 7%),
-      0 5px 18px rgb(0 0 0 / 10%);
+      0 1px 3px rgb(0 0 0 / 6%),
+      0 4px 14px rgb(0 0 0 / 7%);
     ${pressRelease}
   }
   /* glass barely darkens under a pointer or a press; it never turns into a grey fill */
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .controls-button:hover span {
       background: color-mix(
         in srgb,
@@ -110,17 +111,19 @@ export const controlsEntityStyles = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-inline: 20px var(--_lr-controls-end, 20px);
+    gap: var(--_lr-space-item);
+    padding-inline: var(--_lr-space-edge)
+      var(--_lr-controls-end, var(--_lr-space-group));
   }
   .panel-heading h2 {
     flex: 1;
-    min-width: 0;
+    min-inline-size: 0;
     margin: 0;
     font: inherit;
-    font-size: 1.1875rem;
-    font-weight: var(--_lr-headline-weight);
+    font-size: var(--_lr-type-title);
+    font-weight: var(--_lr-weight-bold);
     letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
     color: var(--primary-text-color);
   }
   .panel-close {
@@ -154,11 +157,10 @@ export const controlsEntityStyles = css`
     overflow-y: auto;
     overflow-anchor: none;
     overscroll-behavior: contain;
-    scroll-padding-block-start: calc(var(--_lr-controls-top) + 44px);
+    scroll-padding-block-start: calc(var(--_lr-controls-top) + var(--_lr-target));
     /*
-     * The rows scroll under the heading, so the scroller is as tall as the card
-     * and any scrollbar runs behind the heading and into the round corners. Like
-     * an iOS list, it shows none; the row cut off at the bottom says there is more.
+     * Rows scroll under the heading. Hide the scrollbar so it stays clear
+     * of the rounded corners. The fade below the rows signals more content.
      */
     scrollbar-width: none;
   }
@@ -173,21 +175,52 @@ export const controlsEntityStyles = css`
     grid-row: 3;
     align-self: start;
     display: grid;
-    gap: 12px;
-    min-width: 0;
-    margin-inline: 16px;
-    padding-block: 6px 16px;
+    gap: var(--_lr-space-item);
+    min-inline-size: 0;
+    margin-inline: var(--_lr-space-group);
+    padding-block: var(--_lr-space-part) var(--_lr-space-group);
+  }
+  /* On a short card a heading above the rows can cover the first action.
+     Keep the close button beside the list and let the rows use the height.
+     The section already carries the device controls name. */
+  @container lr-panel (max-height: 8.5rem) {
+    .controls-view {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .panel-heading {
+      grid-area: 1 / 2;
+      padding-block-start: var(--_lr-controls-top);
+      padding-inline: 0 var(--_lr-controls-end);
+    }
+    .panel-heading h2,
+    .controls-view[data-scrolled]::before {
+      display: none;
+    }
+    .controls-rows {
+      grid-area: 1 / 1;
+      scroll-padding-block-start: var(--_lr-space-part);
+    }
+    .controls-list {
+      grid-row: 1;
+      margin-inline-end: var(--_lr-space-part);
+      padding-block: var(--_lr-space-item);
+    }
+    .controls-view[data-more] .controls-rows {
+      -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+      mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+    }
   }
   /* one rounded group of rows, with hairlines only between its rows */
   .group {
     display: grid;
-    min-width: 0;
-    padding-inline: 14px;
+    min-inline-size: 0;
+    padding-inline: var(--_lr-space-group);
     border-radius: 14px;
     background: var(--_lr-group);
   }
   .group > * + * {
-    border-block-start: 0.5px solid var(--_lr-hairline);
+    border-block-start: var(--_lr-divider);
   }
   @media (forced-colors: active), (prefers-contrast: more) {
     .group {
@@ -195,6 +228,7 @@ export const controlsEntityStyles = css`
     }
   }
   /* an action on the sheet itself is filled like the groups beside it */
+  .controls-list > litter-robot-status-panel,
   .controls-list > litter-robot-status-panel-item,
   .paired > litter-robot-status-panel-item {
     --_lr-fill: var(--_lr-group);
@@ -202,19 +236,19 @@ export const controlsEntityStyles = css`
   /* a group and the action that belongs to it, closer than two groups are */
   .paired {
     display: grid;
-    gap: 6px;
-    min-width: 0;
+    gap: var(--_lr-space-part);
+    min-inline-size: 0;
   }
   .controls-list > p {
-    margin: 8px 4px;
+    margin: var(--_lr-space-part) var(--_lr-space-pair);
     color: var(--_lr-label-secondary);
   }
   .day + .day {
-    border-block-start: 0.5px solid var(--_lr-hairline);
+    border-block-start: var(--_lr-divider);
   }
   .day h3 {
-    margin: 12px 0 0;
+    margin: var(--_lr-space-item) 0 0;
     font: inherit;
-    font-weight: 600;
+    font-weight: var(--_lr-weight-semibold);
   }
 `;

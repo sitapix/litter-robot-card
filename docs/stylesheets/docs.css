@@ -1,0 +1,29 @@
+/* The same blue marks the current page, links and the Back to top button. */
+body[data-md-color-scheme='default'] {
+  --md-accent-fg-color: #005ba8;
+  --md-accent-bg-color: #fff;
+  --md-typeset-a-color: #005ba8;
+}
+
+body[data-md-color-scheme='slate'] {
+  --md-accent-fg-color: #83c5ff;
+  --md-accent-bg-color: #0b0c0f;
+  --md-typeset-a-color: #83c5ff;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 40em) {
+  .md-typeset table:not([class]) :is(th, td) {
+    padding: 0.6rem 0.5rem;
+  }
+}
+
+.md-skip,
+.md-source,
+.md-footer__direction,
+.md-copyright {
+  font-size: 0.7rem;
+}

@@ -8,7 +8,7 @@ import { css } from 'lit';
 export const statStyles = css`
   :host {
     display: block;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .stat {
@@ -19,12 +19,12 @@ export const statStyles = css`
     justify-content: space-between;
     /* the value drops under its caption only when the two do not fit on a line */
     flex-wrap: wrap;
-    gap: 0 12px;
+    gap: 0 var(--_lr-space-item);
     box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding-block: 6px;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--_lr-target);
+    padding-block: var(--_lr-space-part);
     border-radius: 6px;
     color: inherit;
     text-align: start;
@@ -33,17 +33,18 @@ export const statStyles = css`
   ${pressStates(['.stat'])}
 
   .stat-label {
-    font-size: 0.9375rem;
+    font-size: var(--_lr-type-subhead);
     color: var(--primary-text-color);
-    white-space: nowrap;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   .stat-value {
-    font-size: 0.9375rem;
+    font-size: var(--_lr-type-subhead);
     color: var(--_lr-label-secondary);
     font-variant-numeric: tabular-nums;
     /* a value longer than the row breaks into lines; it is never cut short */
-    min-width: 0;
+    min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 `;

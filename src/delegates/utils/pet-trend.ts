@@ -1,5 +1,4 @@
 import { calendarDay } from '@common/day';
-import { sharedRequest } from '@common/shared-request';
 import type { HomeAssistant } from '@hass/types';
 import type { PetMetric } from '@type/config';
 
@@ -10,11 +9,6 @@ export interface PetTrend {
 
 const DAY = 86_400_000;
 const DAYS = 7;
-/**
- * How long a week that was read is good for, in ms. Its days are over, so it
- * only changes if the recorder had yet to compile yesterday when it was read.
- */
-const KEEP_MS = 300_000;
 
 interface DailyStatistic {
   start: number;
@@ -23,29 +17,16 @@ interface DailyStatistic {
 }
 
 /**
- * The seven completed recorder days, read once for every card that shows
- * them. A missing statistic stays missing.
+ * Reads the seven completed recorder days before today. A missing statistic
+ * stays missing.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @param {string[]} entities - The sensors to read
+ * @param {PetMetric} metric - Weight (each day's mean) or visits (each day's count)
+ * @param {number} today - Today's calendar day, from `calendarDay`
+ * @param {string} [timeZone] - The server's time zone, which sorts the recorder's days
+ * @returns {Promise<PetTrend>} The days and each sensor's reading on them
  */
-export function fetchPetTrend(
-  hass: HomeAssistant,
-  entities: string[],
-  metric: PetMetric,
-  today: number,
-  timeZone?: string,
-): Promise<PetTrend> {
-  // statistics come in the unit the sensor has now, so a new unit is a new week
-  const units = entities.map(
-    (id) => hass.states?.[id]?.attributes.unit_of_measurement,
-  );
-  return sharedRequest(
-    hass.connection,
-    ['pet-trend', metric, today, timeZone, entities, units].join('|'),
-    KEEP_MS,
-    () => readPetTrend(hass, entities, metric, today, timeZone),
-  );
-}
-
-async function readPetTrend(
+export async function readPetTrend(
   hass: HomeAssistant,
   entities: string[],
   metric: PetMetric,

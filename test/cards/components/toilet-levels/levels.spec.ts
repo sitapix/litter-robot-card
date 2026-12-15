@@ -1,7 +1,7 @@
 import '@cards/components/toilet-levels/levels';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html } from 'lit';
+import { describe, expect, it } from 'vitest';
 
 type LitterRobotLevels = HTMLElementTagNameMap['litter-robot-levels'];
 
@@ -18,7 +18,7 @@ describe('levels.ts', () => {
       // a Litter-Robot 3 has a waste drawer sensor and no litter sensor
       const row = await fixture<LitterRobotLevels>(
         html`<litter-robot-levels
-          .wasteEntity=${'sensor.waste'}
+          .duty=${{ waste_drawer: 'sensor.waste' }}
         ></litter-robot-levels>`,
       );
       const gauges = row.shadowRoot?.querySelectorAll('litter-robot-gauge');
@@ -32,9 +32,11 @@ describe('levels.ts', () => {
       const row = await fixture<LitterRobotLevels>(
         html`<litter-robot-levels
           .hass=${hass}
-          .litterEntity=${'sensor.litter'}
-          .wasteEntity=${'sensor.waste'}
-          .litterStateEntity=${'sensor.litter_state'}
+          .duty=${{
+            litter_level: 'sensor.litter',
+            waste_drawer: 'sensor.waste',
+            litter_state: 'sensor.litter_state',
+          }}
           .wasteCueSaid=${true}
           .tanks=${true}
           layout="inline"
@@ -57,7 +59,17 @@ describe('levels.ts', () => {
         expect(gauge?.hass).to.equal(hass);
         expect(gauge?.tanks).to.be.true;
         expect(gauge?.inline).to.be.true;
+        expect(gauge?.hasAttribute('stacked')).to.be.false;
       }
+      row.tanks = false;
+      row.layout = 'stacked';
+      await row.updateComplete;
+      expect(
+        row.shadowRoot!.querySelectorAll('litter-robot-gauge[stacked]'),
+      ).to.have.length(2);
+      row.layout = 'large';
+      await row.updateComplete;
+      expect(row.shadowRoot!.querySelector('[stacked]')).to.be.null;
     });
   });
 });

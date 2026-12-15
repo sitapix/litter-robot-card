@@ -8,7 +8,12 @@ on:
       - 'docs/**'
       - 'demo/**'
       - 'src/**'
-      - 'mkdocs.yml'
+      - 'zensical.toml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'vite.config.mts'
+      - 'scripts/css-literals.mts'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
@@ -22,35 +27,21 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.x'
-
-      - name: Install dependencies
-        run: pip install mkdocs-material
-
-      - name: Build documentation
-        run: mkdocs build
-
-      # the live demo goes beside the docs, at /demo/; mkdocs empties site/
-      # as it builds, so the demo is built after it
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          cache-dependency-glob: package.json
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: yarn
-
-      - name: Build demo
-        run: |
-          yarn install --frozen-lockfile
-          yarn demo
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build documentation and demo
+        run: pnpm docs:build
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -64,5 +55,4 @@ jobs:
       id-token: write
     steps:
       - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

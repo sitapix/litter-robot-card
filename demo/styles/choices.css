@@ -1,0 +1,197 @@
+/* A choice owns its highlight. The grid sizes only visible options. */
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+}
+.segments label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  min-inline-size: 0;
+}
+:is(.segments, .tiles, .chips, .swatches) input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.segments, .tiles) span {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segments span {
+  min-block-size: 32px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: opacity 0.15s ease;
+}
+.segments label:active span {
+  opacity: 0.5;
+}
+.segments :checked + span {
+  background: var(--thumb);
+  box-shadow: var(--lift);
+  font-weight: 600;
+}
+/* a choice this card cannot take */
+.segments :disabled + span {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* The robot's status: each with the colour the card gives its kind. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tiles span {
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  gap: 8px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--fill);
+  font-size: 0.9375rem;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.tiles span::before {
+  content: '';
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.tiles :checked + span {
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+  font-weight: 600;
+}
+[data-tone='ok'] {
+  --tone: var(--ok);
+}
+[data-tone='busy'] {
+  --tone: var(--busy);
+}
+[data-tone='warn'] {
+  --tone: var(--warn);
+}
+[data-tone='bad'] {
+  --tone: var(--bad);
+}
+[data-tone='rest'] {
+  --tone: var(--rest);
+}
+:is(.segments, .tiles, .chips, .swatches) input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The stats: each one ticked or not, in the order the card lists them. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips label {
+  position: relative;
+}
+.chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--fill);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.chips span::before {
+  content: '';
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-start: -2px;
+  background: currentColor;
+  mask:
+    no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2.5v7M2.5 6h7'/%3E%3C/svg%3E");
+}
+.chips :checked + span {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-text);
+}
+.chips :checked + span::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5'/%3E%3C/svg%3E");
+}
+
+/* The accent: a dot of each, in the shade the theme gives this mode. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-block: 4px;
+}
+.swatches label {
+  position: relative;
+}
+.swatches span {
+  --swatch: var(--light);
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+:root[data-theme='dark'] .swatches span {
+  --swatch: var(--dark);
+}
+.swatches :checked + span {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--swatch);
+}
+
+:is(.tiles, .chips, .swatches) label:active span {
+  opacity: 0.75;
+  transition-duration: 0.08s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tiles, .chips, .swatches) span {
+    transition:
+      transform 0.25s var(--settle),
+      background-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  :is(.tiles, .chips, .swatches) label:active span {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-contrast: more) {
+  .group,
+  .segments,
+  .tiles span,
+  .chips span {
+    outline: 1px solid var(--text);
+  }
+}

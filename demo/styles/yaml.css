@@ -1,0 +1,194 @@
+/* The YAML to take away: a sheet that arrives as a material, over a dimmed page. */
+dialog.yaml {
+  inline-size: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+dialog.yaml[open] {
+  opacity: 1;
+  transition:
+    opacity 0.25s ease,
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+}
+dialog.yaml::backdrop {
+  background: #0000;
+  transition:
+    background-color 0.3s ease,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+dialog.yaml[open]::backdrop {
+  background: #0006;
+}
+@starting-style {
+  dialog.yaml[open] {
+    opacity: 0;
+  }
+  dialog.yaml[open]::backdrop {
+    background: #0000;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.yaml {
+    transform: scale(0.94);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+  }
+  dialog.yaml[open] {
+    transform: none;
+    transition:
+      opacity 0.25s ease,
+      transform 0.4s var(--settle),
+      overlay 0.4s allow-discrete,
+      display 0.4s allow-discrete;
+  }
+  @starting-style {
+    dialog.yaml[open] {
+      transform: scale(0.94);
+    }
+  }
+}
+.sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  max-block-size: calc(100dvh - 48px);
+  gap: 12px;
+  padding: 20px;
+}
+.sheet-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.sheet p {
+  margin: 0;
+  color: var(--muted);
+}
+.sheet a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.sheet a:active {
+  text-decoration: underline;
+}
+.dismiss {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--muted);
+}
+.dismiss::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.dismiss svg {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  font:
+    0.875rem / 1.6 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.part-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.part h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.copied {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 520px) {
+  .sheet {
+    padding: 14px;
+  }
+  .sheet-content {
+    font-size: 0.9375rem;
+  }
+  .sheet pre {
+    padding: 12px 10px;
+    font-size: 0.8125rem;
+  }
+  .sheet-actions {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .copied {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .copied:empty {
+    display: none;
+  }
+}

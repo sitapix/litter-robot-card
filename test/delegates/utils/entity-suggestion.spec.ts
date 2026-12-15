@@ -3,7 +3,7 @@ import {
   getPetEntitySuggestion,
 } from '@delegates/utils/entity-suggestion';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('entity-suggestion.ts', () => {
   const deviceId = 'lr-device-1';
@@ -50,6 +50,26 @@ describe('entity-suggestion.ts', () => {
         platform: 'litterrobot',
         translation_key: 'visits_today',
       },
+      'image.ziggy': {
+        entity_id: 'image.ziggy',
+        platform: 'litterrobot',
+        device_id: petDeviceId,
+      },
+      'image.orphan': {
+        entity_id: 'image.orphan',
+        platform: 'litterrobot',
+        device_id: 'missing-device',
+      },
+      'image.camera': {
+        entity_id: 'image.camera',
+        platform: 'camera',
+        device_id: deviceId,
+      },
+      'image.unknown': {
+        entity_id: 'image.unknown',
+        platform: 'litterrobot',
+        device_id: deviceId,
+      },
       'light.kitchen': {
         entity_id: 'light.kitchen',
         device_id: 'other-device',
@@ -83,7 +103,7 @@ describe('entity-suggestion.ts', () => {
     const config = { type: 'custom:litter-robot-card', device_id: deviceId };
     expect(getEntitySuggestion(mockHass, 'sensor.lr_status')).to.deep.equal([
       { label: 'Full card', config },
-      { label: 'Mini', config: { ...config, layout: 'mini' } },
+      { label: 'Compact card', config: { ...config, layout: 'compact' } },
     ]);
   });
 
@@ -107,6 +127,21 @@ describe('entity-suggestion.ts', () => {
     expect(getEntitySuggestion(mockHass, 'sensor.ziggy_weight')).to.be.null;
     expect(getEntitySuggestion(mockHass, 'sensor.ziggy_visits')).to.be.null;
   });
+
+  it('offers only the pet card for a photo of a known pet', () => {
+    expect(getEntitySuggestion(mockHass, 'image.ziggy')).toBeNull();
+    expect(getPetEntitySuggestion(mockHass, 'image.ziggy')).toEqual({
+      config: { type: 'custom:litter-robot-pet-card', pets: [petDeviceId] },
+    });
+  });
+
+  it.each(['image.orphan', 'image.camera', 'image.unknown'])(
+    'offers neither card for %s',
+    (id) => {
+      expect(getEntitySuggestion(mockHass, id)).toBeNull();
+      expect(getPetEntitySuggestion(mockHass, id)).toBeNull();
+    },
+  );
 
   it('should suggest the pet card for a pet weight sensor', () => {
     expect(

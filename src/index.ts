@@ -1,7 +1,5 @@
 import { LitterRobotPetCard } from '@cards/pet/card';
-import { LitterRobotPetCardEditor } from '@cards/pet/editor';
 import { LitterRobotCard } from '@cards/robot/card';
-import { LitterRobotCardEditor } from '@cards/robot/editor';
 import {
   getEntitySuggestion,
   getPetEntitySuggestion,
@@ -14,26 +12,25 @@ import { version } from '../package.json';
 void resolveCardHelpers(globalThis.loadCardHelpers);
 
 customElements.define('litter-robot-card', LitterRobotCard);
-customElements.define('litter-robot-card-editor', LitterRobotCardEditor);
 customElements.define('litter-robot-pet-card', LitterRobotPetCard);
-customElements.define('litter-robot-pet-card-editor', LitterRobotPetCardEditor);
 
 customCards?.push(
   {
     type: 'litter-robot-card',
     name: 'Litter-Robot Card',
-    description:
-      'A card for Litter Robot / Whisker devices with visual status.',
+    description: 'Shows a Litter-Robot’s status and levels, with its controls.',
     preview: true,
-    documentationURL: 'https://github.com/sitapix/litter-robot-card',
+    documentationURL:
+      'https://sitapix.github.io/litter-robot-card/CONFIGURATION/',
     getEntitySuggestion,
   },
   {
     type: 'litter-robot-pet-card',
     name: 'Litter-Robot Pet Card',
-    description: 'A card for the cats using your Litter Robots.',
+    description: 'Shows your cats’ visits and weight.',
     preview: true,
-    documentationURL: 'https://github.com/sitapix/litter-robot-card',
+    documentationURL:
+      'https://sitapix.github.io/litter-robot-card/configuration/PET-CARD/',
     getEntitySuggestion: getPetEntitySuggestion,
   },
 );

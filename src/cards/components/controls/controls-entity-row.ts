@@ -1,14 +1,13 @@
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
 import {
-  SENT_HOLD_MS,
-  SentRequest,
+  PendingSetting,
+  type SettingLine,
   TYPING_SETTLES_MS,
-} from '@cards/components/sent-request';
+} from '@cards/components/pending-setting';
 import { formatDate } from '@common/frontend-hass';
 import { haptic } from '@common/haptic';
 import { localize } from '@common/localize';
-import { fireEvent } from '@hass/common/dom/fire_event';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import {
   isUnavailableState,
@@ -20,9 +19,51 @@ import { getCardHelpers } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import type { HassEntity } from '@hass/ws/types';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { controlsEntityRowStyles as styles } from './controls-entity-row-styles';
+
+/** How a row draws its entity. */
+type Control = 'picker' | 'switch' | 'time' | 'reading';
+
+/** A service call: its domain, the service, and its data. */
+type Call = [domain: string, service: string, data: Record<string, string>];
+
+/** Turns an entity that is set on or off to a value. */
+const turn =
+  (domain: string) =>
+  (entity_id: string, value: string): Call => [
+    domain,
+    value === 'on' ? 'turn_on' : 'turn_off',
+    { entity_id },
+  ];
+
+/**
+ * Each kind of entity the panel draws itself, by its domain: how it is drawn,
+ * and the call that puts it to a value. Home Assistant's own rows carry an
+ * icon and cut a long name short, so these are drawn alike, here; any other
+ * kind gets Home Assistant's row.
+ */
+const KINDS: Record<
+  string,
+  { control: Control; put?: (entity: string, value: string) => Call }
+> = {
+  select: {
+    control: 'picker',
+    put: (entity_id, option) => [
+      'select',
+      'select_option',
+      { entity_id, option },
+    ],
+  },
+  switch: { control: 'switch', put: turn('switch') },
+  light: { control: 'switch', put: turn('light') },
+  time: {
+    control: 'time',
+    put: (entity_id, time) => ['time', 'set_value', { entity_id, time }],
+  },
+  sensor: { control: 'reading' },
+};
 
 @customElement('litter-robot-controls-entity-row')
 export class LitterRobotControlsEntityRow extends HassElement {
@@ -31,29 +72,19 @@ export class LitterRobotControlsEntityRow extends HassElement {
   @property() label = '';
   @property() unit = '';
   @property({ type: Boolean }) date = false;
-  @property({ type: Boolean }) disabled = false;
-  @state() private _selection?: string;
-  private readonly _request = new SentRequest(this);
-  private _announced = false;
-  /** A time being typed, or an option being stepped to, not yet sent. */
-  @state() private _typed?: string;
-  /** The picker was last worked with a key, not a pointer. */
+  /** Settings that reach the same device as this one, one command at a time. */
+  @property({ attribute: false }) line?: SettingLine;
+  private readonly _setting = new PendingSetting<string>(this, {
+    entity: () => this.entity,
+    reported: (state) => state.state,
+    send: (value, entity) => this._put(entity, value),
+    settleMs: TYPING_SETTLES_MS,
+    line: () => this.line,
+    failureHaptic: true,
+  });
+  /** The picker was last worked with a key. */
   private _keyed = false;
-
-  private get _sending(): boolean {
-    return this._request.phase === 'sending';
-  }
-
-  private get _failed(): boolean {
-    return this._request.phase === 'error';
-  }
-  private _native?: HTMLElement & { hass?: HomeAssistant };
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._clearFeedback();
-    this._typed = undefined;
-  }
+  private _native: (HTMLElement & { hass?: HomeAssistant }) | undefined;
 
   protected override get watched() {
     return [this.entity];
@@ -69,59 +100,24 @@ export class LitterRobotControlsEntityRow extends HassElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('entity') || changed.has('label')) this._native = undefined;
-    if (changed.has('entity')) {
-      this._clearFeedback();
-    } else if (changed.has('hass')) {
-      const previous = changed.get('hass')?.states?.[this.entity];
-      const current = this.hass?.states?.[this.entity];
-      const options = current?.attributes.options;
-      if (
-        previous?.state !== current?.state ||
-        (this._selection !== undefined &&
-          Array.isArray(options) &&
-          !options.includes(this._selection))
-      ) {
-        this._selection = undefined;
-      }
-    }
-  }
-
-  private _clearFeedback(): void {
-    this._request.reset();
-    this._announce(false);
-    this._selection = undefined;
-  }
-
-  /** Tells whoever holds the row that a change is, or is no longer, on its way. */
-  private _announce(sending: boolean): void {
-    if (sending === this._announced) return;
-    this._announced = sending;
-    // for the element holding the row only, not the dashboard
-    fireEvent(this, 'setting-pending', sending, {
-      bubbles: false,
-      composed: false,
-    });
   }
 
   private _choose(ev: Event): void {
     const option = (ev.currentTarget as HTMLSelectElement).value;
-    const options = this.hass.states?.[this.entity]?.attributes.options;
+    const options = this.hass.states?.[this.entity]?.attributes['options'];
     if (!Array.isArray(options) || !options.includes(option)) return;
-    this._typed = option;
+    this._setting.set(option);
     // Where arrow keys change a closed picker, each step is a change. Each
-    // would be its own command to the robot, so wait for the stepping to rest.
-    this._request.defer(this._sendTyped, TYPING_SETTLES_MS);
-    if (!this._keyed) this._request.flush();
+    // would be its own command to the robot, so a step waits for the
+    // stepping to rest; a pick made with a pointer goes at once.
+    if (!this._keyed) this._setting.flush();
   }
 
   private _toggle(ev: Event): void {
     const on = (ev.currentTarget as HTMLInputElement).checked;
     haptic('light');
-    void this._send(
-      on ? 'on' : 'off',
-      computeDomain(this.entity),
-      on ? 'turn_on' : 'turn_off',
-    );
+    this._setting.set(on ? 'on' : 'off');
+    this._setting.flush();
   }
 
   private _setTime(ev: Event): void {
@@ -131,71 +127,28 @@ export class LitterRobotControlsEntityRow extends HassElement {
       this.requestUpdate();
       return;
     }
-    // A time field reports every digit and every step of its wheel. Each
-    // would be its own command to the robot, so wait for the typing to settle.
-    this._typed = `${time.slice(0, 5)}:00`;
-    this._request.defer(this._sendTyped, TYPING_SETTLES_MS);
+    // A time field reports every digit and every step of its wheel; only the
+    // time it rests on is sent.
+    this._setting.set(`${time.slice(0, 5)}:00`);
   }
 
-  /** Sends the typed time or the option stepped to, once it has settled. */
-  private _sendTyped = (): void => {
-    const value = this._typed;
-    if (value === undefined) return;
-    this._typed = undefined;
-    if (computeDomain(this.entity) === 'select') {
-      void this._send(value, 'select', 'select_option', { option: value });
-    } else {
-      void this._send(value, 'time', 'set_value', { time: value });
-    }
-  };
-
   /**
-   * Shows the new value at once, sends it, and falls back to what the entity
-   * reports if the send fails.
+   * Asks Home Assistant to put an entity to a value, the way its kind takes
+   * one: an option, a time, or on and off.
+   * @param {string} entity - The entity
+   * @param {string} value - The option, the time, or `on` or `off`
+   * @returns {Promise<unknown>} Home Assistant's answer
    */
-  private async _send(
-    value: string,
-    domain: string,
-    service: string,
-    data: Record<string, unknown> = {},
-  ): Promise<void> {
-    const id = this.entity;
-    const current = this.hass.states?.[id];
-    if (
-      !current ||
-      this.disabled ||
-      current.state === UNAVAILABLE ||
-      this._sending ||
-      value === (this._selection ?? current.state)
-    ) {
-      // the control already moved; draw again so it shows what is true
-      this.requestUpdate();
-      return;
-    }
-    this._selection = value;
-    this._announce(true);
-    const forget = () => {
-      this._selection = undefined;
-    };
-    await this._request.send(
-      () => this.hass.callService(domain, service, { entity_id: id, ...data }),
-      {
-        holdMs: SENT_HOLD_MS,
-        current: () => id === this.entity,
-        settled: (failed) => {
-          this._announce(false);
-          if (!failed) return;
-          haptic('failure');
-          forget();
-        },
-        released: forget,
-      },
-    );
+  private _put(entity: string, value: string): Promise<unknown> {
+    const put = KINDS[computeDomain(entity)]?.put;
+    if (!put) return Promise.resolve();
+    return this.hass.callService(...put(entity, value));
   }
 
   private _error(): TemplateResult {
-    return html`<p class="error" role="status" ?data-shown=${this._failed}>
-      ${this._failed ? localize('controls.save_failed') : nothing}
+    const failed = this._setting.failed;
+    return html`<p class="error" role="status" ?data-shown=${failed}>
+      ${failed ? localize('controls.save_failed') : nothing}
     </p>`;
   }
 
@@ -215,7 +168,8 @@ export class LitterRobotControlsEntityRow extends HassElement {
     label: string,
     options: string[],
   ): TemplateResult {
-    const value = this._typed ?? this._selection ?? current.state;
+    const value = this._setting.shown(current);
+    const busy = this._setting.busy;
     return html`
       <label
         class="setting wraps picker-row"
@@ -229,14 +183,14 @@ export class LitterRobotControlsEntityRow extends HassElement {
           >${this._format(current, value)}</span
         >
         <span class="indicator" aria-hidden="true"
-          >${this._sending ? html`<i class="spin"></i>` : controlSymbol('picker', 12)}</span
+          >${busy ? html`<i class="spin"></i>` : controlSymbol('picker', 12)}</span
         >
         <select
           aria-labelledby="setting-name"
           .value=${live(value)}
-          aria-busy=${this._sending}
-          ?disabled=${this.disabled || current.state === UNAVAILABLE || !options.length}
-          @blur=${this._request.flush}
+          aria-busy=${busy}
+          ?disabled=${this._setting.blocked || current.state === UNAVAILABLE || !options.length}
+          @blur=${this._setting.flush}
           @keydown=${(event: KeyboardEvent) => {
             this._keyed = true;
             if (
@@ -269,48 +223,48 @@ export class LitterRobotControlsEntityRow extends HassElement {
     try {
       select.showPicker?.();
     } catch {
-      // not allowed here, or not supported: the select keeps focus
+      // showPicker() refused or missing: the select keeps focus
     }
   }
 
   /** A control that sits whole on the row, after the setting's name. */
   private _renderSetting(label: string, control: TemplateResult) {
-    return html`<div class="setting">
+    return html`<label class="setting">
         <span class="name" id="setting-name">${label}</span>
         ${control}
-      </div>
+      </label>
       ${this._error()}`;
   }
 
   private _renderSwitch(current: HassEntity, label: string): TemplateResult {
-    const value = this._selection ?? current.state;
-    // not disabled while sending: that would drop keyboard focus mid-change
+    const value = this._setting.shown(current);
+    // stays enabled while sending, so keyboard focus survives the change
     return this._renderSetting(
       label,
       html`<input
         type="checkbox"
         role="switch"
         aria-labelledby="setting-name"
-        aria-busy=${this._sending}
+        aria-busy=${this._setting.busy}
         .checked=${live(value === 'on')}
-        ?disabled=${this.disabled || isUnavailableState(current.state)}
+        ?disabled=${this._setting.blocked || isUnavailableState(current.state)}
         @change=${this._toggle}
       />`,
     );
   }
 
   private _renderTime(current: HassEntity, label: string): TemplateResult {
-    const value = this._typed ?? this._selection ?? current.state;
+    const value = this._setting.shown(current);
     return this._renderSetting(
       label,
       html`<input
         type="time"
         aria-labelledby="setting-name"
-        aria-busy=${this._sending}
+        aria-busy=${this._setting.busy}
         .value=${live(value.slice(0, 5))}
-        ?disabled=${this.disabled || isUnavailableState(current.state)}
+        ?disabled=${this._setting.blocked || isUnavailableState(current.state)}
         @change=${this._setTime}
-        @blur=${this._request.flush}
+        @blur=${this._setting.flush}
       />`,
     );
   }
@@ -320,28 +274,24 @@ export class LitterRobotControlsEntityRow extends HassElement {
   override render(): TemplateResult | typeof nothing {
     if (!this.entity) return nothing;
     const current = this.hass?.states?.[this.entity];
-    // Home Assistant's own rows carry an icon and cut a long name short, so
-    // every kind of entity the panel knows is drawn here, alike.
-    if (current) {
-      const domain = computeDomain(this.entity);
+    const control = KINDS[computeDomain(this.entity)]?.control;
+    if (current && control) {
       const label =
         this.label ||
         this.hass.entities?.[this.entity]?.name ||
         current.attributes.friendly_name ||
         this.entity;
-      const options: unknown = current.attributes.options;
+      const options: unknown = current.attributes['options'];
       if (
-        domain === 'select' &&
+        control === 'picker' &&
         Array.isArray(options) &&
         options.every((option) => typeof option === 'string')
       ) {
         return this._renderPicker(current, label, options);
       }
-      if (domain === 'switch' || domain === 'light') {
-        return this._renderSwitch(current, label);
-      }
-      if (domain === 'time') return this._renderTime(current, label);
-      if (domain === 'sensor') {
+      if (control === 'switch') return this._renderSwitch(current, label);
+      if (control === 'time') return this._renderTime(current, label);
+      if (control === 'reading') {
         return html`<button
           type="button"
           class="setting wraps reading"
@@ -359,7 +309,7 @@ export class LitterRobotControlsEntityRow extends HassElement {
       ...(this.label ? { name: this.label } : {}),
     });
     this._native.hass = this.hass;
-    return html`<div class="row-host" ?inert=${this.disabled}>
+    return html`<div class="row-host" ?inert=${this._setting.blocked}>
       ${this._native}
     </div>`;
   }
@@ -368,9 +318,5 @@ export class LitterRobotControlsEntityRow extends HassElement {
 declare global {
   interface HTMLElementTagNameMap {
     'litter-robot-controls-entity-row': LitterRobotControlsEntityRow;
-  }
-  interface HASSDomEvents {
-    /** A row's change is on its way to the robot (true), or no longer (false). */
-    'setting-pending': boolean;
   }
 }

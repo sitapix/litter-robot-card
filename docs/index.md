@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/robot.webp" alt="Litter-Robot Card showing a ready robot in light mode and a full waste drawer in dark mode" width="640">
-</p>
-
 # Litter-Robot Card
 
 Litter-Robot status and controls in a single Lovelace card.
@@ -10,9 +6,9 @@ Litter-Robot status and controls in a single Lovelace card.
 
 Litter-Robot Card is a custom Lovelace card for Home Assistant that shows your **Litter-Robot** at a glance. It uses the official **[Litter-Robot integration](https://www.home-assistant.io/integrations/litterrobot/)** (`litterrobot`).
 
-![Litter-Robot robots](assets/robots.webp)
+![A ready robot, a full waste drawer and a refill warning below the robot’s status](assets/hero.webp)
 
-**[Try the live demo](https://sitapix.github.io/litter-robot-card/demo/)**: the card on a simulated robot, in your browser, with the YAML for whatever you set up.
+[Try the live demo](demo/) to control a simulated robot in your browser and copy the YAML for your setup.
 
 ## Quick start
 
@@ -27,11 +23,11 @@ Replace `YOUR_DEVICE_ID` with the id from the device page in Home Assistant, or 
 
 - Model-aware robot artwork (auto-detected) with a white/black color option
 - Human-readable status with a colored icon, next to the litter and waste levels
-- Start cycle and Mark drawer empty on the face, with Reset robot in Device controls
+- Start cycle on the face, with drawer and robot resets [where supported](INSTALLATION.md#compatibility)
 - Device controls for lighting, cycle delay, panel lock, and supported LR5 maintenance and sleep settings
-- A **Details** row that opens the pet list, today's visits, optional weight and visit histories, and the stats
-- Pet weight graph — history or long-term statistics (auto-detects multiple cats)
-- **LitterHopper status badge** on LR4 and LR5 when a LitterHopper is attached (optional hopper stats too)
+- **Activity & details** with completed cycles, today's visits, the pet list, optional graphs and stats
+- Pet weight and visit graphs: a 7-day trend, Home Assistant's history graph or long-term statistics, for every cat the card finds
+- **LitterHopper** warnings on their own line below the robot’s status
 - Gauge percentages and customizable stats
 - A separate **pet card** that shows each cat's weight and visits once, however many robots you have
 

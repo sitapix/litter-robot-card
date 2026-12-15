@@ -12,7 +12,7 @@ import { css } from 'lit';
 export const statusPanelStyles = css`
   :host {
     display: block;
-    min-width: 0;
+    min-inline-size: 0;
   }
   /*
    * The buttons share the row in equal parts for as long as each has room
@@ -23,20 +23,20 @@ export const statusPanelStyles = css`
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 8px;
+    gap: var(--_lr-space-part);
   }
   /* the buttons fill the row between them, so it ends where the gauges do */
   .panel > litter-robot-status-panel-item {
     flex: 1 1 0;
-    min-width: fit-content;
+    min-inline-size: fit-content;
   }
 `;
 
 export const statusPanelItemStyles = css`
   :host {
     display: block;
-    min-width: 0;
-    max-width: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
   .action {
     ${buttonReset}
@@ -44,11 +44,11 @@ export const statusPanelItemStyles = css`
     position: relative;
     display: flex;
     align-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 2px 15px;
-    --action-icon-size: 18px;
-    --action-gap: 8px;
+    inline-size: 100%;
+    min-block-size: var(--_lr-target);
+    padding: var(--_lr-space-hair) var(--_lr-space-group);
+    --action-icon-size: 1.125rem;
+    --action-gap: var(--_lr-space-part);
     --_lr-curve: 22px;
     --_lr-surface: var(--_lr-fill);
     --_lr-stroke: 0px;
@@ -57,9 +57,9 @@ export const statusPanelItemStyles = css`
     border-radius: 13px;
     background: var(--_lr-surface);
     color: var(--primary-text-color);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    line-height: 1.3;
+    font-size: var(--_lr-type-subhead);
+    font-weight: var(--_lr-weight-regular);
+    line-height: var(--_lr-leading-text);
     text-align: center;
     /* a caption too long for its button wraps, and the button grows to hold it */
     overflow-wrap: anywhere;
@@ -80,11 +80,11 @@ export const statusPanelItemStyles = css`
   /* Overlap every caption so its width and wrapped height are reserved from the first render. */
   .action-size {
     flex: 1;
-    min-width: 0;
+    min-inline-size: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     padding-inline-start: calc(var(--action-icon-size) + var(--action-gap));
-    font-weight: 600;
+    font-weight: var(--_lr-weight-semibold);
     visibility: hidden;
   }
   .action-size > span {
@@ -100,17 +100,18 @@ export const statusPanelItemStyles = css`
     color: inherit;
   }
   .action-symbol ha-icon {
+    --ha-icon-size: var(--action-icon-size);
     --mdc-icon-size: var(--action-icon-size);
   }
   .action-symbol > * {
     grid-area: 1 / 1;
   }
-  .action-symbol svg {
-    width: var(--action-icon-size);
-    height: var(--action-icon-size);
+  .action-symbol :is(svg, ha-icon) {
+    inline-size: var(--action-icon-size);
+    block-size: var(--action-icon-size);
   }
   .action-label {
-    min-width: 0;
+    min-inline-size: 0;
   }
   /*
    * The likeliest action is the one filled button: the accent is its
@@ -121,7 +122,7 @@ export const statusPanelItemStyles = css`
   .action[data-primary] {
     --_lr-surface: var(--_lr-primary-fill, var(--_lr-prominent));
     color: var(--_lr-primary-label, var(--_lr-on-prominent));
-    font-weight: 600;
+    font-weight: var(--_lr-weight-semibold);
   }
   .action[aria-disabled='true'] {
     color: var(--_lr-label-secondary);
@@ -140,19 +141,19 @@ export const statusPanelItemStyles = css`
   }
   .sr-only {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: clip;
     clip-path: inset(50%);
     white-space: nowrap;
   }
   .request-error {
     display: block;
     contain: inline-size;
-    margin: 5px 2px 0;
+    margin: var(--_lr-space-pair) var(--_lr-space-hair) 0;
     color: var(--_lr-error);
-    font-size: 0.8125rem;
-    line-height: 1.4;
+    font-size: var(--_lr-type-footnote);
+    line-height: var(--_lr-leading-text);
   }
   ${continuousCornerFallback(css`.action`)}
   @supports (corner-shape: squircle) {
@@ -161,11 +162,16 @@ export const statusPanelItemStyles = css`
       corner-shape: squircle;
     }
   }
-  @container (max-width: 24em) {
+  /*
+   * Up to the width where two buttons at their full measure share the line.
+   * Stopping short of it leaves a band of widths where they stack, between
+   * narrower cards and wider ones that both set them side by side.
+   */
+  @container (max-width: 26em) {
     .action {
-      padding-inline: 10px;
-      --action-gap: 6px;
-      --action-icon-size: 16px;
+      padding-inline: var(--_lr-space-part);
+      --action-gap: var(--_lr-space-pair);
+      --action-icon-size: 1rem;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -174,9 +180,10 @@ export const statusPanelItemStyles = css`
     }
     .spinner {
       display: block;
-      ${spinnerRing(16, 0.8)}
+      ${spinnerRing(16)}
+      animation: litter-robot-spin 0.8s linear infinite;
       border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
-      border-top-color: currentColor;
+      border-block-start-color: currentColor;
     }
     [data-phase='sending'] .spinner {
       animation:
@@ -209,7 +216,7 @@ export const statusPanelItemStyles = css`
     }
     .spinner {
       border-color: GrayText;
-      border-top-color: Highlight;
+      border-block-start-color: Highlight;
     }
   }
 `;

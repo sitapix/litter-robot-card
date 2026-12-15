@@ -1,13 +1,11 @@
 import {
   resetCardHelpersForTests,
   setCardHelpers,
-  type CardHelpers,
 } from '@hass/helpers/card-helpers';
 import { createCardElement } from '@hass/render/create-card-element';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
 import { nothing } from 'lit';
-import { stub } from 'sinon';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('create-card-element.ts', () => {
   afterEach(() => {
@@ -23,23 +21,22 @@ describe('create-card-element.ts', () => {
   });
 
   it('creates element and assigns hass', () => {
-    interface MockCardElement extends HTMLElement {
-      hass?: HomeAssistant;
-    }
-
-    const mockCreate = stub().callsFake(() => document.createElement('div'));
+    const card = Object.assign(document.createElement('div'), {
+      setConfig: vi.fn(),
+    });
+    const mockCreate = vi.fn(() => card);
     setCardHelpers({
       createCardElement: mockCreate,
-      createRowElement: stub(),
-      createHuiElement: stub(),
-    } as CardHelpers);
+      createRowElement: vi.fn(),
+    });
 
     const hass = {} as HomeAssistant;
     const config = { type: 'entities' };
 
-    const element = createCardElement(hass, config) as MockCardElement;
+    const element = createCardElement(hass, config);
 
-    expect(mockCreate.calledOnceWith(config)).to.be.true;
-    expect(element.hass).to.equal(hass);
+    expect(mockCreate).toHaveBeenCalledExactlyOnceWith(config);
+    expect(element).to.equal(card);
+    expect(card).to.have.property('hass', hass);
   });
 });

@@ -4,14 +4,14 @@ import {
   petInitial,
 } from '@cards/components/pet-states/avatar';
 import {
-  LitterRobotPetStates,
+  type LitterRobotPetStates,
   visitsToday,
 } from '@cards/components/pet-states/pet-states';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { PetReport } from '@type/types';
-import { expect } from 'chai';
 import { html, nothing } from 'lit';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 describe('pet-states.ts (LitterRobotPetStates)', () => {
   let mockHass: HomeAssistant;
@@ -77,6 +77,29 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
     expect(rows[1]!.querySelectorAll('.pet-stat')).to.have.length(0);
   });
 
+  it('names both missing readings and clears each independently', async () => {
+    const el = await fixture<LitterRobotPetStates>(html`
+      <litter-robot-pet-states .hass=${withStates({
+        'sensor.ziggy_weight': 'unknown',
+        'sensor.ziggy_visits': 'unavailable',
+      })} .pets=${pets}></litter-robot-pet-states>
+    `);
+    const missing = () =>
+      [...el.shadowRoot!.querySelectorAll('[data-missing]')].map((button) =>
+        button.textContent?.trim(),
+      );
+    expect(missing()).to.deep.equal([
+      'Visits unavailable',
+      'Weight unavailable',
+    ]);
+    el.hass = withStates({
+      'sensor.ziggy_weight': 'unknown',
+      'sensor.ziggy_visits': '0',
+    });
+    await el.updateComplete;
+    expect(missing()).to.deep.equal(['Weight unavailable']);
+  });
+
   it("draws again for its pets' sensors, and not for the rest of the house", async () => {
     const el = await fixture<LitterRobotPetStates>(
       html`<litter-robot-pet-states
@@ -91,7 +114,7 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
       'sensor.aster_weight': '4.1',
       'light.kitchen': 'on',
     });
-    // nothing it shows changed, so it does not draw again
+    // what it shows is unchanged, so it skips the redraw
     expect(await el.updateComplete).to.be.true;
     expect(weight()).to.exist;
 

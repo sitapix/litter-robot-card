@@ -1,8 +1,8 @@
 import '@cards/components/status-panel/status-panel';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html } from 'lit';
+import { describe, expect, it } from 'vitest';
 
 type LitterRobotStatusPanel =
   HTMLElementTagNameMap['litter-robot-status-panel'];
@@ -14,8 +14,10 @@ describe('status-panel.ts (LitterRobotStatusPanel)', () => {
     const el = await fixture<LitterRobotStatusPanel>(
       html`<litter-robot-status-panel
         .hass=${hass}
-        .litterBoxEntity=${'vacuum.r2_poop2_litter_box'}
-        .resetWasteDrawerEntity=${'button.lr_reset_waste_drawer'}
+        .duty=${{
+          litter_box: 'vacuum.r2_poop2_litter_box',
+          reset_waste_drawer: 'button.lr_reset_waste_drawer',
+        }}
       ></litter-robot-status-panel>`,
     );
 
@@ -43,8 +45,7 @@ describe('status-panel.ts (LitterRobotStatusPanel)', () => {
   it('renders .panel but no items when all entities are null', async () => {
     const el = await fixture<LitterRobotStatusPanel>(
       html`<litter-robot-status-panel
-        .litterBoxEntity=${null}
-        .resetWasteDrawerEntity=${null}
+        .duty=${{ litter_box: null, reset_waste_drawer: null }}
       ></litter-robot-status-panel>`,
     );
 

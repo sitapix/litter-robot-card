@@ -3,98 +3,79 @@ import {
   pressDim,
   pressStates,
 } from '@cards/components/button-styles';
+import { inlineSign } from '@cards/components/control-symbol';
 import { css } from 'lit';
 
 export const gaugeStyles = css`
   :host {
     display: block;
     position: relative;
-    width: 100%;
+    inline-size: 100%;
     box-sizing: border-box;
   }
 
   .label {
-    font-size: 0.75rem;
-    color: var(--secondary-text-color);
-    line-height: 1;
-  }
-
-  .label,
-  .pct {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--_lr-space-pair);
   }
 
-  /*
-   * Warning and error levels carry an icon as well as a color, so the state
-   * never rests on the fill color alone. The sign is filled at both levels,
-   * with its mark cut out in the card's colour; the percentage beside it
-   * tells the two levels apart.
-   */
+  /* The sign and number share the severity colour. Caution needs a
+     separate fill to keep the small text readable. */
+  .meter {
+    --level-color: var(--_lr-green);
+    --level-fill: var(--level-color);
+  }
+
+  .meter[data-severity='caution'] {
+    --level-color: var(--_lr-caution);
+    --level-fill: var(--_lr-caution-fill);
+  }
+  .meter[data-severity='warning'] {
+    --level-color: var(--_lr-warning);
+  }
+  .meter[data-severity='error'] {
+    --level-color: var(--_lr-error);
+  }
+
   .cue {
-    flex-shrink: 0;
-    width: 15px;
-    height: 15px;
-    color: var(--_lr-warning);
-    line-height: 1;
+    align-self: flex-start;
+    flex: none;
+    inline-size: var(--_lr-cue);
+    block-size: 1lh;
+    color: var(--level-color);
   }
 
-  .cue[data-severity='caution'] {
-    color: var(--_lr-caution);
-  }
-
-  .cue[data-severity='error'] {
-    color: var(--_lr-error);
-  }
-
-  .pct {
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--primary-text-color);
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
+  .cue svg {
+    /* metric: the warning square reserved beside a label or percentage */
+    --_lr-sign-size: var(--_lr-cue);
+    ${inlineSign}
   }
 
   .bar {
+    grid-area: rail;
     position: relative;
-    width: 100%;
+    inline-size: 100%;
     /* thick enough to read from across a room on a wall tablet */
-    height: 6px;
+    block-size: 8px;
     background: var(--_lr-fill);
-    border-radius: 3px;
-    overflow: hidden;
+    border-radius: 4px;
+    overflow: clip;
   }
 
   .bar::after {
     content: '';
     position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
+    inset: 0;
     /* a full-length fill slid into place, so a change animates off the layout path */
-    width: 100%;
     transform: translateX(calc(var(--fill, 0%) - 100%));
-    border-radius: 3px;
-    background-color: var(--_lr-green);
-    transition: transform 0.4s var(--_lr-ease);
+    border-radius: inherit;
+    background-color: var(--level-fill);
   }
 
   /* on a right-to-left page the level grows from the right, as the text does */
-  .bar:dir(rtl)::after {
+  .bars .bar:dir(rtl)::after {
     transform: translateX(calc(100% - var(--fill, 0%)));
-  }
-
-  .bar[data-severity='caution']::after {
-    background-color: var(--_lr-caution-fill);
-  }
-
-  .bar[data-severity='warning']::after {
-    background-color: var(--_lr-warning);
-  }
-
-  .bar[data-severity='error']::after {
-    background-color: var(--_lr-error);
   }
 
   .meter {
@@ -104,20 +85,22 @@ export const gaugeStyles = css`
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'label' 'reading' 'rail';
-    align-content: end;
+    /* Keep the reading and rail together at the top. Any extra height
+       for the tap target goes below the rail. */
+    align-content: start;
     align-items: baseline;
-    gap: 4px;
-    min-height: 58px;
-    width: 100%;
-    padding: 2px 0;
+    row-gap: var(--_lr-space-hair);
+    min-block-size: 58px;
+    inline-size: 100%;
+    padding: var(--_lr-space-hair) 0;
     border-radius: 5px;
     color: inherit;
     text-align: start;
   }
   .meter .label {
     grid-area: label;
-    font-size: 0.8125rem;
-    line-height: 1.3;
+    font-size: var(--_lr-type-footnote);
+    line-height: var(--_lr-leading-text);
     color: var(--_lr-label-secondary);
   }
   /*
@@ -127,30 +110,38 @@ export const gaugeStyles = css`
    */
   .meter .pct {
     grid-area: reading;
+    color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums;
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--_lr-space-pair);
     /*
      * A reading holds the width of the longest thing it comes to say (a
      * sign, "100%" and the longest word after a number), so whether two
      * gauges share a line is settled by the card's width and never by what
      * the robot reports: a gauge does not move when its number changes.
      */
-    min-width: var(
+    min-inline-size: var(
       --_lr-reading-reserve,
-      calc(19px + 4.75ch + 4px + 4.8 * 0.8125rem)
+      min(
+        100cqi,
+        var(--_lr-cue) + 4.75ch + 2 * var(--_lr-space-pair) +
+          4.8 * var(--_lr-type-footnote)
+      )
     );
-    min-height: 1.15em;
-    font-size: 1.625rem;
-    font-weight: 500;
+    min-block-size: 1lh;
+    font-size: var(--_lr-type-display);
+    font-weight: var(--_lr-weight-medium);
     letter-spacing: -0.01em;
-    line-height: 1.15;
+    line-height: var(--_lr-leading-title);
   }
   .figure {
     display: inline-flex;
     flex: none;
+    min-inline-size: 0;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--_lr-space-pair);
     white-space: nowrap;
   }
   /* "46% full" is one English phrase: it keeps its order, at the reading end */
@@ -160,46 +151,72 @@ export const gaugeStyles = css`
   }
 
   .meter .pct small {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.8125rem;
-    font-weight: 400;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+    line-height: var(--_lr-leading-title);
+    font-size: var(--_lr-type-footnote);
+    font-weight: var(--_lr-weight-regular);
     letter-spacing: 0;
     color: var(--_lr-label-secondary);
   }
-  /* a thick, fully rounded rail, the weight iOS gives a battery or storage bar */
-  .meter .bar {
-    grid-area: rail;
-    height: 8px;
-    border-radius: 4px;
-  }
-  .meter .bar::after {
-    border-radius: 4px;
-  }
   /*
-   * Where height is short (beside a large picture, or on the mini card) a
+   * Where height is short (beside a large picture, or on the compact card) a
    * level is one line over its rail: the label at the start, the reading at
    * the end, so two levels read as a table.
    */
-  :host([inline]) .meter:not(.tanks) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'label reading' 'rail rail';
-    row-gap: 8px;
-    column-gap: 8px;
-    min-height: 44px;
+  :host([inline]) .bars {
+    grid-template: var(
+      --_lr-inline-grid,
+      'label reading' auto 'rail rail' auto / minmax(0, 1fr) auto
+    );
+    column-gap: var(--_lr-space-part);
+    min-block-size: var(--_lr-target);
   }
-  :host([inline]) .meter:not(.tanks) .label {
-    font-size: var(--_lr-inline-label-size, 0.9375rem);
+  :host([inline]) .bars .label {
+    font-size: var(
+      --_lr-inline-label-size,
+      clamp(var(--_lr-type-footnote), 6.8cqi, var(--_lr-type-subhead))
+    );
   }
-  :host([inline]) .meter:not(.tanks) .pct {
-    justify-content: flex-end;
-    font-size: var(--_lr-inline-reading-size, 1.25rem);
-    font-weight: 600;
+  :host([inline]) .bars .pct {
+    justify-content: var(--_lr-inline-align, flex-end);
+    font-size: var(
+      --_lr-inline-reading-size,
+      clamp(var(--_lr-type-body), 9cqi, var(--_lr-type-title))
+    );
+    font-weight: var(--_lr-weight-semibold);
+  }
+  /* Stacked bars use the whole column. If the name and reading cannot
+     share it, the reading gets a line above the rail. Leave room for the
+     warning and three digits even while the level is low. */
+  :host([stacked]) .meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  :host([stacked]) .meter .bar {
+    order: 1;
+    flex: none;
+  }
+  :host([stacked]) .meter .label {
+    max-inline-size: 100%;
+    overflow-wrap: break-word;
+  }
+  :host([stacked]) .meter .pct {
+    margin-inline-start: auto;
+    max-inline-size: 100%;
+    /* The digit width follows the reading. The word stays a footnote. */
+    min-inline-size: min(
+      100%,
+      var(--_lr-cue) + var(--_lr-space-pair) + 4.4ch +
+        var(--_lr-word, 3.3) * var(--_lr-type-footnote)
+    );
+  }
+  :host([stacked][kind='waste']) .pct {
+    --_lr-word: 1.8;
   }
   /* the word after the number is the first thing a short card goes without */
-  :host([inline]) .meter:not(.tanks) .pct small {
+  :host([inline]) .bars .pct small {
     display: var(--_lr-inline-qualifier, block);
   }
   /*
@@ -207,122 +224,140 @@ export const gaugeStyles = css`
    * bin that fills from the bottom, the litter as a globe that is full when
    * it reaches the dashed fill line across its middle.
    */
-  .meter.tanks {
+  .tanks {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'label label' 'rail reading';
+    grid-template-areas: 'label label' 'rail reading' 'word word';
+    align-content: end;
     align-items: center;
-    column-gap: 8px;
+    gap: var(--_lr-space-pair) var(--_lr-space-part);
   }
-  /* the number over its word, with the warning sign beside the word */
-  .meter.tanks .pct {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    /* "100%", or the longest warning with its sign, whichever is wider */
-    min-width: var(--_lr-reading-reserve, max(4.75ch, 16px + 5.4 * 0.75rem));
+  /* Compact keeps the warning by the label so the tank ends at the same inset
+     as a bar. Leave the sign its width even when the level is fine. */
+  :host([inline]) .tanks {
+    grid-template-areas: 'label label' 'rail reading';
   }
-  .meter.tanks:dir(rtl) .pct {
-    align-items: flex-end;
+  :host([inline]) .tanks .label:not(:has(.cue))::after {
+    content: '';
+    inline-size: var(--_lr-cue);
   }
-  .meter.tanks .pct small {
+  /*
+   * The number beside its tank, and its word on a line of their own under
+   * both, with the warning sign beside the word. The word has the gauge's
+   * whole width there, so a gauge is no wider than its tank and "100%", and
+   * two of them share a line beside a picture.
+   */
+  .tanks .pct {
+    display: contents;
+    /* the card sets a smaller number where a picture takes a side of it */
+    font-size: var(--_lr-tank-reading-size, var(--_lr-type-display));
+  }
+  /* Reserve room for a bold 100% or Unknown. A width in ch changes
+     with the warning's font weight and can push the other tank down. */
+  .tanks .figure {
+    grid-area: reading;
+    min-inline-size: var(--_lr-tank-figure, 4.125rem);
+  }
+  .tanks .pct small {
+    grid-area: word;
     display: flex;
     align-items: center;
-    gap: 3px;
-    max-width: 100%;
-    /* a size down from the label, so the longest warning fits beside a tank */
-    font-size: 0.75rem;
-    height: 1.4em;
-    line-height: 1.4;
+    gap: var(--_lr-space-pair);
+    min-inline-size: calc(16px + 5.4 * var(--_lr-type-caption));
+    /* a size down from the label */
+    font-size: var(--_lr-type-caption);
+    min-block-size: 1.4em;
+    line-height: var(--_lr-leading-text);
   }
-  .meter.tanks .pct small .cue svg {
-    width: 13px;
-    height: 13px;
+  .meter.tanks:dir(rtl) .pct small {
+    justify-content: flex-end;
   }
-  .meter.tanks .bar {
+  .tanks .pct small .cue svg {
+    /* metric: a smaller sign beside the tank caption */
+    --_lr-sign-size: var(--_lr-type-footnote);
+  }
+  .tanks .bar {
     /* the empty part is a shape of its own here, so it is a step darker than a rail */
     background: color-mix(in srgb, var(--primary-text-color) 15%, transparent);
-    width: 36px;
-    height: 32px;
+    inline-size: 36px;
+    block-size: 32px;
     border-radius: 8px;
   }
-  .meter.tanks .bar.litter {
-    height: 36px;
+  /* the bin stands in a row as tall as the globe, so both numbers sit level */
+  .tanks .bar:not(.litter) {
+    margin-block: var(--_lr-space-hair);
+  }
+  .tanks .bar.litter {
+    block-size: 36px;
     border-radius: 50%;
   }
-  .meter.tanks .bar::after,
-  .meter.tanks .bar:dir(rtl)::after {
+  .tanks .bar::after {
     border-radius: 0;
     transform: translateY(calc(100% - var(--fill, 0%)));
   }
-  .meter.tanks .bar.litter::after,
-  .meter.tanks .bar.litter:dir(rtl)::after {
+  .tanks .bar.litter::after {
     transform: translateY(calc(100% - var(--fill, 0%) / 2));
   }
   /* round-ended dashes, cut from the card's own colour so they follow the theme */
-  .meter.tanks .bar.litter::before {
+  .tanks .bar.litter::before {
     content: '';
     position: absolute;
     z-index: 1;
     inset-inline: 0;
-    top: calc(50% - 1.5px);
-    height: 3px;
+    inset-block-start: calc(50% - 1.5px);
+    block-size: 3px;
     background: var(--_lr-surface);
     --dashes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='3'%3E%3Crect x='1.5' width='6' height='3' rx='1.5'/%3E%3C/svg%3E");
     -webkit-mask: var(--dashes) center / 9px 3px repeat-x;
     mask: var(--dashes) center / 9px 3px repeat-x;
   }
-  .bar.unreported {
+  /* A drawer alert in the status line can replace the sign. The fill
+     still follows the severity, but the number only changes with a sign. */
+  .meter:has(.cue) .pct {
+    color: var(--level-color);
+    font-weight: var(--_lr-weight-semibold);
+  }
+
+  /* A tank stays visible with no reading. Only an empty rail disappears. */
+  .bars[data-unreported] .bar {
     visibility: hidden;
   }
-  /* a tank with no reading is still a tank: drawn empty, so the words keep their place beside it */
-  .meter.tanks .bar.unreported {
-    visibility: visible;
-  }
   /* words in place of a number, set smaller in the number's own line */
-  .meter:has(.unreported) .pct {
+  .meter[data-unreported] .pct {
     align-items: center;
   }
-  .meter.tanks:has(.unreported) .pct {
-    align-items: flex-start;
-  }
-  .meter:has(.unreported) .figure {
-    font-size: 0.9375rem;
-    font-weight: 400;
+  .meter[data-unreported] .figure {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--_lr-type-subhead);
+    font-weight: var(--_lr-weight-regular);
     letter-spacing: 0;
-    line-height: 1.991;
+    /* metric: the height of the number's line, so words in its place keep the gauge still */
+    line-height: calc(var(--_lr-type-display) * var(--_lr-leading-title));
     color: var(--_lr-label-secondary);
   }
-  .pct:has(.cue) {
-    font-weight: 600;
-  }
-  .pct:has([data-severity='caution']) {
-    color: var(--_lr-caution);
-  }
-  .pct:has([data-severity='warning']) {
-    color: var(--_lr-warning);
-  }
-  .pct:has([data-severity='error']) {
-    color: var(--_lr-error);
+  .tanks[data-unreported] .figure {
+    font-size: var(--_lr-type-footnote);
   }
   /*
    * Words in place of the number keep the line the number had: an empty
    * character at the number's size holds its height and its baseline, which
    * the label beside it is set on.
    */
-  :host([inline]) .meter:not(.tanks):has(.unreported) .pct {
+  :host([inline]) .bars[data-unreported] .pct {
     align-items: baseline;
     gap: 0;
   }
-  :host([inline]) .meter:not(.tanks):has(.unreported) .pct::before {
+  :host([inline]) .bars[data-unreported] .pct::before {
     content: '\\200b';
   }
-  :host([inline]) .meter:not(.tanks):has(.unreported) .figure {
-    line-height: 1;
+  :host([inline]) .bars[data-unreported] .figure {
+    line-height: var(--_lr-leading-solid);
   }
   ${pressStates(['.meter'])}
-  @media (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: no-preference) {
     .bar::after {
-      transition: none;
+      transition: transform 0.4s var(--_lr-ease);
     }
   }
 `;

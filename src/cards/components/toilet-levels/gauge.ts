@@ -1,12 +1,6 @@
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
-import {
-  clampLevel,
-  litterReading,
-  plausibleLevel,
-  UNREPORTED_LEVEL,
-  wasteReading,
-} from '@common/level-severity';
+import { levelReading, plausibleLevel } from '@common/level-reading';
 import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
 import { stateDisplay } from '@hass/render/state-display';
@@ -27,20 +21,17 @@ export class LitterRobotGauge extends HassElement {
   @property({ attribute: false })
   entity?: string | null;
 
-  /** Drawn as a globe or a bin, as the Whisker app does, not as a bar. */
+  /** Drawn as a globe or a bin, as the Whisker app does. */
   @property({ attribute: false })
   tanks = false;
 
-  /**
-   * The reading at the end of the label's line, where a card is short of
-   * height. Left off, it is set large on a line of its own above the rail.
-   */
+  /** Short bars and compact tanks keep their warning sign with the reading or label. */
   @property({ type: Boolean, reflect: true })
   inline = false;
 
   /**
    * Set while something else on the card already says what the sign would,
-   * so the sign is left out rather than said twice.
+   * so the gauge leaves its sign out.
    */
   @property({ attribute: false })
   cueSaid = false;
@@ -66,74 +57,60 @@ export class LitterRobotGauge extends HassElement {
       return nothing;
     }
 
-    const waste = this.kind === 'waste';
-    const raw = Number.parseFloat(state.state);
-    const reported = Number.isFinite(raw);
-    const pct = reported ? clampLevel(raw) : 0;
-    // an impossible percentage shows as the nearest real level, as the rail does
-    const value = stateDisplay(this.hass, plausibleLevel(state));
-    // the app's own word for the globe, where Home Assistant publishes it
-    const word = waste ? undefined : this.stateOf(this.stateEntity)?.state;
-    const { severity, cue, spent } = !reported
-      ? UNREPORTED_LEVEL
-      : waste
-        ? wasteReading(raw)
-        : litterReading(raw, word);
-    const label = localize(waste ? 'level.waste' : 'level.litter');
-    // the drawer's number is how full it is; litter names its state when it
-    // is anything but optimal
-    const qualifier = !waste
-      ? cue
-      : state.attributes.unit_of_measurement === '%' && reported
-        ? localize('level.full')
-        : '';
-    // the sign turns from a triangle to an octagon at the very end
-    const symbol = controlSymbol(spent ? 'fault' : 'warning', 15);
-    const cueIcon =
-      cue && !this.cueSaid
+    const tanks = this.tanks;
+    const compactTank = tanks && this.inline;
+    const { reported, fill, severity, cue, sign, caption } = levelReading(
+      this.kind,
+      state,
+      {
+        // the app's own word for the globe, where Home Assistant publishes it
+        word: this.stateOf(this.stateEntity)?.state,
+        tanks,
+        cueSaid: this.cueSaid,
+      },
+    );
+    // the sign's words are read out with it, unless they are written beside it
+    const symbol = (said: boolean) =>
+      sign
         ? html`<span
             class="cue"
-            data-severity=${severity}
-            role="img"
-            aria-label=${cue}
-          >
-            ${symbol}
-          </span>`
+            role=${said ? nothing : 'img'}
+            aria-label=${said ? nothing : cue}
+            title=${compactTank ? cue : nothing}
+            aria-hidden=${said ? 'true' : nothing}
+            >${controlSymbol(sign, 15)}</span
+          >`
         : nothing;
-    const barClass = `bar ${this.kind}${reported ? '' : ' unreported'}`;
+    // an impossible percentage shows as the nearest real level, as the rail does
+    const value = stateDisplay(this.hass, plausibleLevel(state));
 
-    const tanks = this.tanks;
-    // under a tank the sign's words are written out beside it: "Almost
-    // full" rather than a bare "full", and nothing while the drawer is fine
-    const caption = tanks && waste ? cue : qualifier;
-    const captionSign =
-      cueIcon === nothing
-        ? nothing
-        : caption === cue
-          ? html`<span class="cue" data-severity=${severity} aria-hidden="true"
-              >${symbol}</span
-            >`
-          : cueIcon;
     return html`
       <button
         type="button"
-        class=${tanks ? 'meter tanks' : 'meter'}
+        class=${tanks ? 'meter tanks' : 'meter bars'}
+        data-severity=${severity}
+        ?data-unreported=${!reported}
         @click=${this._openMoreInfo}
       >
-        <span class="label">${label}</span>
+        <span class="label"
+          >${localize(this.kind === 'waste' ? 'level.waste' : 'level.litter')}${compactTank ? symbol(false) : nothing}</span
+        >
         <span
           aria-hidden="true"
-          class=${barClass}
-          data-severity=${severity}
-          style=${styleMap({ '--fill': `${pct}%` })}
+          class="bar ${this.kind}"
+          style=${styleMap({ '--fill': `${fill}%` })}
         ></span>
         <span class="pct"
-          ><span class="figure">${tanks ? nothing : cueIcon}${value}</span>${
-            // beside a tank the word has a line of its own under the number,
-            // kept even when empty so the two gauges stand level
-            tanks || caption
-              ? html`<small>${tanks ? captionSign : nothing}${caption}</small>`
-              : nothing
+          ><span class="figure">${tanks ? nothing : symbol(false)}${value}</span
+          >${
+            // Only full-size tanks reserve a separate line for the warning.
+            compactTank
+              ? nothing
+              : tanks
+                ? html`<small>${symbol(true)}${caption}</small>`
+                : caption
+                  ? html`<small>${caption}</small>`
+                  : nothing
           }</span
         >
       </button>

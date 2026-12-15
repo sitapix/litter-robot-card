@@ -52,8 +52,8 @@ body:
     id: ha-version
     attributes:
       label: Home Assistant version
-      description: e.g. 2029.3.1 — find in **Settings → About**.
-      placeholder: '2029.3.1'
+      description: Find this in **Settings → About**.
+      placeholder: '2026.12.1'
     validations:
       required: true
 
@@ -61,7 +61,7 @@ body:
     id: card-version
     attributes:
       label: Card / release version
-      description: Version from HACS, GitHub Releases, or your build (e.g. tag or `package.json`).
+      description: Version from Marketplace, HACS, GitHub Releases or your build (e.g. tag or `package.json`).
       placeholder: e.g. 1.2.3 or commit SHA
     validations:
       required: true
@@ -71,8 +71,10 @@ body:
     attributes:
       label: How is the card installed?
       options:
+        - Home Assistant Marketplace
         - HACS
-        - Manual (GitHub release asset)
+        - Manual (release ZIP)
+        - Manual (CI artifact)
         - Manual (built from source)
         - Other / not sure
     validations:
@@ -82,8 +84,8 @@ body:
     id: browsers
     attributes:
       label: Browser(s) and version(s)
-      description: e.g. Safari 17, Chrome 122 — or **Home Assistant Companion app** (note OS version).
-      placeholder: Chrome 131 on macOS
+      description: Include the browser version and operating system. For the **Home Assistant Companion app**, include the app and OS versions.
+      placeholder: Firefox on Linux
     validations:
       required: true
 

@@ -1,11 +1,8 @@
 import type { PetReport } from '@/types/types';
-import { startOfDay } from '@common/day';
-import { recorderTimeZone } from '@common/frontend-hass';
 import {
   isLitterRobotCleaning,
   isLitterRobotSettled,
 } from '@common/litterrobot-status';
-import { sharedRequest } from '@common/shared-request';
 import type { HomeAssistant } from '@hass/types';
 
 /** One recorded state of a sensor, in Home Assistant's compact history form. */
@@ -45,13 +42,13 @@ export interface Visit {
  * not visits.
  *
  * @param {HistoryResult} history - Recorded states per sensor, oldest first
- * @param {PetReport[]} pets - The household's pets
+ * @param {readonly Pick<PetReport, 'visits'>[]} pets - The listed pets' visit counters, in list order
  * @param {number} since - Ignore changes before this time (ms since epoch)
  * @returns {Visit[]} Visits, most recent first
  */
 export const visitsFromHistory = (
   history: HistoryResult,
-  pets: PetReport[],
+  pets: readonly Pick<PetReport, 'visits'>[],
   since: number,
 ): Visit[] => {
   const visits: Visit[] = [];
@@ -84,11 +81,12 @@ export const visitsFromHistory = (
 
 /**
  * The visit counter of every pet that has one.
- * @param {PetReport[]} pets - The household's pets
+ * @param {readonly Pick<PetReport, 'visits'>[]} pets - The household's pets
  * @returns {string[]} The counters' entity ids
  */
-export const visitSensors = (pets: PetReport[]): string[] =>
-  pets.flatMap((pet) => (pet.visits ? [pet.visits] : []));
+export const visitSensors = (
+  pets: readonly Pick<PetReport, 'visits'>[],
+): string[] => pets.flatMap((pet) => (pet.visits ? [pet.visits] : []));
 
 /** One thing that happened at the litter box today. */
 export type Activity =
@@ -130,55 +128,37 @@ export const cyclesFromHistory = (
 };
 
 /**
- * Reads today's activity (the server's midnight until now) from the recorder: each
- * pet's visits and, when the robot's status sensor is given, the clean
- * cycles that finished.
+ * Reads the activity from a midnight until now from the recorder: each pet's
+ * visits and, when the robot's status sensor is given, the clean cycles that
+ * finished. The counters and the status come back from one request.
  *
  * @param {HomeAssistant} hass - The Home Assistant instance
- * @param {PetReport[]} pets - The household's pets
- * @param {string | null} [status] - The robot's status code sensor
- * @returns {Promise<Activity[]>} Today's activity, most recent first
+ * @param {readonly Pick<PetReport, 'visits'>[]} pets - The listed pets' visit counters, in list order
+ * @param {string | undefined} status - The robot's status code sensor
+ * @param {number} since - The midnight to read from (ms since epoch)
+ * @returns {Promise<Activity[]>} The activity, most recent first
  */
-export const fetchActivityToday = async (
+export const readActivity = async (
   hass: HomeAssistant,
-  pets: PetReport[],
-  status?: string | null,
+  pets: readonly Pick<PetReport, 'visits'>[],
+  status: string | undefined,
+  since: number,
 ): Promise<Activity[]> => {
-  const now = new Date();
-  // the counters reset at the server's midnight, wherever the viewer is
-  const since = startOfDay(now.getTime(), recorderTimeZone(hass));
+  const history = await hass.callWS<HistoryResult>({
+    type: 'history/history_during_period',
+    start_time: new Date(since).toISOString(),
+    end_time: new Date().toISOString(),
+    entity_ids: [...visitSensors(pets), ...(status ? [status] : [])],
+    minimal_response: true,
+    no_attributes: true,
+    significant_changes_only: false,
+  });
 
-  // Two cards ask at the same moment, and one read serves both. The pets are
-  // the household's and the status is one robot's, so they are read apart:
-  // two robots' cards then share the pets' read.
-  const read = (ids: string[]): Promise<HistoryResult> =>
-    ids.length
-      ? sharedRequest(
-          hass.connection,
-          ['activity', since, ids].join('|'),
-          0,
-          () =>
-            hass.callWS<HistoryResult>({
-              type: 'history/history_during_period',
-              start_time: new Date(since).toISOString(),
-              end_time: now.toISOString(),
-              entity_ids: ids,
-              minimal_response: true,
-              no_attributes: true,
-              significant_changes_only: false,
-            }),
-        )
-      : Promise.resolve({});
-  const [counters, statuses] = await Promise.all([
-    read(visitSensors(pets)),
-    read(status ? [status] : []),
-  ]);
-
-  const visits = visitsFromHistory(counters, pets, since).map(
+  const visits = visitsFromHistory(history, pets, since).map(
     (visit): Activity => ({ ...visit, kind: 'visit' }),
   );
   const cycles = cyclesFromHistory(
-    status ? statuses[status] : undefined,
+    status ? history[status] : undefined,
     since,
   ).map((time): Activity => ({ kind: 'cycle', time }));
   return [...visits, ...cycles].sort((a, b) => b.time - a.time);

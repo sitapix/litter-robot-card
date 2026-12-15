@@ -4,6 +4,6 @@
 
 export interface MoreInfoDialogParams {
   entityId: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream HA
+  // biome-ignore lint/suspicious/noExplicitAny: Match Home Assistant's dialog data type.
   data?: Record<string, any>;
 }

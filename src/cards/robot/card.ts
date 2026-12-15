@@ -1,119 +1,108 @@
-import '@/cards/components/cleaning/cleaning';
-import '@/cards/components/controls/controls-entity';
-import '@/cards/components/controls/controls-sheet';
-import '@/cards/components/hopper/hopper';
 import '@/cards/components/pet-states/pet-states';
 import '@/cards/components/stats/stats';
 import '@/cards/components/status-panel/status-panel';
-import '@/cards/components/status/status';
 import '@/cards/components/toilet-levels/levels';
+import '@/cards/components/visit-log/activity-panel';
 import '@/cards/components/visit-log/visit-log';
 import { choiceOf, switchOf } from '@/config/choice';
 import { assertConfig } from '@/config/validate';
-import { viewOf } from '@/config/view';
+import { type RobotView, viewOf } from '@/config/view';
 import type { DutyReport, PetReport } from '@/types/types';
+import { CardReader } from '@cards/components/card-reader';
 import { chipStyles } from '@cards/components/chip-styles';
-import { controlSymbol } from '@cards/components/control-symbol';
-import { cardTitleStyles, iosTokens } from '@cards/components/ios-tokens';
-import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
-import { styles } from '@cards/robot/styles';
-import { dutyEntityIds } from '@common/duty-entities';
-import { viewerLanguage } from '@common/frontend-hass';
-import { DEFAULT_GRID_OPTIONS } from '@common/grid-options';
-import { entitiesChanged } from '@common/hass-changed';
-import { reportedHopperInstallation } from '@common/hopper-status';
-import { isLitterRobotCleaning } from '@common/litterrobot-status';
-import { localize, setLanguage } from '@common/localize';
-import { LITTERROBOT_PLATFORM, makeupChanged } from '@common/pet-entities';
-import { robotHeadline, type RobotHeadline } from '@common/robot-headline';
-import { accessoryFamily, artworkChoice } from '@common/robot-model';
-import { resolveStatSlots, type StatSlot } from '@common/stat-slots';
+import { controlSymbol, renderSign } from '@cards/components/control-symbol';
 import {
-  graphEntities,
-  graphPresentation,
-} from '@delegates/utils/graph-config';
-import { herdKitties } from '@delegates/utils/herd-kitties';
-import { scoopDroppings } from '@delegates/utils/scoop-droppings';
+  type DrawnControls,
+  RobotControls,
+} from '@cards/components/controls/robot-controls';
+import { cardTitleStyles, designTokens } from '@cards/components/design-tokens';
+import { LocalizedElement } from '@cards/components/localized-element';
+import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
+import { StatusClock } from '@cards/components/status-clock';
+import { configElement } from '@cards/editors/config-element';
+import { styles } from '@cards/robot/styles';
+import { faceActions } from '@common/action-reading';
+import { entityIn, visibleLevels } from '@common/duty-entities';
+import { DEFAULT_GRID_OPTIONS } from '@common/grid-options';
+import { hopperFitted } from '@common/hopper-status';
+import { localize } from '@common/localize';
+import {
+  type StatusChip,
+  type StatusLine,
+  statusLine,
+} from '@common/status-line';
+import {
+  type RobotSnapshot,
+  robotSnapshot,
+} from '@delegates/utils/card-snapshot';
+import { suggestedRobot } from '@delegates/utils/entity-suggestion';
 import { moreInfo } from '@hass/events/more-info';
+import { moreInfoTooltip } from '@hass/panels/lovelace/common/compute-tooltip';
 import type { LovelaceGridOptions } from '@hass/panels/lovelace/types';
 import { stateDisplay } from '@hass/render/state-display';
 import type { HomeAssistant } from '@hass/types';
-import { PET_METRICS, type Config, type PetMetric } from '@type/config';
-import equal from 'fast-deep-equal';
-import {
-  html,
-  LitElement,
-  nothing,
-  type CSSResult,
-  type TemplateResult,
-} from 'lit';
+import { type Config, PET_METRICS } from '@type/config';
+import { type CSSResult, html, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
-import { styleMap } from 'lit/directives/style-map.js';
-import { resolveGlobeMotion, resolveRamp, resolveRobotImage } from './artwork';
-import './globe-motion';
+import { classMap } from 'lit/directives/class-map.js';
+import { robotPicture } from './picture';
 
-export class LitterRobotCard extends LitElement {
+/** What a card that has not seen Home Assistant yet knows: nothing. */
+const EMPTY: RobotSnapshot = {
+  pets: [],
+  plotted: { weight: [], visits: [] },
+  stats: [],
+  watched: [],
+};
+
+export class LitterRobotCard extends LocalizedElement {
+  private readonly _clock = new StatusClock(this);
+
+  /** The card's reading of Home Assistant, from its config. */
+  private readonly _reader = new CardReader(this, robotSnapshot);
+
+  /** The card's config */
+  private get _config(): Config {
+    return this._reader.config as Config;
+  }
+
+  /** Home Assistant, as the card last had it */
+  private get _hass(): HomeAssistant {
+    return this._reader.hass as HomeAssistant;
+  }
+
   /**
-   * Card configuration object
+   * What the card reads from the registries: the robot, the household's
+   * pets, what the graphs plot and the stats. Worked out again only when
+   * the registries or the config change.
    */
-  private _config!: Config;
+  private get _snapshot(): RobotSnapshot {
+    return this._reader.snapshot ?? EMPTY;
+  }
 
-  /**
-   * Duty report object
-   */
-  @state()
-  private _duty: DutyReport | undefined;
-
-  private _reportedHopper = false;
-
-  /**
-   * The household's pets, listed in the details
-   */
-  @state()
-  private _pets: PetReport[] = [];
+  /** The robot reports a LitterHopper fitted, as it last said */
+  private _hopperFitted = false;
 
   /** The pets the details list: none of them without `show_pets`. */
   private get _listedPets(): PetReport[] {
-    return switchOf(this._config, 'show_pets') ? this._pets : [];
+    return switchOf(this._config, 'show_pets') ? this._snapshot.pets : [];
   }
-
-  /** The sensors each graph plots: configured, else the pets'. */
-  private _plotted: Record<PetMetric, string[]> = { weight: [], visits: [] };
 
   /**
    * Whether the viewer has opened or closed the details. `undefined` until
    * they do, so the `details` setting decides the starting state.
    */
   @state()
-  private _detailsOpen?: boolean;
+  private _detailsOpen: boolean | undefined;
 
-  @state() private _controlsOpen = false;
-  private _controlsAnchor?: HTMLElement;
-
-  /**
-   * Every entity the card or one of its parts draws from. The card hands its
-   * parts its `hass` when it draws, so it draws again for any of them; each
-   * part then draws again only for its own.
-   */
-  private _watched: (string | null | undefined)[] = [];
-
-  /**
-   * The stats in the details. Kept while they are the same, so the stats
-   * draw again only for their own entities.
-   */
-  private _stats: StatSlot[] = [];
-
-  /**
-   * Home Assistant instance
-   */
-  private _hass!: HomeAssistant;
+  /** The device controls: the button in the title and the panel it opens. */
+  private readonly _controls = new RobotControls(this);
 
   /**
    * Returns the component's styles
    */
   static override get styles(): CSSResult[] {
-    return [iosTokens, cardTitleStyles, chipStyles, styles];
+    return [designTokens, cardTitleStyles, chipStyles, styles];
   }
 
   /**
@@ -122,17 +111,16 @@ export class LitterRobotCard extends LitElement {
    */
   setConfig(config: Config) {
     assertConfig(config);
-    if (!equal(config, this._config)) {
-      const changedDevice = this._config?.device_id !== config.device_id;
-      this._config = config;
-      if (changedDevice) {
-        this._detailsOpen = undefined;
-        this._reportedHopper = false;
-      }
-      if (changedDevice || !viewOf(config).actions) this._controlsOpen = false;
-      if (this._hass) this.hass = this._hass;
-      this.requestUpdate();
+    const changedRobot = config.device_id !== this._config?.device_id;
+    if (
+      changedRobot ||
+      choiceOf(config, 'details') !== choiceOf(this._config, 'details') ||
+      choiceOf(config, 'layout') !== choiceOf(this._config, 'layout')
+    ) {
+      this._detailsOpen = undefined;
     }
+    if (changedRobot) this._hopperFitted = false;
+    if (this._reader.setConfig(config)) this._followHopper();
   }
 
   /**
@@ -140,69 +128,23 @@ export class LitterRobotCard extends LitElement {
    * @param {HomeAssistant} hass - The Home Assistant instance
    */
   set hass(hass: HomeAssistant) {
-    const previous = this._hass;
-    this._hass = hass;
-    // the words change with the viewer's language, whatever else did not
-    if (setLanguage(viewerLanguage(hass))) this.requestUpdate();
     this.toggleAttribute('data-dark', !!hass.themes?.darkMode);
-    if (makeupChanged(previous, hass)) this._resolve(hass);
-    const connected = this._duty?.hopper_connected;
-    const status = this._duty?.hopper_status;
-    this._reportedHopper =
-      connected || status
-        ? (reportedHopperInstallation(
-            status ? hass.states[status]?.state : undefined,
-            connected ? (hass.states[connected]?.state ?? null) : undefined,
-          ) ?? this._reportedHopper)
-        : false;
-    if (previous && entitiesChanged(previous, hass, this._watched))
-      this.requestUpdate();
+    this._reader.setHass(hass);
+    this._followHopper();
   }
 
-  /**
-   * Works out the robot and the household's pets. Both come from the
-   * registries, so this runs when those change, not on every state change.
-   * @param {HomeAssistant} hass - The Home Assistant instance
-   */
-  private _resolve(hass: HomeAssistant): void {
-    const scoopedDuty = scoopDroppings(hass, this._config);
-    if (!scoopedDuty) this._controlsOpen = false;
-    if (!equal(scoopedDuty, this._duty)) this._duty = scoopedDuty;
-
-    // the mini layout shows no pets; without `show_pets` only a graph still
-    // needs them, for its sensors and avatars
-    const config = this._config;
-    const wantsPets =
-      !!scoopedDuty &&
-      !viewOf(config).mini &&
-      (switchOf(config, 'show_pets') ||
-        PET_METRICS.some(
-          (metric) => graphPresentation(config[metric]) !== 'off',
-        ));
-    const herded = wantsPets ? herdKitties(hass) : [];
-    if (!equal(herded, this._pets)) this._pets = herded;
-    for (const metric of PET_METRICS) {
-      const plotted = graphEntities(config[metric], herded, metric);
-      if (!equal(plotted, this._plotted[metric]))
-        this._plotted = { ...this._plotted, [metric]: plotted };
-    }
-
-    const stats = this._duty ? resolveStatSlots(config, this._duty) : [];
-    if (!equal(stats, this._stats)) this._stats = stats;
-
-    this._watched = [
-      ...(this._duty ? dutyEntityIds(this._duty) : []),
-      // the pets' sensors, and their photos, whose links are replaced every
-      // few minutes
-      ...this._pets.flatMap((pet) => [pet.weight, pet.visits, pet.image]),
-      ...PET_METRICS.flatMap((metric) => this._plotted[metric]),
-      config.cleaning_entity,
-    ];
+  /** Keeps up with whether the robot reports a LitterHopper fitted. */
+  private _followHopper(): void {
+    this._hopperFitted = hopperFitted(
+      this._snapshot.duty,
+      this._reader.hass?.states,
+      this._hopperFitted,
+    );
   }
 
   // card configuration
   static getConfigElement() {
-    return document.createElement('litter-robot-card-editor');
+    return configElement('litter-robot-card-editor');
   }
 
   /**
@@ -211,15 +153,15 @@ export class LitterRobotCard extends LitElement {
    */
   getCardSize(): number {
     const view = viewOf(this._config);
-    if (view.mini) return view.actions ? 3 : 2;
+    if (view.compact) return view.actions ? 3 : 2;
     const face = view.picture === 'none' ? 4 : 6;
     return choiceOf(this._config, 'details') === 'expanded' ? face + 4 : face;
   }
 
   /**
    * The card's place on a sections dashboard: a section's full width by
-   * default, down to half of one. Its height is its own, as the details and
-   * the controls open in place.
+   * default, down to half of one. Its height follows the face and its
+   * expandable details. The controls cover the face at the same height.
    */
   getGridOptions(): LovelaceGridOptions {
     return DEFAULT_GRID_OPTIONS;
@@ -229,178 +171,167 @@ export class LitterRobotCard extends LitElement {
    * Returns a stub configuration for the card
    * @param {HomeAssistant} hass - The Home Assistant instance
    */
-  static getStubConfig(hass: HomeAssistant): Config {
-    const bot = Object.values(hass.devices).find(
-      (d) =>
-        d.identifiers?.some(
-          ([domain]: [string, string]) => domain === LITTERROBOT_PLATFORM,
-        ) && !!d.model?.includes('Litter-Robot'),
-    );
-
-    return {
-      device_id: bot?.id ?? '',
-    };
+  static getStubConfig(
+    hass: HomeAssistant,
+    unused: string[] = [],
+    used: string[] = [],
+  ): Config {
+    return { device_id: suggestedRobot(hass, unused, used) };
   }
 
   /**
-   * Renders the card title, with an optional trailing control (the controls
-   * menu in the full layout).
-   * @param {string} title - The resolved card title
-   * @param {unknown} trailing - Content after the title
-   * @returns {TemplateResult} The rendered title row
+   * Renders the status line shared by the full and compact layouts: each chip
+   * `statusLine` decides on, in its order, with the robot's next step under
+   * its own.
+   * @param {StatusLine} line - What the card says about the robot
+   * @param {boolean} compact - Keep long instructions off the compact face
+   * @returns {TemplateResult} The rendered status line
    */
-  private _renderTitle(title: string, trailing: unknown): TemplateResult {
-    return html`
-      <div class="card-title-row">
-        <h2 class="card-title">${title}</h2>
-        ${trailing}
-      </div>
-    `;
+  private _renderStatus(line: StatusLine, compact: boolean): TemplateResult {
+    return html`<div class="card-title-status">
+      ${line.chips.map((chip) => this._renderChip(chip, compact))}
+    </div>`;
   }
 
   /**
-   * Renders the status chips shared by the full and mini layouts: robot
-   * status, then the hopper and needs-cleaning badges when they apply.
-   * @param {DutyReport} duty - The resolved duty report
-   * @param {RobotHeadline} headline - What the header says about the robot
-   * @returns {TemplateResult} The rendered chip row
+   * Renders one chip: its sign in its state's colour, its words in ink, and
+   * a tap that opens its entity.
+   * @param {StatusChip} chip - The chip
+   * @param {boolean} compact - Show the advice in the tooltip only
+   * @returns {TemplateResult} The chip, and any advice under it
    */
-  private _renderStatus(
-    duty: DutyReport,
-    headline: RobotHeadline,
+  private _renderChip(
+    {
+      kind,
+      entity,
+      attention,
+      quiet,
+      note,
+      sign,
+      words,
+      countdown,
+      detail,
+      advice,
+    }: StatusChip,
+    compact: boolean,
   ): TemplateResult {
-    const hasHopper = !!(duty.hopper_status || duty.hopper_connected);
-    const { alerts, line, advice, helpUrl } = headline;
-
-    let robot: unknown = nothing;
-    if (line === 'offline') {
-      // an offline robot's readings are old: say how old
-      const lastSeen = duty.last_seen
-        ? this._hass.states?.[duty.last_seen]
-        : undefined;
-      const seen =
-        lastSeen && !Number.isNaN(Date.parse(lastSeen.state))
-          ? lastSeen
-          : undefined;
-      // the time is an element of Home Assistant's, set where the sentence wants it
-      const [seenBefore, seenAfter] =
-        localize('card.offline_seen').split('{when}');
-      robot = html`<button
+    return html`<button
         type="button"
-        class="chip"
-        @click=${() => moreInfo(this, duty.online!)}
+        class=${classMap({
+          chip: true,
+          attention,
+          quiet: !!quiet,
+          note: !!note,
+        })}
+        data-chip=${kind}
+        title=${compact && advice ? advice.text : moreInfoTooltip(this._hass, entity)}
+        aria-description=${compact ? (advice?.text ?? nothing) : nothing}
+        @click=${() => moreInfo(this, entity)}
       >
-        <span class="chip-sign" aria-hidden="true"
-          >${controlSymbol('offline', 18)}</span
-        ><span
-          >${seen ? html`${seenBefore}${stateDisplay(this._hass, seen)}${seenAfter}` : localize('card.offline')}</span
-        >
-      </button>`;
-    } else if (line === 'sleeping') {
-      robot = html`<button
-        type="button"
-        class="chip"
-        @click=${() => moreInfo(this, duty.sleeping!)}
-      >
-        ${localize('card.sleeping')}
-      </button>`;
-    } else if (line === 'status') {
-      robot = html`<litter-robot-status
-        .hass=${this._hass}
-        .entity=${duty.status}
-      ></litter-robot-status>`;
-    }
+        <span class="chip-label">
+          ${
+            sign
+              ? html`<span
+                  class="chip-sign"
+                  aria-hidden="true"
+                  data-severity=${sign.severity ?? nothing}
+                  >${renderSign(sign)}</span
+                >`
+              : nothing
+          }
+          <span>
+            ${typeof words === 'string' ? words : stateDisplay(this._hass, words.state)}
+            ${countdown ? html`<span class="chip-detail">${countdown}</span>` : nothing}
+          </span>
+        </span>
+        ${detail ? this._renderCaption(detail) : nothing}
+      </button>
+      ${advice && !compact ? this._renderAdvice(advice) : nothing}`;
+  }
 
-    return html`
-      <div class="card-title-status">
-        ${alerts.map(({ id, label }) => html`<button type="button" class="chip attention device-alert" @click=${() => moreInfo(this, id)}><span class="chip-sign" aria-hidden="true">${controlSymbol('warning', 18)}</span><span>${label}</span></button>`)}
-        ${robot}
-        ${
-          advice
-            ? html`<div class="status-advice">
-                <p>${advice}</p>
+  /** Keep the displayed time steady as it ticks. */
+  private _renderCaption({
+    before,
+    after,
+    samples,
+    time,
+  }: NonNullable<StatusChip['detail']>): TemplateResult {
+    return html`<span class="chip-detail"
+      >${before}<span class="chip-time">
+        ${samples.map((sample) => html`<span aria-hidden="true">${sample}</span>`)}
+        <hui-timestamp-display .ts=${time} format="relative"></hui-timestamp-display> </span
+      >${after}</span
+    >`;
+  }
+
+  /**
+   * Renders the next step for a status that needs the owner, with the way
+   * out to its support article.
+   * @param {object} advice - What to do, and where to read more
+   * @returns {TemplateResult} The advice
+   */
+  private _renderAdvice(
+    advice: NonNullable<StatusChip['advice']>,
+  ): TemplateResult {
+    return html`<div class="status-advice">
+      <p>${advice.text}</p>
+      ${
+        advice.helpUrl
+          ? html`<a
+              class="help"
+              href=${advice.helpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label=${localize('card.learn_more_label')}
+              >${localize('card.learn_more')}</a
+            >`
+          : nothing
+      }
+    </div>`;
+  }
+
+  /**
+   * Renders the advice a second time, as a band across the card under the
+   * levels. Beside a large or medium picture the styles show this one and
+   * hide the one under the status: there the advice would make the column
+   * beside the picture taller than the picture, and leave a hole under it.
+   * @param {StatusLine} line - What the card says about the robot
+   * @returns {TemplateResult | typeof nothing} The band, or nothing when no status has advice
+   */
+  private _renderAdviceBand(line: StatusLine): TemplateResult | typeof nothing {
+    const advised = line.chips.filter(({ advice }) => advice);
+    // away from its status, each carries that status's sign, so it is read
+    // as the next step for it and not as a caption to the buttons under it
+    return advised.length
+      ? html`<div class="advice-band">
+          ${advised.map(
+            ({ advice, sign }) =>
+              html`<div class="advised">
                 ${
-                  helpUrl
-                    ? html`<a
-                        class="help"
-                        href=${helpUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label=${localize('card.learn_more_label')}
-                        >${localize('card.learn_more')}</a
+                  sign
+                    ? html`<span
+                        class="chip-sign"
+                        aria-hidden="true"
+                        data-severity=${sign.severity ?? nothing}
+                        >${renderSign(sign)}</span
                       >`
                     : nothing
                 }
-              </div>`
-            : nothing
-        }
-        ${
-          hasHopper
-            ? html`<litter-robot-hopper
-                .hass=${this._hass}
-                .statusEntity=${duty.hopper_status}
-                .connectedEntity=${duty.hopper_connected}
-                .always=${choiceOf(this._config, 'hopper_status') === 'always'}
-              ></litter-robot-hopper>`
-            : nothing
-        }
-        ${
-          this._config?.cleaning_entity
-            ? html`<litter-robot-cleaning
-                .hass=${this._hass}
-                .entity=${this._config.cleaning_entity}
-              ></litter-robot-cleaning>`
-            : nothing
-        }
-      </div>
-    `;
+                ${this._renderAdvice(advice!)}
+              </div>`,
+          )}
+        </div>`
+      : nothing;
   }
 
   /**
-   * Renders the robot photo, which the layout's `picture` asks for.
+   * Renders the robot's picture: its photo, as `robotPicture` decides it.
    * @param {DutyReport} duty - The resolved duty report
-   * @param {RobotHeadline} [headline] - What the robot is doing, on the full
-   * card, where its globe may turn; the mini photo is too small for it
-   * @returns {TemplateResult} The photo
+   * @returns {TemplateResult} The picture
    */
-  private _renderPhoto(
-    duty: DutyReport,
-    headline?: RobotHeadline,
-  ): TemplateResult {
-    const color = choiceOf(this._config, 'color');
-    // a model chosen for the picture stands in for the device's own
-    const artwork = artworkChoice(this._config);
-    // asked for, and only for a robot the illustration was drawn for
-    const motion =
-      headline && switchOf(this._config, 'animate_cleaning')
-        ? resolveGlobeMotion(duty.model, duty.serial_number, color, artwork)
-        : undefined;
-    const setting = choiceOf(this._config, 'hopper_artwork');
-    const withHopper =
-      setting === 'installed' || (setting === 'auto' && this._reportedHopper);
-    const robot = html`<img
-        src=${resolveRobotImage(duty.model, duty.serial_number, color, withHopper, artwork)}
-        alt=""
-        loading="lazy"
-      />${
-        motion
-          ? html`<litter-robot-globe-motion
-              .clip=${motion.clip}
-              .mask=${motion.mask}
-              .playing=${isLitterRobotCleaning(headline?.status)}
-            ></litter-robot-globe-motion>`
-          : nothing
-      }`;
-    const rampColor = choiceOf(this._config, 'ramp');
-    const family =
-      rampColor !== 'none' &&
-      accessoryFamily(duty.model, duty.serial_number, artwork);
-    if (!family) return robot;
-    const ramp = resolveRamp(family, rampColor === 'match' ? color : rampColor);
-    return html`<span class="ramped-photo">
-      <span class="ramp-robot" style=${styleMap(ramp.photo)}>${robot}</span>
-      <img class="ramp" src=${ramp.src} alt="" loading="lazy" />
-    </span>`;
+  private _renderPhoto(duty: DutyReport): TemplateResult {
+    const { src } = robotPicture(duty, this._config, this._hopperFitted);
+    return html`<img src=${src} alt="" loading="lazy" />`;
   }
 
   /**
@@ -408,7 +339,7 @@ export class LitterRobotCard extends LitElement {
    * @returns {TemplateResult} The rendered HTML template
    */
   override render(): TemplateResult | typeof nothing {
-    const duty = this._duty;
+    const duty = this._snapshot.duty;
     if (!duty) {
       // a card that draws nothing looks like a broken dashboard; say why
       return this._hass
@@ -420,163 +351,109 @@ export class LitterRobotCard extends LitElement {
 
     const config = this._config;
     const view = viewOf(config);
-    const title = config.title ?? duty.name;
-    const headline = robotHeadline(duty, this._hass.states);
-    const controls = view.actions ? this._renderControls(duty) : nothing;
+    const title = config.title?.trim() || duty.name;
+    const line = statusLine(duty, this._hass, config);
+    this._clock.next = line.refreshAt;
+    const controls = view.controls
+      ? this._controls.draw(this._hass, duty, config, !view.actions)
+      : undefined;
     const actions = view.actions ? this._renderActions(duty) : nothing;
-    const heading = (layout: string) => html`
-      <div class=${layout}>
-        ${this._renderTitle(title, controls)}
-        ${this._renderStatus(duty, headline)}
+    const { count: gaugeCount, sensors } = visibleLevels(
+      duty,
+      this._hass.states,
+    );
+    const levels = gaugeCount
+      ? this._renderLevels(sensors, line, view)
+      : nothing;
+    const heading = html`
+      <div class="heading">
+        <h2 class="card-title">${title}</h2>
+        ${controls?.trigger}
+        ${line.chips.length ? this._renderStatus(line, view.compact) : nothing}
       </div>
     `;
 
-    if (view.mini) {
-      // with the photo, mini is the full card's hero at a smaller size: the
-      // status under the name and one-line meters, so the two cards read alike
-      if (view.picture !== 'none') {
-        return this._renderCard(
-          duty,
-          html`
-            <div class="mini-image">${this._renderPhoto(duty)}</div>
-            <div class="mini-body">
-              ${heading('hero-heading')}
-              ${this._renderLevels(duty, headline, 'large')}
-            </div>
-            ${actions}
-          `,
-          'mini with-image',
-        );
-      }
-      const levels = choiceOf(config, 'levels');
+    if (view.compact) {
+      const picture = view.picture !== 'none';
       return this._renderCard(
-        duty,
         html`
-          ${heading('mini-header')}
-          ${this._renderLevels(
-            duty,
-            headline,
-            levels === 'stacked' ? 'stacked' : 'inline',
-          )}
-          ${actions}
+          ${picture ? html`<div class="compact-image">${this._renderPhoto(duty)}</div>` : nothing}
+          ${heading} ${levels} ${actions}
         `,
-        'mini',
+        controls,
+        picture ? 'compact with-image' : 'compact',
       );
     }
 
-    const tanks = choiceOf(config, 'gauges') === 'tanks';
-    // a large picture takes a side of the card; with none the hero collapses
-    // to its info column
-    const large = view.picture === 'large';
-    const hero = large
-      ? `hero side ${choiceOf(config, 'picture_side')}`
-      : 'hero';
+    // Both sizes use the same side column. Only the large photo can trail.
+    const side =
+      view.picture === 'large'
+        ? choiceOf(config, 'picture_side')
+        : view.picture === 'medium'
+          ? 'start'
+          : undefined;
+    const hero = classMap({
+      hero: true,
+      side: !!side,
+      start: side === 'start',
+      end: side === 'end',
+      medium: view.picture === 'medium',
+      large: view.picture === 'large',
+      tanks: view.tanks,
+    });
 
     return this._renderCard(
-      duty,
       html`
-        <div class=${hero}>
+        <div class=${hero} data-gauges=${gaugeCount}>
           ${
             view.picture === 'none'
               ? nothing
               : html`<div class="robot-image-stack">
                   <div class="robot-photo-fit">
-                    <div class="robot-photo">
-                      ${this._renderPhoto(duty, headline)}
-                    </div>
+                    <div class="robot-photo">${this._renderPhoto(duty)}</div>
                   </div>
                 </div>`
           }
-          ${heading('hero-heading')}
-          ${this._renderLevels(
-            duty,
-            headline,
-            // tanks are small pictures of their own, at home side by side
-            large && !tanks ? 'stacked' : 'large',
-            tanks,
-          )}
+          ${heading} ${levels}
+          ${side ? this._renderAdviceBand(line) : nothing}
           ${actions}
         </div>
         ${this._renderDetails(duty)}
       `,
+      controls,
     );
   }
 
   private _renderLevels(
-    duty: DutyReport,
-    headline: RobotHeadline,
-    layout: HTMLElementTagNameMap['litter-robot-levels']['layout'],
-    tanks = false,
+    duty: Pick<DutyReport, 'litter_level' | 'litter_state' | 'waste_drawer'>,
+    line: StatusLine,
+    view: RobotView,
   ): TemplateResult {
     return html`<litter-robot-levels
       .hass=${this._hass}
-      .litterEntity=${duty.litter_level}
-      .litterStateEntity=${duty.litter_state}
-      .wasteEntity=${duty.waste_drawer}
-      .wasteCueSaid=${headline.wasteCueSaid}
-      .tanks=${tanks}
-      .layout=${layout}
+      .duty=${duty}
+      .wasteCueSaid=${line.wasteCueSaid}
+      .tanks=${view.tanks}
+      .layout=${view.levels}
     ></litter-robot-levels>`;
   }
 
-  private _renderCard(duty: DutyReport, face: TemplateResult, layout = '') {
-    // as a popover the controls stand over the dashboard, and the card's own
-    // face stays as it is underneath
-    const style = choiceOf(this._config, 'controls_style');
-    const popover = style !== 'card';
-    const covered = this._controlsOpen && !popover;
-    const panel = this._controlsOpen
-      ? this._renderControls(duty, true)
-      : nothing;
+  private _renderCard(
+    face: TemplateResult,
+    controls: DrawnControls | undefined,
+    layout = '',
+  ) {
+    // in a popover or a sheet the controls stand over the dashboard, and the
+    // card's own face stays as it is underneath
+    const covered = !!controls?.covers;
     return html`<ha-card
       class=${layout}
       data-buttons=${choiceOf(this._config, 'button_style')}
       ?data-controls-open=${covered}
-      @open-controls=${(event: Event) => {
-        // the card's own: nothing outside it listens
-        event.stopPropagation();
-        this._controlsAnchor =
-          event.target instanceof HTMLElement ? event.target : undefined;
-        this._controlsOpen = true;
-      }}
-      @close-controls=${(event: Event) => {
-        event.stopPropagation();
-        void this._closeControls();
-      }}
     >
       <div class="card-face" ?inert=${covered}>${face}</div>
-      ${
-        popover && this._controlsOpen
-          ? html`<litter-robot-controls-sheet
-              .anchor=${this._controlsAnchor}
-              .mode=${style}
-              >${panel}</litter-robot-controls-sheet
-            >`
-          : panel
-      }
+      ${controls?.panel}
     </ha-card>`;
-  }
-
-  private async _closeControls(): Promise<void> {
-    this._controlsOpen = false;
-    await this.updateComplete;
-    this.renderRoot
-      .querySelector<HTMLElementTagNameMap['litter-robot-controls-entity']>(
-        'litter-robot-controls-entity:not([panel])',
-      )
-      ?.focusTrigger();
-  }
-
-  private _renderControls(duty: DutyReport, panel = false) {
-    return keyed(
-      this._config.device_id,
-      html`<litter-robot-controls-entity
-        .hass=${this._hass}
-        .duty=${duty}
-        .panel=${panel}
-        .expanded=${this._controlsOpen}
-      ></litter-robot-controls-entity>`,
-    );
   }
 
   /**
@@ -585,13 +462,10 @@ export class LitterRobotCard extends LitElement {
    * @returns {TemplateResult} The action buttons
    */
   private _renderActions(duty: DutyReport): TemplateResult | typeof nothing {
-    if (!duty.litter_box && !duty.reset_waste_drawer) return nothing;
+    if (!faceActions(duty).length) return nothing;
     return html`<litter-robot-status-panel
       .hass=${this._hass}
-      .litterBoxEntity=${duty.litter_box ?? null}
-      .statusEntity=${duty.status ?? null}
-      .onlineEntity=${duty.online ?? null}
-      .resetWasteDrawerEntity=${duty.reset_waste_drawer ?? null}
+      .duty=${duty}
     ></litter-robot-status-panel>`;
   }
 
@@ -605,17 +479,37 @@ export class LitterRobotCard extends LitElement {
    */
   private _renderDetails(duty: DutyReport): TemplateResult | typeof nothing {
     const pets = this._listedPets;
-    const stats = this._stats;
+    const { plotted } = this._snapshot;
+    const stats = this._snapshot.stats.filter(({ entity }) =>
+      entityIn(this._hass.states, entity),
+    );
+    // Each metric keeps its place, so hiding weight cannot move its open
+    // state or its mounted graph to visits.
     const graphs = PET_METRICS.map((metric) =>
       renderPetHistory(
         this._hass,
         metric,
         this._config[metric],
-        this._plotted[metric],
-        this._pets,
+        plotted[metric],
       ),
-    ).filter((graph): graph is TemplateResult => graph !== nothing);
-    if (!pets.length && !graphs.length && !stats.length) return nothing;
+    );
+    const hasGraphs = graphs.some((graph) => graph !== nothing);
+    const status = entityIn(this._hass.states, duty.status)
+      ? duty.status
+      : undefined;
+    const activity =
+      switchOf(this._config, 'show_activity') &&
+      (!!status || pets.some((pet) => pet.visits));
+    const details = !!(pets.length || hasGraphs || stats.length);
+    if (!details && !activity) return nothing;
+    const heading = localize(
+      activity
+        ? details
+          ? 'card.activity'
+          : 'card.activity_only'
+        : 'card.details',
+    );
+    const sheet = choiceOf(this._config, 'details') === 'sheet';
 
     const open =
       this._detailsOpen ?? choiceOf(this._config, 'details') === 'expanded';
@@ -625,6 +519,45 @@ export class LitterRobotCard extends LitElement {
         ${body}
       </section>`;
 
+    const body = open
+      ? html`<div class="details-body">
+          ${
+            activity
+              ? html`<section class="activity">
+                  <litter-robot-visit-log
+                    .hass=${this._hass}
+                    .pets=${pets}
+                    .statusEntity=${status}
+                  ></litter-robot-visit-log>
+                </section>`
+              : nothing
+          }
+          ${
+            pets.length
+              ? section(
+                  localize('card.pets'),
+                  html`<litter-robot-pet-states
+                    .hass=${this._hass}
+                    .pets=${pets}
+                  ></litter-robot-pet-states>`,
+                )
+              : nothing
+          }
+          ${hasGraphs ? html`<div class="graphs">${graphs}</div>` : nothing}
+          ${
+            stats.length
+              ? html`<section>
+                  <h4 class="section-title">${localize('card.stats')}</h4>
+                  <litter-robot-stats
+                    .hass=${this._hass}
+                    .slots=${stats}
+                  ></litter-robot-stats>
+                </section>`
+              : nothing
+          }
+        </div>`
+      : nothing;
+
     return html`
       <section class="details" aria-labelledby="details-label">
         <h3 class="details-heading">
@@ -632,60 +565,59 @@ export class LitterRobotCard extends LitElement {
             type="button"
             class="details-toggle"
             aria-expanded=${open}
-            aria-controls="activity-details"
+            aria-haspopup=${sheet ? 'dialog' : nothing}
+            aria-controls=${sheet && !open ? nothing : 'activity-details'}
             @click=${() => {
               this._detailsOpen = !open;
             }}
           >
             <span class="details-row">
-              <span id="details-label"
-                >${localize(pets.length || graphs.length ? 'card.activity' : 'card.details')}</span
-              >
+              <span id="details-label">${heading}</span>
               ${controlSymbol('chevron', 14)}
             </span>
           </button>
         </h3>
-        <div id="activity-details" ?hidden=${!open}>
-          ${
-            open
-              ? html`<div class="details-body">
-                  ${
-                    pets.length
-                      ? section(
-                          localize('card.pets'),
-                          html`<litter-robot-pet-states
-                            .hass=${this._hass}
-                            .pets=${pets}
-                          ></litter-robot-pet-states>`,
-                        )
-                      : nothing
-                  }
-                  ${
-                    pets.some((pet) => pet.visits)
-                      ? section(
-                          localize('card.today'),
-                          html`<litter-robot-visit-log
-                            .hass=${this._hass}
-                            .pets=${pets}
-                            .statusEntity=${duty.status}
-                          ></litter-robot-visit-log>`,
-                        )
-                      : nothing
-                  }
-                  ${graphs.length ? html`<div class="graphs">${graphs}</div>` : nothing}
-                  ${
-                    stats.length
-                      ? html`<litter-robot-stats
-                          .hass=${this._hass}
-                          .slots=${stats}
-                        ></litter-robot-stats>`
-                      : nothing
-                  }
-                </div>`
+        ${
+          sheet
+            ? open
+              ? html`<litter-robot-controls-sheet
+                  id="activity-details"
+                  mode="sheet"
+                  .label=${heading}
+                  @close-controls=${this._closeDetails}
+                  @hass-more-info=${this._leaveDetails}
+                  ><litter-robot-activity-panel .heading=${heading}
+                    >${body}</litter-robot-activity-panel
+                  ></litter-robot-controls-sheet
+                >`
               : nothing
-          }
-        </div>
+            : html`<div id="activity-details" ?hidden=${!open}>${body}</div>`
+        }
       </section>
     `;
+  }
+
+  // If the last section disappears, restoring its sensor or enabling it
+  // again must not open a modal over the dashboard without a tap.
+  protected override updated(): void {
+    if (
+      this._detailsOpen &&
+      !this.renderRoot.querySelector('.details-toggle')
+    ) {
+      this._detailsOpen = undefined;
+    }
+  }
+
+  // Home Assistant presents more-info outside our modal dialog.
+  private _leaveDetails(): void {
+    this._detailsOpen = false;
+  }
+
+  private _closeDetails(event: Event): void {
+    event.stopPropagation();
+    this._detailsOpen = false;
+    this.renderRoot
+      .querySelector<HTMLButtonElement>('.details-toggle')
+      ?.focus({ preventScroll: true });
   }
 }

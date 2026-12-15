@@ -1,6 +1,7 @@
 import type { PetReport } from '@/types/types';
 import { HassElement } from '@cards/components/hass-element';
 import { localize } from '@common/localize';
+import { isUnavailableState } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
 import { stateDisplay } from '@hass/render/state-display';
 import type { HassEntity } from '@hass/ws/types';
@@ -12,9 +13,8 @@ import { petStatesStyles as styles } from './styles';
 
 /**
  * A pet's visits today in words: "1 visit today", "3 visits today". The
- * sensor's own unit is always "visits", which would read "1 visits"; and a
- * sensor with no count to give ("Unavailable") is not "today" anything, so
- * that case is left to the plain state.
+ * sensor's own unit is always "visits", which would read "1 visits".
+ * A missing count must stay distinct from zero visits.
  * @param {HassEntity} state - The visits sensor state
  * @returns {string | undefined} The caption, or undefined without a count
  */
@@ -59,11 +59,13 @@ export class LitterRobotPetStates extends HassElement {
           (pet, index) => html`
             <div class="pet">
               ${petAvatar(this.hass, pet, index, this.stateOf(pet.image))}
-              <div class="pet-text">
-                <span class="pet-name">${pet.name}</span>
-                ${this._renderStat(pet.visits, 'pet-visits')}
+              <div class="pet-readings">
+                <div class="pet-text">
+                  <span class="pet-name">${pet.name}</span>
+                  ${this._renderStat(pet.visits, 'pet-visits')}
+                </div>
+                ${this._renderStat(pet.weight, 'pet-weight')}
               </div>
-              ${this._renderStat(pet.weight, 'pet-weight')}
             </div>
           `,
         )}
@@ -87,13 +89,19 @@ export class LitterRobotPetStates extends HassElement {
       return nothing;
     }
 
+    const missing = isUnavailableState(state.state);
+    const visits = kind === 'pet-visits';
+    const reading = missing
+      ? localize(visits ? 'pets.visits_unavailable' : 'pets.weight_unavailable')
+      : (visits && visitsToday(state)) || stateDisplay(this.hass, state);
     return html`
       <button
         type="button"
         class="pet-stat ${kind}"
+        ?data-missing=${missing}
         @click=${() => moreInfo(this, entityId)}
       >
-        ${(kind === 'pet-visits' && visitsToday(state)) || stateDisplay(this.hass, state)}
+        ${reading}
       </button>
     `;
   }

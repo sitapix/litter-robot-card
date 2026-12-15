@@ -2,28 +2,31 @@ import {
   LitterRobotPetGraph,
   renderPetHistory,
 } from '@cards/components/pet-graph/pet-graph';
-import type { CardHelpers } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import { GRAPH_DEFAULTS } from '@type/config';
-import { expect } from 'chai';
 import { nothing, type TemplateResult } from 'lit';
-import { stub } from 'sinon';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest';
 
 describe('pet-graph.ts (LitterRobotPetGraph)', () => {
   let mockHass: HomeAssistant;
-  let mockCreateCardElement: sinon.SinonStub;
+  let mockCreateCardElement: Mock;
 
   beforeEach(() => {
-    mockCreateCardElement = stub().callsFake(() =>
-      document.createElement('div'),
-    );
+    mockCreateCardElement = vi.fn(() => document.createElement('div'));
 
     globalThis.litterRobotCardHelpers = {
       createCardElement: mockCreateCardElement,
-      createRowElement: stub(),
-      createHuiElement: stub(),
-    } as CardHelpers;
+      createRowElement: vi.fn(),
+    };
 
     mockHass = {
       connection: {
@@ -60,8 +63,8 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.calledOnce).to.be.true;
-    expect(mockCreateCardElement.firstCall.args[0]).to.deep.equal({
+    expect(mockCreateCardElement).toHaveBeenCalledOnce();
+    expect(mockCreateCardElement.mock.calls[0]![0]).to.deep.equal({
       type: 'statistics-graph',
       entities: ['sensor.cat_weight'],
       days_to_show: GRAPH_DEFAULTS.weight.days_to_show,
@@ -78,7 +81,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0]).to.deep.equal({
+    expect(mockCreateCardElement.mock.calls[0]![0]).to.deep.equal({
       type: 'statistics-graph',
       entities: ['sensor.ellie_visits_today'],
       days_to_show: GRAPH_DEFAULTS.visits.days_to_show,
@@ -97,7 +100,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0]).to.deep.equal({
+    expect(mockCreateCardElement.mock.calls[0]![0]).to.deep.equal({
       type: 'history-graph',
       entities: ['sensor.cat_weight'],
       hours_to_show: GRAPH_DEFAULTS.weight.hours_to_show,
@@ -113,7 +116,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0]).to.deep.equal({
+    expect(mockCreateCardElement.mock.calls[0]![0]).to.deep.equal({
       type: 'history-graph',
       entities: ['sensor.ellie_visits_today'],
       hours_to_show: GRAPH_DEFAULTS.visits.hours_to_show,
@@ -129,7 +132,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0].hours_to_show).to.equal(48);
+    expect(mockCreateCardElement.mock.calls[0]![0].hours_to_show).to.equal(48);
   });
 
   it('sets show_names to false when hide_names is enabled', () => {
@@ -140,7 +143,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0].show_names).to.equal(false);
+    expect(mockCreateCardElement.mock.calls[0]![0].show_names).to.equal(false);
   });
 
   it('passes configured statistics options through', () => {
@@ -157,7 +160,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     el.render();
 
-    expect(mockCreateCardElement.firstCall.args[0]).to.deep.equal({
+    expect(mockCreateCardElement.mock.calls[0]![0]).to.deep.equal({
       type: 'statistics-graph',
       entities: ['sensor.cat_weight'],
       days_to_show: 90,
@@ -193,7 +196,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
 
     // a card created inside an unrendered slot bakes in empty computed
     // styles (black chart), so nothing may be created until first expand
-    expect(mockCreateCardElement.called).to.be.false;
+    expect(mockCreateCardElement).not.toHaveBeenCalled();
   });
 
   it('creates the card once the collapsed section is expanded', () => {
@@ -202,7 +205,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     el.entities = ['sensor.cat_weight'];
 
     el.render();
-    expect(mockCreateCardElement.called).to.be.false;
+    expect(mockCreateCardElement).not.toHaveBeenCalled();
 
     (
       el as unknown as {
@@ -213,7 +216,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     );
     el.render();
 
-    expect(mockCreateCardElement.calledOnce).to.be.true;
+    expect(mockCreateCardElement).toHaveBeenCalledOnce();
   });
 
   it('keeps the card mounted after a viewer collapse', () => {
@@ -237,7 +240,34 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     reveal(false);
     el.render();
 
-    expect(mockCreateCardElement.calledTwice).to.be.true;
+    expect(mockCreateCardElement).toHaveBeenCalledOnce();
+  });
+
+  it('hands the same card each new hass instead of building it again', () => {
+    const el = mountWeight();
+    el.entities = ['sensor.cat_weight'];
+
+    el.render();
+    const card = mockCreateCardElement.mock.results[0]!.value as HTMLElement & {
+      hass?: HomeAssistant;
+    };
+    const later = { ...mockHass };
+    el.hass = later;
+    el.render();
+
+    expect(mockCreateCardElement).toHaveBeenCalledOnce();
+    expect(card.hass).to.equal(later);
+  });
+
+  it('builds a new card when what it plots changes', () => {
+    const el = mountWeight();
+    el.entities = ['sensor.cat_weight'];
+
+    el.render();
+    el.options = { presentation: 'statistics', days_to_show: 90 };
+    el.render();
+
+    expect(mockCreateCardElement).toHaveBeenCalledTimes(2);
   });
 
   it('starts the section expanded when collapsed is not set', async () => {
@@ -268,60 +298,56 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     );
   });
 
-  it('reads the options prop, not a sibling section', () => {
+  it('reads its settings from the options prop', () => {
     const el = mountVisits();
     el.options = { days_to_show: 14 };
     el.entities = ['sensor.ellie_visits_today'];
 
     el.render();
 
-    const result = mockCreateCardElement.firstCall.args[0];
+    const result = mockCreateCardElement.mock.calls[0]![0];
     expect(result.type).to.equal('statistics-graph');
     expect(result.days_to_show).to.equal(14);
   });
 
   describe('renderPetHistory', () => {
-    const entities = ['sensor.cat_weight'];
+    const sensors = [
+      {
+        entity: 'sensor.cat_weight',
+        pet: { id: 'cat', name: 'Cat' },
+        place: 0,
+      },
+    ];
 
     it('renders nothing while the section is off', () => {
+      expect(renderPetHistory(mockHass, 'weight', undefined, sensors)).to.equal(
+        nothing,
+      );
       expect(
-        renderPetHistory(mockHass, 'weight', undefined, entities, []),
-      ).to.equal(nothing);
-      expect(
-        renderPetHistory(
-          mockHass,
-          'weight',
-          { presentation: 'off' },
-          entities,
-          [],
-        ),
+        renderPetHistory(mockHass, 'weight', { presentation: 'off' }, sensors),
       ).to.equal(nothing);
     });
 
     it('renders nothing with nothing to plot', () => {
       expect(
-        renderPetHistory(mockHass, 'weight', { presentation: 'trend' }, [], []),
+        renderPetHistory(mockHass, 'weight', { presentation: 'trend' }, []),
       ).to.equal(nothing);
     });
 
-    it('draws the trend for a trend section', async () => {
-      const rendered = await fixture(
+    it('draws the trend for a trend section, with each sensor’s pet', async () => {
+      const rendered = (await fixture(
         renderPetHistory(
           mockHass,
           'visits',
           { presentation: 'trend', collapsed: true },
-          entities,
-          [],
+          sensors,
         ) as TemplateResult,
-      );
+      )) as HTMLElementTagNameMap['litter-robot-pet-trend'];
 
       expect(rendered.localName).to.equal('litter-robot-pet-trend');
-      expect((rendered as HTMLElement & { metric?: string }).metric).to.equal(
-        'visits',
-      );
-      expect(
-        (rendered as HTMLElement & { collapsed?: boolean }).collapsed,
-      ).to.equal(true);
+      expect(rendered.sensors).to.equal(sensors);
+      expect(rendered.metric).to.equal('visits');
+      expect(rendered.collapsed).to.equal(true);
     });
 
     it("wraps Home Assistant's graph the section names", async () => {
@@ -331,16 +357,30 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
           mockHass,
           'weight',
           section,
-          entities,
-          [],
+          sensors,
         ) as TemplateResult,
       )) as LitterRobotPetGraph;
 
       expect(rendered).to.be.instanceOf(LitterRobotPetGraph);
       expect(rendered.type).to.equal('history');
       expect(rendered.metric).to.equal('weight');
-      expect(rendered.entities).to.equal(entities);
+      expect(rendered.entities).to.deep.equal(['sensor.cat_weight']);
       expect(rendered.options).to.equal(section);
+    });
+
+    it('does not build the graph again for the same sensors in a new list', async () => {
+      const graph = (await fixture(
+        renderPetHistory(
+          mockHass,
+          'weight',
+          { presentation: 'history' },
+          sensors,
+        ) as TemplateResult,
+      )) as LitterRobotPetGraph;
+      graph.entities = ['sensor.cat_weight'];
+      expect(graph.isUpdatePending).to.be.false;
+      graph.entities = ['sensor.cat_weight', 'sensor.dog_weight'];
+      expect(graph.isUpdatePending).to.be.true;
     });
   });
 });

@@ -17,11 +17,15 @@ title: Cat HQ
 
 ## Robot color
 
-The model (Litter-Robot 3, 4, 5, 5 Pro, or Evo) is auto-detected; pick the color to match your unit (`white` is the default; on the LR3 it selects Beige, and `black` selects Grey).
+The card detects the model (Litter-Robot 3, 4, 5, 5 Pro or Evo) automatically. You pick the color to match your unit. `white` is the default; on the LR3 it selects Beige, and `black` selects Grey.
 
 ![White and black finishes for Litter-Robot 3, 4, 5, 5 Pro, and Evo. The top row shows the white option and the bottom row shows black.](../assets/robot-color-comparison.webp)
 
-Both LR3 finishes are shown in these close-ups of the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp).
+These close-ups of the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp) show both LR3 finishes.
+
+The LR4 has a black rubber insert on both the white and black drawer steps. [See both finishes and the step close-up.](../assets/lr4-drawer-step.webp)
+
+On the Evo, the controls sit in the base above the waste drawer. [See the drawer and control panel in both finishes.](../assets/evo-drawer-detail.webp)
 
 ```yaml
 type: custom:litter-robot-card
@@ -31,7 +35,7 @@ color: black
 
 ## Without the picture
 
-The full card without the robot picture — a shorter card for overview dashboards:
+The full card without the robot picture, for a shorter card on overview dashboards:
 
 ![The default card, the card without its picture, and the card without its picture with a cleaning reminder](../assets/hide-image.webp)
 
@@ -58,16 +62,16 @@ details: expanded
 gauges: tanks
 ```
 
-## Mini layout
+## Compact layout
 
-![The mini layout in light mode, and in dark mode with the small picture and the action buttons](../assets/mini.webp)
+![The compact layout in light mode, and in dark mode with the small picture and the action buttons](../assets/compact.webp)
 
-A compact card for wall-mount dashboards — name, status, and the two gauges.
+Compact shows the name, status and two tanks by default. Add `gauges: bars` to use bars instead.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-layout: mini
+layout: compact
 ```
 
 With a small picture and the action buttons:
@@ -75,24 +79,24 @@ With a small picture and the action buttons:
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-layout: mini
+layout: compact
 picture: small
-actions: shown
+show_actions: true
 ```
 
-Mini pairs well with a cleaning reminder:
+Compact with a cleaning reminder:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-layout: mini
+layout: compact
 title: Upstairs
 cleaning_entity: input_boolean.litter_robot_needs_cleaning
 ```
 
 ## Pet weight history graph
 
-Auto-detects per-cat weight sensors. List them explicitly to control which appear:
+The card finds each cat's weight sensor automatically. To choose which ones appear, list them:
 
 ```yaml
 type: custom:litter-robot-card
@@ -107,7 +111,7 @@ weight:
 
 ## Pet weight statistics graph
 
-Plots long-term statistics (mean/min/max) — great for spotting trends over weeks or months:
+The statistics graph plots the long-term mean, min and max, for spotting trends over weeks or months:
 
 ```yaml
 type: custom:litter-robot-card
@@ -135,7 +139,7 @@ weight:
     - mean
 ```
 
-Hide the graph entirely:
+Turn the graph off:
 
 ```yaml
 type: custom:litter-robot-card
@@ -146,7 +150,7 @@ weight:
 
 ## Pet visits graph
 
-With `presentation: statistics`, auto-detects the per-cat `visits_today` sensors and plots daily totals as bars. To pick specific cats and a shorter window:
+With `presentation: statistics`, the card finds each cat's `visits_today` sensor automatically and plots daily totals as bars. To pick specific cats and a shorter window:
 
 ```yaml
 type: custom:litter-robot-card
@@ -170,7 +174,7 @@ visits:
   hours_to_show: 48
 ```
 
-Hide the visits graph entirely:
+Turn the visits graph off:
 
 ```yaml
 type: custom:litter-robot-card
@@ -196,7 +200,7 @@ visits:
 
 ## Custom stats
 
-Order matters:
+The card lists the stats in the order you give them:
 
 ```yaml
 type: custom:litter-robot-card
@@ -204,7 +208,7 @@ device_id: YOUR_DEVICE_ID
 stats:
   - total_cycles
   - status_changed
-  - pet_weight
+  - litter_level
   - last_seen
 ```
 
@@ -218,7 +222,7 @@ stats:
   - hopper_connected
 ```
 
-To show the hopper's state beside the robot's status at all times, not only when it needs you:
+Use this setting to keep the hopper’s state on a separate line below the robot’s status.
 
 ```yaml
 type: custom:litter-robot-card

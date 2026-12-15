@@ -1,4 +1,4 @@
-import { DEFAULT_STATS, type Config, type StatItem } from '@/types/config';
+import { type Config, STAT_ITEMS, type StatItem } from '@/types/config';
 import type { DutyReport } from '@/types/types';
 
 /** One stat as the details show it: the entity, and what of it to show. */
@@ -6,6 +6,17 @@ export type StatSlot = {
   key: StatItem;
   entity: string;
   content?: 'last_changed';
+};
+
+const statEntity = (item: StatItem, duty: DutyReport) =>
+  duty[item === 'status_changed' ? 'status' : item];
+
+/** The stat picker follows the selected robot. Until then offer every stat. */
+export const statChoices = (duty?: DutyReport) => {
+  const available = (item: StatItem) => !duty || !!statEntity(item, duty);
+  return {
+    options: STAT_ITEMS.filter(available),
+  };
 };
 
 /**
@@ -20,13 +31,10 @@ export const resolveStatSlots = (
   config: Config | undefined,
   duty: DutyReport,
 ): StatSlot[] =>
-  // an empty list is a choice: no stats. Only an absent one means the default.
-  (config?.stats ?? DEFAULT_STATS).flatMap((item): StatSlot[] => {
-    if (item === 'status_changed') {
-      return duty.status
-        ? [{ key: item, entity: duty.status, content: 'last_changed' }]
-        : [];
-    }
-    const entity = duty[item satisfies keyof DutyReport];
-    return entity ? [{ key: item, entity }] : [];
+  (config?.stats ?? []).flatMap((item): StatSlot[] => {
+    const entity = statEntity(item, duty);
+    if (!entity) return [];
+    return item === 'status_changed'
+      ? [{ key: item, entity, content: 'last_changed' }]
+      : [{ key: item, entity }];
   });

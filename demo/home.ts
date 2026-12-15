@@ -1,20 +1,19 @@
+import type { HassEntity } from '../src/hass/ws/types';
 import { say } from './elements';
 import {
   entityOf,
+  type House,
+  type HouseOptions,
   house,
   PETS,
   petSensors,
-  type EntityState,
-  type House,
-  type HouseOptions,
 } from './house';
 
 /**
  * A Home Assistant that exists only on this page. It hands the card a new
- * `hass` on every change, as a dashboard does, tells the card's entity
- * subscriptions about each change, answers its history requests from a day
- * it keeps in memory, and carries out the services the card calls, so
- * "Start cycle" starts one.
+ * `hass` on every change, as a dashboard does, answers its history requests
+ * from a day it keeps in memory, and carries out the services the card
+ * calls, so "Start cycle" starts one.
  */
 
 const DAY = 86_400_000;
@@ -22,12 +21,13 @@ const DAY = 86_400_000;
 /** How long each step of a simulated cycle lasts, in ms. */
 const STEP = { request: 500, cat: 3500, wait: 3000, clean: 7000 };
 
-type Listener = (event: { a: Record<string, object> }) => void;
-
-interface Subscription {
-  ids: string[];
-  listener: Listener;
-}
+// The slider uses example readings for the LR3's two warnings. On a real
+// robot only the status code tells us how many cycles are left.
+export const drawerStatus = (waste: number, model: HouseOptions['model']) => {
+  if (waste >= 100) return 'dfs';
+  if (model !== 'lr3' || waste < 80) return 'rdy';
+  return waste >= 90 ? 'df2' : 'df1';
+};
 
 /** A number in 0..1 that is the same for the same seed on every visit. */
 const steady = (seed: number): number => {
@@ -44,17 +44,11 @@ const midnight = (daysAgo = 0): number => {
   ).getTime();
 };
 
-const compressed = ({ state, attributes, last_changed }: EntityState) => ({
-  s: state,
-  a: attributes,
-  lc: Date.parse(last_changed) / 1000,
-  lu: Date.now() / 1000,
-});
-
 export class Home {
   private data: House;
-  private readonly subscriptions = new Set<Subscription>();
+  private model: HouseOptions['model'];
   private timers: ReturnType<typeof setTimeout>[] = [];
+  private sequence = 0;
 
   /** Today's visits by pet, and the cycles that finished, in ms since the epoch. */
   private readonly visits: Record<string, number[]> = {};
@@ -65,23 +59,21 @@ export class Home {
 
   /** Called when the house does something on its own, with the status it reached. */
   stepped: (status: string) => void = () => {};
+  filterChanged: () => void = () => {};
 
-  private readonly connection = {
-    subscribeMessage: (
-      listener: Listener,
-      message: { entity_ids?: string[] },
-    ) => {
-      const subscription = { ids: message.entity_ids ?? [], listener };
-      this.subscriptions.add(subscription);
-      queueMicrotask(() => {
-        if (this.subscriptions.has(subscription))
-          this.tell(subscription, subscription.ids);
-      });
-      return Promise.resolve(() => this.subscriptions.delete(subscription));
-    },
-  };
+  /**
+   * The parts of `hass` that stay the same object from one change to the
+   * next, as on a dashboard, until the language or the theme changes: the
+   * card redraws everything when they are new, and only what a change
+   * touches otherwise.
+   */
+  private frame?: { key: string; parts: object };
+
+  /** The card keys the recorder reads it shares by the connection. */
+  private readonly connection = {};
 
   constructor(options: HouseOptions) {
+    this.model = options.model;
     this.data = house(options);
     // a day that already has something in it: each cat's visits spread over
     // the hours so far, and a cycle seven minutes after each
@@ -111,22 +103,33 @@ export class Home {
 
   /** The `hass` object for the house as it stands. */
   hass(): object {
-    return {
-      ...this.data,
-      language: this.language,
-      locale: { language: this.language, time_format: 'language' },
-      config: {
-        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        unit_system: {},
-      },
-      themes: { darkMode: this.data.dark },
-      connection: this.connection,
-      localize: () => '',
-      formatEntityState: say,
-      callService: (domain: string, service: string, data: ServiceData) =>
-        this.serve(domain, service, data),
-      callWS: (message: Request) => this.answer(message),
-    };
+    return { ...this.data, ...this.parts() };
+  }
+
+  private parts(): object {
+    const { language } = this;
+    const key = `${language} ${this.data.dark}`;
+    if (this.frame?.key !== key) {
+      this.frame = {
+        key,
+        parts: {
+          language,
+          locale: { language, time_format: 'language' },
+          config: {
+            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+          themes: { darkMode: this.data.dark },
+          connection: this.connection,
+          localize: () => '',
+          formatEntityState: (entity: HassEntity, state?: string) =>
+            say(entity, state, language),
+          callService: (domain: string, service: string, data: ServiceData) =>
+            this.serve(domain, service, data),
+          callWS: (message: Request) => this.answer(message),
+        },
+      };
+    }
+    return this.frame.parts;
   }
 
   /**
@@ -136,21 +139,35 @@ export class Home {
    */
   rebuild(options: HouseOptions): void {
     const before = this.data.states;
+    const changedModel = this.model !== options.model;
+    this.model = options.model;
     this.data = house(options);
     for (const [id, state] of Object.entries(before)) {
-      if (this.data.states[id]) this.data.states[id] = state;
+      const next = this.data.states[id];
+      if (!next) continue;
+      // Keep a selection only if the new robot offers it. An LR3 has
+      // fewer cycle delays and must always get its own list of choices.
+      const choices = next.attributes['options'];
+      if (changedModel && id === entityOf('total_cycles')) continue;
+      if (changedModel && Array.isArray(choices)) {
+        if (choices.includes(state.state)) {
+          this.data.states[id] = { ...state, attributes: next.attributes };
+        }
+      } else {
+        this.data.states[id] = state;
+      }
     }
     this.changed(this.hass());
   }
 
   /**
-   * Changes readings, by entity id, and tells everyone.
-   * @param {Record<string, string | Partial<EntityState>>} changes - New states, or states with attributes
+   * Changes readings, by entity id, and hands the card the new `hass`.
+   * @param {Record<string, string | Partial<HassEntity>>} changes - New states, or states with attributes
    */
-  write(changes: Record<string, string | Partial<EntityState>>): void {
+  write(changes: Record<string, string | Partial<HassEntity>>): void {
     const now = new Date().toISOString();
     const states = { ...this.data.states };
-    const changed: string[] = [];
+    let moved = false;
     for (const [id, change] of Object.entries(changes)) {
       const old = states[id];
       if (!old) continue;
@@ -167,12 +184,10 @@ export class Home {
         last_changed: next.state === old.state ? old.last_changed : now,
         last_updated: now,
       };
-      changed.push(id);
+      moved = true;
     }
-    if (!changed.length) return;
+    if (!moved) return;
     this.data = { ...this.data, states };
-    for (const subscription of this.subscriptions)
-      this.tell(subscription, changed);
     this.changed(this.hass());
   }
 
@@ -190,6 +205,7 @@ export class Home {
 
   /** Stops whatever the house was in the middle of. */
   settle(): void {
+    this.sequence++;
     this.timers.forEach(clearTimeout);
     this.timers = [];
   }
@@ -213,7 +229,10 @@ export class Home {
   private clean(): void {
     this.step('ccp');
     this.after(STEP.clean, () => {
-      const waste = Math.min(100, Number(this.read('waste_drawer')) + 6);
+      const before = Number(this.read('waste_drawer'));
+      const step = drawerStatus(before, this.model);
+      const waste =
+        step === 'df2' ? 100 : step === 'df1' ? 95 : Math.min(100, before + 6);
       const cycles = String(Number(this.read('total_cycles')) + 1);
       this.cycles.push(Date.now());
       this.set({
@@ -224,26 +243,22 @@ export class Home {
         total_cycles: cycles,
         scoops_saved_count: cycles,
       });
-      this.step(waste >= 100 ? 'dfs' : 'rdy');
+      this.step(drawerStatus(waste, this.model));
     });
   }
 
   private step(status: string): void {
-    this.set({ status_code: status, last_seen: new Date().toISOString() });
+    this.set({
+      online: 'on',
+      sleeping: 'off',
+      status_code: status,
+      last_seen: new Date().toISOString(),
+    });
     this.stepped(status);
   }
 
   private after(wait: number, run: () => void): void {
     this.timers.push(setTimeout(run, wait));
-  }
-
-  private tell({ ids, listener }: Subscription, changed: string[]): void {
-    const added: Record<string, object> = {};
-    for (const id of changed) {
-      const state = this.data.states[id];
-      if (state && ids.includes(id)) added[id] = compressed(state);
-    }
-    if (Object.keys(added).length) listener({ a: added });
   }
 
   /** Carries out a service the way the robot would. */
@@ -255,21 +270,42 @@ export class Home {
     const key = (
       this.data.entities[id] as { translation_key?: string } | undefined
     )?.translation_key;
-    const old = this.data.states[id];
+    const sequence = this.sequence;
+    const model = this.model;
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve();
-        if (!old) return;
+        if (model !== this.model || !this.data.states[id]) return;
+        // A new demo status or visit supersedes an action still in flight.
+        if (
+          sequence !== this.sequence &&
+          (domain === 'vacuum' ||
+            key === 'reset_waste_drawer' ||
+            key === 'reset')
+        )
+          return;
         if (domain === 'vacuum') {
           this.settle();
           this.clean();
         } else if (key === 'reset_waste_drawer') {
           this.settle();
-          this.set({ waste_drawer: '0' });
+          this.set({
+            waste_drawer: '0',
+            ...(this.model === 'lr3' && { total_cycles: '0' }),
+          });
           this.step('rdy');
+        } else if (key === 'change_filter') {
+          this.set({
+            next_filter_replacement: new Date(
+              Date.now() + 30 * DAY,
+            ).toISOString(),
+          });
+          this.filterChanged();
         } else if (key === 'reset') {
           this.settle();
-          this.step('rdy');
+          this.step(
+            drawerStatus(Number(this.read('waste_drawer')), this.model),
+          );
         } else if (domain === 'select') {
           this.write({ [id]: String(data.option) });
         } else if (domain === 'time') {

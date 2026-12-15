@@ -1,4 +1,4 @@
-import { css, unsafeCSS, type CSSResult } from 'lit';
+import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /**
  * Declarations that strip a native `<button>` down to its content, so it can
@@ -12,18 +12,17 @@ export const buttonReset = css`
   background: none;
   font: inherit;
   cursor: pointer;
-  /* no double-tap wait and no grey flash: the control draws its own press */
+  /* a tap acts at once and shows the control's own press */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 `;
 
 /**
- * Press feedback for text-like controls, the way iOS dims a text button: the
- * dim lands the instant the finger does and eases back on release. Use as
+ * Text controls dim on press and ease back on release. Use as
  * `.thing { \${pressDim} }` with `.thing:active { \${pressDimActive} }`.
  */
 export const pressDim = css`
-  transition: opacity 0.25s ease-out;
+  transition: opacity var(--_lr-release);
 `;
 
 export const pressDimActive = css`
@@ -60,19 +59,25 @@ export const pressStates = (selectors: string[], inset = false): CSSResult => {
 };
 
 /**
- * Press feedback for rows and filled controls, the way an iOS list row
- * highlights: the pressed look lands with the finger and fades out on
- * release. Put `\${pressRelease}` on the element whose background or filter
+ * Rows and filled controls highlight on press and fade back on release.
+ * Put `\${pressRelease}` on the element whose background or filter
  * changes, and `\${pressReleaseActive}` beside the pressed declarations.
  */
 export const pressRelease = css`
   transition:
-    background-color 0.25s ease-out,
-    filter 0.25s ease-out;
+    background-color var(--_lr-release),
+    filter var(--_lr-release);
 `;
 
 export const pressReleaseActive = css`
   transition: none;
+`;
+
+/** The inline reach shared by centred targets and adjacent text buttons. */
+export const inlineHitPadding = css`
+  content: '';
+  position: absolute;
+  inset-inline: min(-4px, (100% - var(--_lr-target)) / 2);
 `;
 
 /**
@@ -82,10 +87,8 @@ export const pressReleaseActive = css`
  * positioned, and must not clip its overflow on the block axis.
  */
 export const hitPadding = css`
-  content: '';
-  position: absolute;
-  inset-block: min(0px, (100% - 44px) / 2);
-  inset-inline: min(-4px, (100% - 44px) / 2);
+  ${inlineHitPadding}
+  inset-block: min(0px, (100% - var(--_lr-target)) / 2);
 `;
 
 /** The keyboard focus ring shared by every control on the card. */
@@ -123,7 +126,7 @@ export const disclosureChevron = (
 /**
  * Declarations that strip a `<summary>` of its marker and its tap flash,
  * so it can be drawn as a row that opens. Its marker in WebKit needs
- * `summaryMarkerReset` as well.
+ * `summaryChevron` as well.
  */
 export const summaryReset = css`
   list-style: none;
@@ -141,18 +144,15 @@ export const summaryChevron = css`
 `;
 
 /**
- * Declarations for a ring that turns while something is on its way. The rule
- * adds the ring's own border, and its stylesheet `spinKeyframes`.
+ * The host adds the border and opts into spinKeyframes when motion is allowed.
  * @param {number} size - The ring's width and height, in px
- * @param {number} seconds - How long one turn takes
  * @returns {CSSResult} The declarations
  */
-export const spinnerRing = (size: number, seconds: number): CSSResult => css`
+export const spinnerRing = (size: number): CSSResult => css`
   box-sizing: border-box;
-  width: ${size}px;
-  height: ${size}px;
+  inline-size: ${size}px;
+  block-size: ${size}px;
   border-radius: 50%;
-  animation: litter-robot-spin ${seconds}s linear infinite;
 `;
 
 export const spinKeyframes = css`

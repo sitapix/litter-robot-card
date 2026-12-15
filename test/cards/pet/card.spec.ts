@@ -1,23 +1,32 @@
-import { cardTitleStyles, iosTokens } from '@cards/components/ios-tokens';
+import type { LitterRobotPetGraph } from '@cards/components/pet-graph/pet-graph';
 import { LitterRobotPetCard } from '@cards/pet/card';
-import { styles } from '@cards/pet/styles';
-import * as herdModule from '@delegates/utils/herd-kitties';
-import type { CardHelpers } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
+import { household } from '@test/helpers/registries';
 import type { PetReport } from '@type/types';
-import { expect } from 'chai';
-import { type TemplateResult } from 'lit';
-import { stub } from 'sinon';
+import type { TemplateResult } from 'lit';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('pet/card.ts', () => {
   let card: LitterRobotPetCard;
   let mockHass: HomeAssistant;
-  let herdStub: sinon.SinonStub;
   let mockPets: PetReport[];
 
+  /**
+   * Home Assistant with these pets registered: new registries, so the card
+   * looks for its pets again.
+   * @param {PetReport[]} pets - The household's pets
+   * @returns {HomeAssistant} The new `hass`
+   */
+  const registered = (pets: PetReport[]): HomeAssistant =>
+    ({
+      connection: {
+        subscribeMessage: () => Promise.resolve(() => {}),
+      },
+      ...household({}, pets),
+    }) as unknown as HomeAssistant;
+
   beforeEach(() => {
-    herdStub = stub(herdModule, 'herdKitties');
     mockPets = [
       {
         id: 'pet-1',
@@ -27,16 +36,7 @@ describe('pet/card.ts', () => {
       },
       { id: 'pet-2', name: 'Aster', weight: 'sensor.aster_weight' },
     ];
-    herdStub.returns(mockPets);
-
-    mockHass = {
-      connection: {
-        subscribeMessage: () => Promise.resolve(() => {}),
-      },
-      states: {},
-      entities: {},
-      devices: {},
-    } as unknown as HomeAssistant;
+    mockHass = registered(mockPets);
 
     if (!customElements.get('litter-robot-pet-card')) {
       customElements.define('litter-robot-pet-card', LitterRobotPetCard);
@@ -45,12 +45,6 @@ describe('pet/card.ts', () => {
     card = new LitterRobotPetCard();
     card.setConfig({});
     card.hass = mockHass;
-    (card as unknown as { _cardHelpers: CardHelpers })._cardHelpers =
-      {} as CardHelpers;
-  });
-
-  afterEach(() => {
-    herdStub.restore();
   });
 
   describe('configuration', () => {
@@ -60,33 +54,57 @@ describe('pet/card.ts', () => {
       expect(card['_config']).to.equal(original);
     });
 
-    it('should pass the configured pets through to the delegate', () => {
+    it('keeps only the pets it is configured with', () => {
       card.setConfig({ pets: ['pet-1'] });
-      card.hass = mockHass;
-      expect(herdStub.lastCall.args[1]).to.deep.equal(['pet-1']);
-    });
-
-    it('should not update pets when the delegate returns the same data', () => {
-      const first = card['_pets'];
-      card.hass = mockHass;
-      expect(card['_pets']).to.equal(first);
-    });
-
-    it('should return expected styles', () => {
-      expect(LitterRobotPetCard.styles).to.deep.equal([
-        iosTokens,
-        cardTitleStyles,
-        styles,
+      expect(card['_snapshot']?.pets.map(({ id }) => id)).to.deep.equal([
+        'pet-1',
       ]);
+    });
+
+    it('keeps the same pets when new registries hold the same pets', () => {
+      const first = card['_snapshot']?.pets;
+      expect(first).to.exist;
+      card.hass = registered(mockPets);
+      expect(card['_snapshot']?.pets).to.equal(first);
     });
   });
 
   describe('rendering', () => {
-    it('should say so when no pets were found, rather than draw nothing', async () => {
-      herdStub.returns([]);
-      card.hass = mockHass;
+    it('says when it found no pets', async () => {
+      // the registries changed: the card looks for its pets again
+      card.hass = registered([]);
       const el = await fixture(card.render() as TemplateResult);
       expect(el.textContent).to.include('No pets found');
+    });
+
+    it('plots an explicit scale without a registered pet or an empty list', async () => {
+      card.hass = registered([]);
+      card.setConfig({
+        title: '   ',
+        weight: { presentation: 'trend', entities: ['sensor.scale'] },
+      });
+      const el = await fixture(card.render() as TemplateResult);
+      expect(el.querySelector('.card-title')?.textContent).to.equal('Pets');
+      expect(el.querySelector('litter-robot-pet-states')).to.be.null;
+      expect(
+        el.querySelector('litter-robot-pet-trend')?.sensors[0]?.entity,
+      ).to.equal('sensor.scale');
+    });
+
+    it('keeps the visits section when weight is turned off', async () => {
+      const trend = { presentation: 'trend', collapsed: true } as const;
+      card.setConfig({ weight: trend, visits: trend });
+      const host = await fixture('<div></div>');
+      host.append(card);
+      await card.updateComplete;
+      const graphs = () =>
+        card.shadowRoot!.querySelectorAll('litter-robot-pet-trend');
+      const visits = graphs()[1]!;
+      expect(visits.metric).to.equal('visits');
+      card.setConfig({ visits: trend });
+      await card.updateComplete;
+      expect(graphs()).to.have.length(1);
+      expect(graphs()[0]).to.equal(visits);
     });
 
     it('should list the pets, without graphs, by default', async () => {
@@ -95,7 +113,33 @@ describe('pet/card.ts', () => {
       expect(el.tagName.toLowerCase()).to.equal('ha-card');
       expect(el.querySelector('.card-title')?.textContent).to.equal('Pets');
       expect(el.querySelector('litter-robot-pet-states')).to.not.be.null;
-      expect(el.querySelectorAll('litter-robot-pet-graph')).to.have.length(0);
+      expect(
+        el.querySelectorAll<LitterRobotPetGraph>('litter-robot-pet-graph'),
+      ).to.have.length(0);
+    });
+
+    it('keeps the list under the title when everything is off', async () => {
+      card.setConfig({
+        title: 'The Cats',
+        show_pets: false,
+        weight: { presentation: 'off' },
+      });
+      const el = await fixture(card.render() as TemplateResult);
+      expect(el.querySelector('.card-title')?.textContent).to.equal('The Cats');
+      expect(el.querySelector('litter-robot-pet-states')).to.exist;
+      expect(card.getCardSize()).to.equal(3);
+    });
+
+    it('shows the list when the only graph has no sensors for the selected pet', async () => {
+      card.setConfig({
+        pets: ['pet-2'],
+        show_pets: false,
+        visits: { presentation: 'trend' },
+      });
+      const el = await fixture(card.render() as TemplateResult);
+      expect(el.querySelector('litter-robot-pet-states')).to.exist;
+      expect(el.querySelector('litter-robot-pet-trend')).to.be.null;
+      expect(card.getCardSize()).to.equal(2);
     });
 
     it('should render both graphs with a custom title when asked', async () => {
@@ -107,19 +151,20 @@ describe('pet/card.ts', () => {
       card.hass = mockHass;
 
       const el = await fixture(card.render() as TemplateResult);
-      const graphs = el.querySelectorAll('litter-robot-pet-graph');
+      const graphs = el.querySelectorAll<LitterRobotPetGraph>(
+        'litter-robot-pet-graph',
+      );
 
       expect(el.querySelector('.card-title')?.textContent).to.equal('The Cats');
       expect(el.querySelector('litter-robot-pet-states')).to.not.be.null;
       expect(graphs).to.have.length(2);
-      // weight comes from both pets, visits only from the pet that reports it
-      expect((graphs[0] as any).entities).to.deep.equal([
-        'sensor.ziggy_weight',
+      // weight comes from both pets, in their names' order, and visits only
+      // from the pet that reports them
+      expect(graphs[0]?.entities).to.deep.equal([
         'sensor.aster_weight',
+        'sensor.ziggy_weight',
       ]);
-      expect((graphs[1] as any).entities).to.deep.equal([
-        'sensor.ziggy_visits',
-      ]);
+      expect(graphs[1]?.entities).to.deep.equal(['sensor.ziggy_visits']);
     });
 
     it('should drop the pet list without show_pets, and graphs that are off', async () => {
@@ -134,14 +179,14 @@ describe('pet/card.ts', () => {
       card.hass = mockHass;
 
       const el = await fixture(card.render() as TemplateResult);
-      const graphs = el.querySelectorAll('litter-robot-pet-graph');
+      const graphs = el.querySelectorAll<LitterRobotPetGraph>(
+        'litter-robot-pet-graph',
+      );
 
       expect(el.querySelector('litter-robot-pet-states')).to.be.null;
       expect(graphs).to.have.length(1);
       // a configured entity list wins over the detected pets
-      expect((graphs[0] as any).entities).to.deep.equal([
-        'sensor.only_this_cat',
-      ]);
+      expect(graphs[0]?.entities).to.deep.equal(['sensor.only_this_cat']);
     });
   });
 
@@ -149,36 +194,42 @@ describe('pet/card.ts', () => {
     const stateOf = (state: string) => ({ state, attributes: {} });
 
     it('should draw again when a pet sensor a part reads changes', () => {
-      const update = stub(card, 'requestUpdate');
+      const update = vi
+        .spyOn(card, 'requestUpdate')
+        .mockImplementation(() => {});
       card.hass = {
         ...mockHass,
-        states: { 'sensor.ziggy_visits': stateOf('3') },
+        states: { ...mockHass.states, 'sensor.ziggy_visits': stateOf('3') },
       } as unknown as HomeAssistant;
-      expect(update.called).to.be.true;
-      update.restore();
+      expect(update).toHaveBeenCalled();
+      update.mockRestore();
     });
 
     it('should not draw again for an entity no part reads', () => {
-      const update = stub(card, 'requestUpdate');
+      const update = vi
+        .spyOn(card, 'requestUpdate')
+        .mockImplementation(() => {});
       card.hass = {
         ...mockHass,
-        states: { 'light.kitchen': stateOf('on') },
+        states: { ...mockHass.states, 'light.kitchen': stateOf('on') },
       } as unknown as HomeAssistant;
-      expect(update.called).to.be.false;
-      update.restore();
+      expect(update).not.toHaveBeenCalled();
+      update.mockRestore();
     });
 
     it('should draw again for a sensor only a graph plots', () => {
       card.setConfig({
         weight: { presentation: 'trend', entities: ['sensor.scale'] },
       });
-      const update = stub(card, 'requestUpdate');
+      const update = vi
+        .spyOn(card, 'requestUpdate')
+        .mockImplementation(() => {});
       card.hass = {
         ...mockHass,
-        states: { 'sensor.scale': stateOf('4.2') },
+        states: { ...mockHass.states, 'sensor.scale': stateOf('4.2') },
       } as unknown as HomeAssistant;
-      expect(update.called).to.be.true;
-      update.restore();
+      expect(update).toHaveBeenCalled();
+      update.mockRestore();
     });
   });
 });

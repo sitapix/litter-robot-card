@@ -1,17 +1,12 @@
-#####
-# Configures the lovelace dashboards via YAML
-#
-# Copy the dashboard files to <config>/dashboards/whisker/ and merge this
-# into configuration.yaml (or a package) to load them in YAML mode.
-#####
+# Copy layout-test.yaml to <config>/dashboards/litter-robot-card/ and
+# merge these settings into configuration.yaml to load it in YAML mode.
 
 lovelace:
   mode: storage
   dashboards:
-    # litter-robot-card
     litter-robot-layout-test:
       mode: yaml
       title: Litter-Robot Card - Layout Test
       icon: mdi:cat
       show_in_sidebar: false
-      filename: dashboards/whisker/layout-test.yaml
+      filename: dashboards/litter-robot-card/layout-test.yaml

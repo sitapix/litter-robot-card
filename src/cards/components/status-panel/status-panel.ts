@@ -1,4 +1,6 @@
+import type { DutyReport } from '@/types/types';
 import { HassElement } from '@cards/components/hass-element';
+import { actionEntity, faceActions } from '@common/action-reading';
 import { localize } from '@common/localize';
 import { html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -10,40 +12,32 @@ import { statusPanelStyles as styles } from './styles';
 @customElement('litter-robot-status-panel')
 export class LitterRobotStatusPanel extends HassElement {
   static override readonly styles = styles;
-  @property({ attribute: false }) litterBoxEntity: string | null = null;
-  @property({ attribute: false }) resetWasteDrawerEntity: string | null = null;
-  @property({ attribute: false }) statusEntity: string | null = null;
-  @property({ attribute: false }) onlineEntity: string | null = null;
+  /** The robot's entities: the litter box, the drawer's reset, and its status. */
+  @property({ attribute: false })
+  duty: Partial<
+    Pick<DutyReport, 'litter_box' | 'reset_waste_drawer' | 'status' | 'online'>
+  > = {};
 
   protected override get watched() {
-    return [
-      this.litterBoxEntity,
-      this.resetWasteDrawerEntity,
-      this.statusEntity,
-      this.onlineEntity,
-    ];
+    const { litter_box, reset_waste_drawer, status, online } = this.duty;
+    return [litter_box, reset_waste_drawer, status, online];
   }
 
   override render(): TemplateResult {
-    const actions = [
-      ['vacuum', this.litterBoxEntity],
-      ['reset_waste_drawer', this.resetWasteDrawerEntity],
-    ] as const;
     return html`<div
       class="panel"
       role="group"
       aria-label=${localize('action.group')}
     >
       ${repeat(
-        actions.filter(([, entity]) => entity),
-        ([type, entity]) => `${type}/${entity}/${this.statusEntity ?? ''}`,
-        ([type, entity]) =>
+        faceActions(this.duty),
+        (type) =>
+          `${type}/${actionEntity(type, this.duty)}/${this.duty.status ?? ''}`,
+        (type) =>
           html`<litter-robot-status-panel-item
             item-type=${type}
             .hass=${this.hass}
-            .entity=${entity}
-            .statusEntity=${this.statusEntity}
-            .onlineEntity=${this.onlineEntity}
+            .duty=${this.duty}
           ></litter-robot-status-panel-item>`,
       )}
     </div>`;

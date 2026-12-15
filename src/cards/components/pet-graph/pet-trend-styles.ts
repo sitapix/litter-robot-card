@@ -13,25 +13,30 @@ import { css } from 'lit';
 export const petTrendStyles = css`
   :host {
     display: block;
-    min-width: 0;
+    min-inline-size: 0;
     container-type: inline-size;
-    padding: 2px var(--_lr-inset, 16px) 10px;
+    padding: var(--_lr-space-hair) var(--_lr-inset) var(--_lr-space-item);
     box-sizing: border-box;
     color: var(--primary-text-color);
+    /* its rows are list rows, the size of the pets and the visits above them */
+    font-size: var(--_lr-type-subhead);
   }
   .heading,
   .retry {
-    ${buttonReset} color: inherit;
+    ${buttonReset}
+    color: inherit;
   }
   .heading {
     display: flex;
-    width: 100%;
-    min-height: 44px;
+    inline-size: 100%;
+    min-block-size: var(--_lr-target);
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--_lr-space-part);
     text-align: start;
-    font-weight: var(--_lr-trend-heading-weight, 600);
+    font-weight: var(--_lr-weight-semibold);
+    /* under other sections it is one more section title, in their colour */
+    color: var(--_lr-trend-heading-color, inherit);
   }
   .heading svg,
   summary > svg {
@@ -53,7 +58,7 @@ export const petTrendStyles = css`
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 3px 10px;
+    gap: var(--_lr-space-pair) var(--_lr-space-item);
   }
   .period,
   small,
@@ -61,10 +66,10 @@ export const petTrendStyles = css`
   dt,
   .empty > :last-child {
     color: var(--_lr-label-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--_lr-type-footnote);
   }
   .period {
-    margin-bottom: 5px;
+    margin-block-end: var(--_lr-space-pair);
   }
   /* a number and its unit keep their own order on a right-to-left page */
   .period > span,
@@ -74,21 +79,25 @@ export const petTrendStyles = css`
   }
   summary,
   .empty {
-    min-height: 48px;
+    min-block-size: 48px;
     align-items: center;
   }
   summary {
     display: grid;
     /* the name gets the larger share; the plot gives way before it does */
     grid-template-columns:
-      minmax(0, 1.4fr) minmax(2.8em, 1fr) minmax(4em, 5.4em)
+      minmax(8em, 1.4fr) minmax(2.8em, 1fr) minmax(4em, 5.4em)
       11px;
-    gap: 8px;
+    gap: var(--_lr-space-part);
     ${summaryReset}
   }
   .pet,
   .empty {
     position: relative;
+  }
+  .empty {
+    padding-block: var(--_lr-space-part);
+    box-sizing: border-box;
   }
   /* separator between rows, inset to where the names start */
   :is(.pet, .empty) + :is(.pet, .empty)::before {
@@ -97,29 +106,43 @@ export const petTrendStyles = css`
   .name {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-width: 0;
+    gap: var(--_lr-space-item);
+    min-inline-size: 0;
   }
-  /* one line, cut short like the same name in the pet list above */
   .name > span:last-child {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
   }
   .empty > span {
-    min-width: 0;
+    min-inline-size: 0;
     overflow-wrap: anywhere;
   }
   .plot {
     justify-self: end;
-    width: 100%;
-    max-width: 6.2em;
+    inline-size: 100%;
+    max-inline-size: 6.2em;
   }
-  /* too narrow for a name and a plot: the name stays, the days are in the row's details */
-  @container (max-width: 15rem) {
+  /* The avatar and name, plot and reading use 8 + 2.8 + 5.4em.
+     Below that plus the chevron and three gaps, keep the days in details. */
+  @container (width < calc(16.2em + 35px)) {
     summary {
-      grid-template-columns: minmax(0, 1fr) auto 11px;
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      row-gap: var(--_lr-space-pair);
+      /* metric: leave the chevron clear even on a two-line row */
+      padding-inline-end: calc(11px + var(--_lr-space-part));
+    }
+    summary > svg {
+      position: absolute;
+      inset-inline-end: 0;
+    }
+    summary .name {
+      flex: 1 1 min-content;
+    }
+    .reading {
+      margin-inline-start: auto;
+      max-inline-size: 100%;
     }
     .plot {
       display: none;
@@ -127,13 +150,18 @@ export const petTrendStyles = css`
   }
   .plot svg {
     display: block;
-    width: 100%;
-    height: auto;
+    inline-size: 100%;
+    block-size: auto;
     color: var(--_lr-tint);
     fill: currentColor;
   }
   .plot .slot {
     fill: var(--_lr-fill);
+  }
+  /* a row's trailing value, as every list in the card sets one */
+  .reading {
+    overflow-wrap: anywhere;
+    color: var(--_lr-label-secondary);
   }
   .reading,
   dd {
@@ -153,7 +181,7 @@ export const petTrendStyles = css`
     grid-auto-rows: minmax(24px, auto);
     align-items: baseline;
     column-gap: 0.25em;
-    margin: 0 0 8px;
+    margin: 0 0 var(--_lr-space-part);
   }
   dl > div,
   dd {
@@ -161,22 +189,25 @@ export const petTrendStyles = css`
   }
   dd {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--_lr-type-subhead);
   }
   dd > span:last-child {
     text-align: start;
   }
-  /* a day with no data is a quiet dash, not a count: it is not "0 visits" */
+  /* a day without data gets a quiet dash, so it can't pass for "0 visits" */
   dd > .none {
     color: var(--_lr-label-tertiary);
   }
   .retry {
+    display: block;
+    min-inline-size: var(--_lr-target);
     color: var(--_lr-tint);
     text-decoration: underline;
-    min-height: 44px;
+    min-block-size: var(--_lr-target);
   }
   :is(button, summary):focus-visible {
-    ${focusRing} outline-offset:-2px;
+    ${focusRing}
+    outline-offset: -2px;
   }
   @media (forced-colors: active) {
     .plot svg {

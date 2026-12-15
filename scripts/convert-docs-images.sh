@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Convert marketing/docs PNG/JPG/GIF under assets/ and docs/assets/ to WebP,
-# rewrite refs in markdown/yml/html, and remove originals.
+# rewrite refs in Markdown, YAML, TOML and HTML, and remove originals.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,18 +20,16 @@ if [[ "${1:-}" == "--dry-run" ]]; then
   DRY_RUN=1
 fi
 
-DIRS=""
-[[ -d assets ]] && DIRS="$DIRS assets"
-[[ -d docs/assets ]] && DIRS="$DIRS docs/assets"
+DIRS=()
+[[ -d assets ]] && DIRS+=(assets)
+[[ -d docs/assets ]] && DIRS+=(docs/assets)
 
-if [[ -z "$DIRS" ]]; then
+if [[ ${#DIRS[@]} -eq 0 ]]; then
   echo "No assets/ or docs/assets/ directory found; nothing to do."
   exit 0
 fi
 
-# shellcheck disable=SC2086
-IMAGES=$(find $DIRS \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' \) \
-  ! -path '*/coverage/*' ! -path '*/test-results/*' ! -path '*/node_modules/*' ! -path '*/dist/*' \
+IMAGES=$(find "${DIRS[@]}" \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' \) \
   -type f | sort)
 
 if [[ -z "$IMAGES" ]]; then
@@ -48,7 +46,7 @@ rewrite_refs() {
   local basename_no_ext="$1"
   local old_ext="$2"
 
-  find . \( -name '*.md' -o -name '*.yml' -o -name '*.yaml' -o -name '*.html' \) \
+  find . \( -name '*.md' -o -name '*.yml' -o -name '*.yaml' -o -name '*.toml' -o -name '*.html' \) \
     ! -path '*/node_modules/*' ! -path '*/coverage/*' ! -path '*/dist/*' ! -path '*/.git/*' \
     -type f -print0 2>/dev/null |
   while IFS= read -r -d '' f; do
@@ -123,7 +121,7 @@ while IFS= read -r src; do
   rewrite_refs "$base_no_ext" "$ext_lc"
 
   remaining=$(
-    grep -rE --include='*.md' --include='*.yml' --include='*.yaml' --include='*.html' \
+    grep -rE --include='*.md' --include='*.yml' --include='*.yaml' --include='*.toml' --include='*.html' \
       -l "${base_no_ext}\\.${ext_lc}" . 2>/dev/null |
       grep -v node_modules | grep -v coverage | grep -v '/\.git/' || true
   )
@@ -132,7 +130,7 @@ while IFS= read -r src; do
     echo "  removed $src"
   else
     echo "  kept $src (still referenced):"
-    echo "$remaining" | sed 's/^/    /'
+    printf '%s\n' "$remaining"
   fi
 done <<< "$IMAGES"
 

@@ -5,7 +5,7 @@ import {
   PET_METRICS,
   STAT_ITEMS,
 } from '@type/config';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,7 +16,10 @@ import { join } from 'node:path';
  */
 describe('docs/configuration', () => {
   const read = (file: string): string =>
-    readFileSync(join(__dirname, '../../docs/configuration', file), 'utf8');
+    readFileSync(
+      join(import.meta.dirname, '../../docs/configuration', file),
+      'utf8',
+    );
   const docs = ['OPTIONS.md', 'LAYOUT.md', 'STATS.md', 'PET-CARD.md']
     .map(read)
     .join('\n');

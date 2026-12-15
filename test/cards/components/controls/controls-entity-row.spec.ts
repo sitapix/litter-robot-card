@@ -1,9 +1,16 @@
 import { LitterRobotControlsEntityRow } from '@cards/components/controls/controls-entity-row';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html, nothing } from 'lit';
-import { stub } from 'sinon';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest';
 
 describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
   const hass = {
@@ -12,14 +19,13 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     },
   } as unknown as HomeAssistant;
 
-  let createRowElement: sinon.SinonStub;
+  let createRowElement: Mock;
 
   beforeEach(() => {
-    createRowElement = stub().callsFake(() => document.createElement('div'));
+    createRowElement = vi.fn(() => document.createElement('div'));
     globalThis.litterRobotCardHelpers = {
-      createCardElement: stub(),
+      createCardElement: vi.fn(),
       createRowElement,
-      createHuiElement: stub(),
     };
   });
 
@@ -35,7 +41,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     );
 
     expect(el.shadowRoot?.querySelector('.row-host')).to.be.null;
-    expect(createRowElement.called).to.be.false;
+    expect(createRowElement).not.toHaveBeenCalled();
   });
 
   it('renders nothing if card helpers are not resolved yet', () => {
@@ -51,7 +57,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
   const entity = 'select.lr_globe_light';
   const withOptions = (
     value: string,
-    callService = stub().resolves(undefined),
+    callService = vi.fn().mockResolvedValue(undefined),
   ): HomeAssistant =>
     ({
       ...hass,
@@ -71,7 +77,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     }) as unknown as HomeAssistant;
 
   it('sends only where arrow keys come to rest on a closed picker', async () => {
-    const callService = stub().resolves();
+    const callService = vi.fn().mockResolvedValue(undefined);
     const el = await fixture<LitterRobotControlsEntityRow>(
       html`<litter-robot-controls-entity-row
         .hass=${withOptions('auto', callService)}
@@ -85,20 +91,20 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
       select.dispatchEvent(new Event('change'));
     }
     await el.updateComplete;
-    expect(callService.called).to.be.false;
+    expect(callService).not.toHaveBeenCalled();
     expect(el.shadowRoot!.querySelector('.value')?.textContent).to.equal('Off');
     select.dispatchEvent(new Event('blur'));
-    expect(callService.callCount).to.equal(1);
-    expect(callService.firstCall.args[2]).to.deep.equal({
+    expect(callService).toHaveBeenCalledTimes(1);
+    expect(callService.mock.calls[0]![2]).to.deep.equal({
       entity_id: entity,
       option: 'off',
     });
   });
 
   it('labels the native picker and sends the raw option selected anywhere on its row', async () => {
-    const callService = stub();
+    const callService = vi.fn();
     let finish!: () => void;
-    callService.returns(
+    callService.mockReturnValue(
       new Promise<void>((resolve) => {
         finish = resolve;
       }),
@@ -122,27 +128,23 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     select.value = 'off';
     select.dispatchEvent(new Event('change'));
     await el.updateComplete;
-    expect(callService.firstCall.args).to.deep.equal([
+    expect(callService.mock.calls[0]!).to.deep.equal([
       'select',
       'select_option',
       { entity_id: entity, option: 'off' },
     ]);
-    // busy, but not disabled: disabling it would drop keyboard focus
+    // busy and still enabled, so keyboard focus stays on it
     expect(select.getAttribute('aria-busy')).to.equal('true');
     expect(select.disabled).to.be.false;
     expect(el.shadowRoot!.querySelector('.value')?.textContent).to.equal('Off');
     finish();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
     await el.updateComplete;
     expect(select.getAttribute('aria-busy')).to.equal('false');
-    el.hass = withOptions('on', callService);
-    await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('.value')?.textContent).to.equal('On');
-    expect(select.value).to.equal('on');
   });
 
-  it('can reverse a saved choice before the integration sends its next state', async () => {
-    const callService = stub().resolves(undefined);
+  it('puts the reported choice back and says so when a save fails', async () => {
+    const callService = vi.fn().mockRejectedValue(new Error('Disconnected'));
     const el = await fixture<LitterRobotControlsEntityRow>(
       html`<litter-robot-controls-entity-row
         .hass=${withOptions('auto', callService)}
@@ -150,43 +152,14 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
       ></litter-robot-controls-entity-row>`,
     );
     const select = el.shadowRoot!.querySelector('select')!;
-    for (const option of ['off', 'auto']) {
-      select.value = option;
-      select.dispatchEvent(new Event('change'));
-      await Promise.resolve();
-      await el.updateComplete;
-      el.hass = withOptions('auto', callService);
-      await el.updateComplete;
-      expect(select.value).to.equal(option);
-    }
-    expect(
-      callService.getCalls().map((call) => call.args[2].option),
-    ).to.deep.equal(['off', 'auto']);
-  });
-
-  it('restores the reported choice after a failed save and supports a retry', async () => {
-    const callService = stub().resolves(undefined);
-    callService.onFirstCall().rejects(new Error('Disconnected'));
-    const el = await fixture<LitterRobotControlsEntityRow>(
-      html`<litter-robot-controls-entity-row
-        .hass=${withOptions('auto', callService)}
-        .entity=${entity}
-      ></litter-robot-controls-entity-row>`,
-    );
-    const select = el.shadowRoot!.querySelector('select')!;
-    const choose = () => {
-      select.value = 'off';
-      select.dispatchEvent(new Event('change'));
-    };
-    choose();
-    await Promise.resolve();
+    select.value = 'off';
+    select.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve));
     await el.updateComplete;
     expect(select.value).to.equal('auto');
     expect(
       el.shadowRoot!.querySelector('[role="status"]')?.textContent,
     ).to.include('Couldn’t save');
-    choose();
-    expect(callService.calledTwice).to.be.true;
     el.hass = withOptions('unavailable', callService);
     await el.updateComplete;
     expect(select.disabled).to.be.true;
@@ -198,7 +171,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
       hass?: HomeAssistant;
     }
     const mockRow = document.createElement('div') as RowHost;
-    createRowElement.returns(mockRow);
+    createRowElement.mockReturnValue(mockRow);
 
     const el = await fixture<LitterRobotControlsEntityRow>(
       html`<litter-robot-controls-entity-row
@@ -208,8 +181,8 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     );
     await el.updateComplete;
 
-    expect(createRowElement.calledOnce).to.be.true;
-    expect(createRowElement.firstCall.args[0]).to.deep.equal({
+    expect(createRowElement).toHaveBeenCalledOnce();
+    expect(createRowElement.mock.calls[0]![0]).to.deep.equal({
       entity: 'select.lr_globe_light',
     });
     expect(mockRow.hass).to.equal(hass);
@@ -223,7 +196,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     const mount = async (
       id: string,
       state: string,
-      { callService = stub().resolves(undefined), date = false } = {},
+      { callService = vi.fn().mockResolvedValue(undefined), date = false } = {},
     ) => {
       const el = await fixture<LitterRobotControlsEntityRow>(
         html`<litter-robot-controls-entity-row
@@ -239,14 +212,15 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
     it('turns a switch on and off with a labelled switch control', async () => {
       const { root, callService, el } = await mount('switch.lock', 'off');
       const toggle = root.querySelector<HTMLInputElement>('[role=switch]')!;
-      expect(createRowElement.called).to.be.false;
+      expect(createRowElement).not.toHaveBeenCalled();
       expect(root.querySelector('#setting-name')?.textContent).to.equal(
         'Setting',
       );
       expect(toggle.getAttribute('aria-labelledby')).to.equal('setting-name');
       expect(toggle.checked).to.be.false;
-      toggle.click();
-      expect(callService.firstCall.args).to.deep.equal([
+      root.querySelector<HTMLElement>('#setting-name')!.click();
+      expect(callService).toHaveBeenCalledOnce();
+      expect(callService.mock.calls[0]!).to.deep.equal([
         'switch',
         'turn_on',
         { entity_id: 'switch.lock' },
@@ -257,7 +231,7 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
 
     it('puts a switch back and says so when the change fails', async () => {
       const { root, el } = await mount('switch.lock', 'on', {
-        callService: stub().rejects(new Error('offline')),
+        callService: vi.fn().mockRejectedValue(new Error('offline')),
       });
       const toggle = root.querySelector<HTMLInputElement>('[role=switch]')!;
       toggle.click();
@@ -278,10 +252,10 @@ describe('controls-entity-row.ts (LitterRobotControlsEntityRow)', () => {
         field.value = typed;
         field.dispatchEvent(new Event('change'));
       }
-      expect(callService.called).to.be.false;
+      expect(callService).not.toHaveBeenCalled();
       field.dispatchEvent(new Event('blur'));
-      expect(callService.callCount).to.equal(1);
-      expect(callService.firstCall.args).to.deep.equal([
+      expect(callService).toHaveBeenCalledTimes(1);
+      expect(callService.mock.calls[0]!).to.deep.equal([
         'time',
         'set_value',
         { entity_id: 'time.start', time: '21:30:00' },

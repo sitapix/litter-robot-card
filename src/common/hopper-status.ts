@@ -1,4 +1,7 @@
+import type { DutyReport } from '@/types/types';
+import { stateIn } from '@common/duty-entities';
 import { isUnavailableState } from '@hass/data/entity/entity';
+import type { HassEntities } from '@hass/ws/types';
 import type { Severity } from './litterrobot-status';
 import { localize, type TranslationKey } from './localize';
 
@@ -65,9 +68,13 @@ const FITTED_STATES = new Set([
   'motor_ot_amps',
 ]);
 
-/** A missing connection entity permits status-based detection. A temporarily
- * unavailable connection entity leaves the last confirmed installation in place. */
-export const reportedHopperInstallation = (
+/**
+ * What one reading says about the hopper being fitted: yes, no, or nothing
+ * (`undefined`). A robot with a connection entity answers through it, and
+ * an unavailable one says nothing; without one, a status that only a fitted
+ * hopper reports says yes.
+ */
+const fittedReading = (
   statusState: string | undefined,
   connectedState?: string | null,
 ): boolean | undefined => {
@@ -101,4 +108,33 @@ export const hopperStatusPresentation = (
   if (connected === 'on' && !status) return say(line('hopper.connected'));
   if (!status) return say(line('hopper.unavailable'));
   return say(STATUS_TABLE[status] ?? line('hopper.unknown'));
+};
+
+/**
+ * Whether the robot has a LitterHopper fitted, as it last said. A robot that
+ * registers neither hopper entity has none. A reading that settles nothing,
+ * such as an unavailable connection entity, leaves what was last confirmed,
+ * so the picture does not lose its hopper while the robot is briefly out of
+ * reach.
+ * @param {Pick<DutyReport, 'hopper_status' | 'hopper_connected'> | undefined} duty - The robot's entities
+ * @param {HassEntities | undefined} states - Home Assistant's states
+ * @param {boolean} before - What was last confirmed for this robot
+ * @returns {boolean} Whether a hopper is fitted
+ */
+export const hopperFitted = (
+  duty:
+    | Partial<Pick<DutyReport, 'hopper_status' | 'hopper_connected'>>
+    | undefined,
+  states: HassEntities | undefined,
+  before: boolean,
+): boolean => {
+  const status = duty?.hopper_status;
+  const connected = duty?.hopper_connected;
+  if (!status && !connected) return false;
+  return (
+    fittedReading(
+      stateIn(states, status),
+      connected ? (stateIn(states, connected) ?? null) : undefined,
+    ) ?? before
+  );
 };

@@ -16,7 +16,7 @@ body:
       options:
         - Question / how-to
         - Documentation
-        - Installation or HACS
+        - Installation, Marketplace or HACS
         - Release or versioning
         - Contributing / development
         - Something else

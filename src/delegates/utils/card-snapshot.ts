@@ -1,0 +1,190 @@
+import { switchOf } from '@/config/choice';
+import { viewOf } from '@/config/view';
+import type { DutyReport, PetReport } from '@/types/types';
+import { dutyEntityIds } from '@common/duty-entities';
+import { viewerLanguage } from '@common/frontend-hass';
+import { isPetWeightEntity, litterRobotEntities } from '@common/pet-entities';
+import { resolveStatSlots, type StatSlot } from '@common/stat-slots';
+import type { HomeAssistant } from '@hass/types';
+import {
+  type Config,
+  PET_METRICS,
+  type PetConfig,
+  type PetMetric,
+} from '@type/config';
+import equal from 'fast-deep-equal';
+import {
+  graphEntities,
+  graphPresentation,
+  type PlottedSensor,
+  plottedSensors,
+} from './graph-config';
+import { herdKitties } from './herd-kitties';
+import { scoopDroppings } from './scoop-droppings';
+
+/** What the pet card reads from Home Assistant's registries. */
+export interface PetSnapshot {
+  /** The household's pets, by name */
+  pets: PetReport[];
+
+  /**
+   * The sensors each graph plots (the configured ones, else the pets'),
+   * each with the pet it is drawn as
+   */
+  plotted: Record<PetMetric, PlottedSensor[]>;
+
+  /**
+   * Every entity a part of the card reads. A part gets a new `hass` only
+   * when the card draws again, so the card draws again for any of these.
+   */
+  watched: (string | null | undefined)[];
+}
+
+/** What the robot card reads from Home Assistant's registries. */
+export interface RobotSnapshot extends PetSnapshot {
+  /** The robot's entities; none when its device is not found */
+  duty?: DutyReport;
+
+  /** The stats in the details, with the robot's entity for each */
+  stats: StatSlot[];
+}
+
+/**
+ * Whether a card's snapshot may differ between two `hass`. Home Assistant
+ * hands out a new `hass` on every state change, but the devices, their
+ * entities and their names change only with the registries; the one thing
+ * read from a state is which keyless sensors weigh a pet.
+ * @param {HomeAssistant} previous - The `hass` before
+ * @param {HomeAssistant} hass - The `hass` now
+ * @returns {boolean} True when the snapshot has to be worked out again
+ */
+export const makeupChanged = (
+  previous: HomeAssistant,
+  hass: HomeAssistant,
+): boolean =>
+  previous.entities !== hass.entities ||
+  previous.devices !== hass.devices ||
+  litterRobotEntities(hass).some(
+    (entity) =>
+      entity.translation_key === undefined &&
+      previous.states[entity.entity_id] !== hass.states[entity.entity_id] &&
+      isPetWeightEntity(previous, entity) !== isPetWeightEntity(hass, entity),
+  );
+
+/** Both editors need the registries, language and theme, even when
+ * they arrive after the config. Ordinary state changes leave the form alone. */
+export const editorHassChanged = (
+  hass: HomeAssistant,
+  previous?: HomeAssistant,
+) =>
+  !previous ||
+  !hass ||
+  viewerLanguage(hass) !== viewerLanguage(previous) ||
+  hass.themes?.darkMode !== previous.themes?.darkMode ||
+  makeupChanged(previous, hass);
+
+/**
+ * The earlier value while nothing in it changed, so its identity holds and
+ * whatever was drawn from it is not drawn again.
+ */
+const kept = <T>(previous: T | undefined, next: T): T =>
+  previous !== undefined && equal(previous, next) ? previous : next;
+
+/** The sensors each graph plots, keeping each list that did not change. */
+const plottedFor = (
+  hass: HomeAssistant,
+  config: Partial<Record<PetMetric, Config[PetMetric]>> | undefined,
+  pets: PetReport[],
+  previous: PetSnapshot | undefined,
+): Record<PetMetric, PlottedSensor[]> => {
+  const plotted = Object.fromEntries(
+    PET_METRICS.map((metric) => [
+      metric,
+      kept(
+        previous?.plotted[metric],
+        plottedSensors(
+          hass,
+          graphEntities(config?.[metric], pets, metric),
+          pets,
+        ),
+      ),
+    ]),
+  ) as Record<PetMetric, PlottedSensor[]>;
+  return kept(previous?.plotted, plotted);
+};
+
+/** The pets' own sensors, and their photos, whose links are replaced every few minutes. */
+const petEntities = (
+  pets: PetReport[],
+  plotted: Record<PetMetric, PlottedSensor[]>,
+) => [
+  ...pets.flatMap((pet) => [pet.weight, pet.visits, pet.image]),
+  ...PET_METRICS.flatMap((metric) =>
+    plotted[metric].map(({ entity }) => entity),
+  ),
+];
+
+/**
+ * Works out what the pet card shows: its pets and the sensors its graphs
+ * plot. These come from the registries, so a card asks again only when
+ * they change (`makeupChanged`) or its config does. Each part keeps its identity while nothing
+ * in it changed, so a graph is not built again for a card that only drew
+ * again.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @param {PetConfig | undefined} config - The card config
+ * @param {PetSnapshot} [previous] - The card's last snapshot
+ * @returns {PetSnapshot} The pets, what the graphs plot, and what to watch
+ */
+export const petSnapshot = (
+  hass: HomeAssistant,
+  config: PetConfig | undefined,
+  previous?: PetSnapshot,
+): PetSnapshot => {
+  const pets = kept(previous?.pets, herdKitties(hass, config?.pets));
+  const plotted = plottedFor(hass, config, pets, previous);
+  return kept(previous, { pets, plotted, watched: petEntities(pets, plotted) });
+};
+
+/**
+ * Works out what the robot card shows: the robot's entities, the household's
+ * pets where the card has room for them, the sensors its graphs plot and its
+ * stats. As {@link petSnapshot}, it is asked again only when the registries
+ * change, and keeps the identity of each part that did not.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @param {Config} config - The card config
+ * @param {RobotSnapshot} [previous] - The card's last snapshot
+ * @returns {RobotSnapshot} What the card reads, and what to watch
+ */
+export const robotSnapshot = (
+  hass: HomeAssistant,
+  config: Config,
+  previous?: RobotSnapshot,
+): RobotSnapshot => {
+  const duty = kept(previous?.duty, scoopDroppings(hass, config));
+  // the compact layout shows no pets; without `show_pets` only a graph still
+  // needs them, for its sensors and avatars
+  const wantsPets =
+    !!duty &&
+    !viewOf(config).compact &&
+    (switchOf(config, 'show_pets') ||
+      PET_METRICS.some(
+        (metric) => graphPresentation(config[metric]) !== 'off',
+      ));
+  const pets = kept(previous?.pets, wantsPets ? herdKitties(hass) : []);
+  const plotted = plottedFor(hass, config, pets, previous);
+  const stats = kept(
+    previous?.stats,
+    duty ? resolveStatSlots(config, duty) : [],
+  );
+  return kept(previous, {
+    ...(duty && { duty }),
+    pets,
+    plotted,
+    stats,
+    watched: [
+      ...(duty ? dutyEntityIds(duty) : []),
+      ...petEntities(pets, plotted),
+      config.cleaning_entity,
+    ],
+  });
+};

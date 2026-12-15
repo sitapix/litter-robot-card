@@ -3,7 +3,6 @@
  */
 
 import type { LocalizeFunc } from './common/translations/localize';
-import type { AreaRegistryEntry } from './data/area/area_registry';
 import type { DeviceRegistryEntry } from './data/device/device_registry';
 import type { EntityRegistryDisplayEntry } from './data/entity/entity_registry';
 import type { FrontendLocaleData } from './data/translation';
@@ -38,7 +37,6 @@ export interface ServiceCallRequest {
 export interface HomeAssistantRegistries {
   entities: Record<string, EntityRegistryDisplayEntry>;
   devices: Record<string, DeviceRegistryEntry>;
-  areas: Record<string, AreaRegistryEntry>;
 }
 
 export interface HomeAssistantInternationalization {
@@ -80,8 +78,7 @@ export interface HomeAssistantUI {
 }
 
 export interface HomeAssistant
-  extends
-    HomeAssistantRegistries,
+  extends HomeAssistantRegistries,
     HomeAssistantInternationalization,
     HomeAssistantApi,
     HomeAssistantFormatters,

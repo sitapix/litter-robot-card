@@ -15,9 +15,9 @@ export const settingRow = css`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
-  min-height: 48px;
-  font-size: 1rem;
+  gap: 0 var(--_lr-space-item);
+  min-block-size: 48px;
+  font-size: var(--_lr-type-callout);
   color: var(--primary-text-color);
 `;
 
@@ -34,7 +34,7 @@ export const settingFieldStates = css`
 
 /** Declarations for the line that says a setting could not be saved. */
 export const settingError = css`
-  font-size: 0.8125rem;
+  font-size: var(--_lr-type-footnote);
   color: var(--_lr-error);
 `;
 
@@ -42,11 +42,11 @@ export const groupStyles = css`
   details > summary {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 48px;
+    gap: var(--_lr-space-part);
+    min-block-size: 48px;
     ${summaryReset}
     color: var(--primary-text-color);
-    font-size: 1rem;
+    font-size: var(--_lr-type-callout);
     ${pressDim}
   }
   details > summary:active {
@@ -66,7 +66,7 @@ export const groupStyles = css`
   }
   .group-body {
     /* nested settings are indented, the way a disclosure group sets them */
-    padding-inline-start: 16px;
-    margin-block-end: 8px;
+    padding-inline-start: var(--_lr-space-group);
+    margin-block-end: var(--_lr-space-part);
   }
 `;

@@ -1,35 +1,9 @@
-## Description
+## Changes
 
-<!-- Provide a clear and concise description of what this PR changes or adds -->
-
-## Type of change
-
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
+<!-- Summarise what changes for users and link any related issues. Mention any required configuration changes. -->
 
 ## Testing
 
-<!-- Describe the tests you ran and how others can test your changes -->
+<!-- List the checks you ran, including pnpm pass. For layout or CSS changes, run pnpm e2e and include screenshots. For manual testing, mention the Home Assistant version and browsers. -->
 
-- [ ] Tested on Home Assistant version: <!-- Add version number -->
-- [ ] Tested on browser(s): <!-- List browsers -->
-
-## Screenshots
-
-<!-- If applicable, add screenshots to help explain your changes -->
-
-## Checklist
-
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my own code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have updated the documentation accordingly
-
-## Additional Notes
-
-<!-- Add any other context about the PR here -->
-
-> [!CAUTION]
-> Do not use the green merge buttons to merge into 'release' branch. Use the `/merge` command.
+<!-- Keep the branch rebased on main. Maintainers use the merge label for a fast-forward merge. -->

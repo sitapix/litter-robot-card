@@ -1,11 +1,11 @@
 import type { PetReport } from '@/types/types';
 import {
   cyclesFromHistory,
-  fetchActivityToday,
+  readActivity,
   visitsFromHistory,
 } from '@delegates/utils/visit-log';
 import type { HomeAssistant } from '@hass/types';
-import { expect } from 'chai';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('visit-log.ts', () => {
   const pets: PetReport[] = [
@@ -74,7 +74,7 @@ describe('visit-log.ts', () => {
     const visits = visitsFromHistory(
       {
         'sensor.ada_visits': [
-          // state at the start of the window: already 3, not a visit
+          // state at the start of the window: 3 visits from before it
           { s: '3', lu: 100 },
           // midnight reset
           { s: '0', lu: 200 },
@@ -163,9 +163,23 @@ describe('visit-log.ts', () => {
     ).to.deep.equal([]);
   });
 
+  it('counts LR3 completion and drawer codes once and LR4 returning straight to idle or full', () => {
+    for (const end of ['ccc', 'df1', 'df2', 'dfs', 'rdy']) {
+      const states = ['ccp', 'csi', 'ccp', end, 'rdy'].map((s, lu) => ({
+        s,
+        lu,
+      }));
+      expect(cyclesFromHistory(states, 0), end).to.deep.equal([3000]);
+    }
+    for (const end of ['sdf', 'pd', 'br', 'otf', 'offline']) {
+      const states = ['ccp', end, 'rdy'].map((s, lu) => ({ s, lu }));
+      expect(cyclesFromHistory(states, 0), end).to.be.empty;
+    }
+  });
+
   it('merges visits and finished cycles, most recent first', async () => {
-    const start = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000);
-    const history: Record<string, object[]> = {
+    const start = 1_765_238_400;
+    const callWS = vi.fn().mockResolvedValue({
       'sensor.ada_visits': [
         { s: '0', lu: start },
         { s: '1', lu: start + 1 },
@@ -174,32 +188,27 @@ describe('visit-log.ts', () => {
         { s: 'ccp', lu: start + 2 },
         { s: 'rdy', lu: start + 3 },
       ],
-    };
-    // the pets' counters and the robot's status are read apart, so two
-    // robots' cards share the read of the pets
-    const asked: string[][] = [];
-    const hass = {
-      callWS: (message: { entity_ids: string[] }) => {
-        asked.push(message.entity_ids);
-        return Promise.resolve(
-          Object.fromEntries(
-            message.entity_ids.flatMap((id) =>
-              history[id] ? [[id, history[id]]] : [],
-            ),
-          ),
-        );
-      },
-    } as unknown as HomeAssistant;
+    });
 
     expect(
-      await fetchActivityToday(hass, pets, 'sensor.robot_status'),
+      await readActivity(
+        { callWS } as unknown as HomeAssistant,
+        pets,
+        'sensor.robot_status',
+        start * 1000,
+      ),
     ).to.deep.equal([
       { kind: 'cycle', time: (start + 3) * 1000 },
       { kind: 'visit', time: (start + 1) * 1000, petIndex: 0 },
     ]);
-    expect(asked).to.deep.equal([
-      ['sensor.ada_visits', 'sensor.bo_visits'],
-      ['sensor.robot_status'],
-    ]);
+    expect(callWS).toHaveBeenCalledOnce();
+    expect(callWS.mock.calls[0]![0]).to.deep.include({
+      start_time: new Date(start * 1000).toISOString(),
+      entity_ids: [
+        'sensor.ada_visits',
+        'sensor.bo_visits',
+        'sensor.robot_status',
+      ],
+    });
   });
 });

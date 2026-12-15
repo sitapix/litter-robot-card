@@ -1,5 +1,5 @@
 import { capitalizeFirstLetter } from '@hass/common/string/capitalize-first-letter';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('capitalize-first-letter.ts', () => {
   it('capitalizes the first character', () => {

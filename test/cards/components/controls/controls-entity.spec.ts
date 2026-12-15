@@ -1,8 +1,12 @@
-import { LitterRobotControlsEntity } from '@cards/components/controls/controls-entity';
+import {
+  controlsLabel,
+  type LitterRobotControlsEntity,
+} from '@cards/components/controls/controls-entity';
+import { deviceControls } from '@common/device-controls';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html } from 'lit';
+import { describe, expect, it } from 'vitest';
 
 describe('controls-entity.ts (LitterRobotControlsEntity)', () => {
   const hass = {
@@ -11,7 +15,7 @@ describe('controls-entity.ts (LitterRobotControlsEntity)', () => {
     },
   } as unknown as HomeAssistant;
 
-  it('renders nothing when no control entity ids are set', async () => {
+  it('waits for the controller to supply the trigger label', async () => {
     const el = await fixture<LitterRobotControlsEntity>(
       html`<litter-robot-controls-entity
         .hass=${hass}
@@ -25,8 +29,7 @@ describe('controls-entity.ts (LitterRobotControlsEntity)', () => {
   it('offers the device controls from the more button', async () => {
     const el = await fixture<LitterRobotControlsEntity>(
       html`<litter-robot-controls-entity
-        .hass=${hass}
-        .duty=${{ name: 'Laundry', globe_light: 'select.globe' }}
+        .label=${controlsLabel('Laundry')}
       ></litter-robot-controls-entity>`,
     );
     const trigger = el.shadowRoot!.querySelector<HTMLButtonElement>('button')!;
@@ -43,11 +46,20 @@ describe('controls-entity.ts (LitterRobotControlsEntity)', () => {
   });
 
   it('renders the rows in a labelled settings view with a close button', async () => {
+    const duty = {
+      name: 'Laundry',
+      globe_light: 'select.globe',
+      globe_brightness: 'number.globe_b',
+      brightness_level: 'number.panel_b',
+      cycle_delay: 'number.cycle',
+      panel_lockout: 'switch.panel_lockout',
+    };
     const el = await fixture<LitterRobotControlsEntity>(
       html`<litter-robot-controls-entity
         panel
         .hass=${hass}
-        .duty=${{ name: 'Laundry', globe_light: 'select.globe', globe_brightness: 'number.globe_b', brightness_level: 'number.panel_b', cycle_delay: 'number.cycle', panel_lockout: 'switch.panel_lockout' }}
+        .duty=${duty}
+        .controls=${deviceControls(duty, hass.states)}
       ></litter-robot-controls-entity>`,
     );
     const section = el.shadowRoot!.querySelector('section')!;

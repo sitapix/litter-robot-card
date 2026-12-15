@@ -1,12 +1,16 @@
 import {
+  type CardHelpers,
   getCardHelpers,
   resetCardHelpersForTests,
   resolveCardHelpers,
   setCardHelpers,
-  type CardHelpers,
 } from '@hass/helpers/card-helpers';
-import { expect } from 'chai';
-import { stub } from 'sinon';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const cardHelpers = (): CardHelpers => ({
+  createCardElement: vi.fn(),
+  createRowElement: vi.fn(),
+});
 
 describe('card-helpers.ts', () => {
   afterEach(() => {
@@ -26,32 +30,26 @@ describe('card-helpers.ts', () => {
   });
 
   it('setCardHelpers / getCardHelpers round-trip', () => {
-    const helpers = {
-      createRowElement: () => document.createElement('div'),
-      createHuiElement: () => document.createElement('div'),
-    } as unknown as CardHelpers;
+    const helpers = cardHelpers();
 
     setCardHelpers(helpers);
     expect(getCardHelpers()).to.equal(helpers);
   });
 
   it('resolveCardHelpers shares one in-flight load across callers', async () => {
-    const mockHelpers = {
-      createRowElement: () => document.createElement('div'),
-      createHuiElement: () => document.createElement('div'),
-    } as unknown as CardHelpers;
+    const mockHelpers = cardHelpers();
 
     let finish!: (h: CardHelpers) => void;
     const pending = new Promise<CardHelpers>((resolve) => {
       finish = resolve;
     });
 
-    const loader = stub().returns(pending);
+    const loader = vi.fn().mockReturnValue(pending);
 
     const p1 = resolveCardHelpers(loader);
     const p2 = resolveCardHelpers(loader);
 
-    expect(loader.calledOnce).to.be.true;
+    expect(loader).toHaveBeenCalledOnce();
 
     finish(mockHelpers);
 
@@ -62,21 +60,15 @@ describe('card-helpers.ts', () => {
   });
 
   it('resolveCardHelpers returns immediately when helpers already set', async () => {
-    const mockHelpers = {
-      createRowElement: () => document.createElement('div'),
-      createHuiElement: () => document.createElement('div'),
-    } as unknown as CardHelpers;
+    const mockHelpers = cardHelpers();
 
     setCardHelpers(mockHelpers);
 
-    const loader = stub().resolves({
-      createRowElement: () => document.createElement('span'),
-      createHuiElement: () => document.createElement('span'),
-    } as unknown as CardHelpers);
+    const loader = vi.fn();
 
     const result = await resolveCardHelpers(loader);
 
-    expect(loader.called).to.be.false;
+    expect(loader).not.toHaveBeenCalled();
     expect(result).to.equal(getCardHelpers());
   });
 });

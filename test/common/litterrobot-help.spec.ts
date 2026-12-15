@@ -4,7 +4,7 @@ import {
   litterRobotStatusPresentation,
   needsAttention,
 } from '@common/litterrobot-status';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 const STATUS_CODES = [
   'br',
@@ -75,9 +75,19 @@ describe('litterrobot-help.ts', () => {
       );
     });
 
+    it('links the matching LR3 and LR4 fault guides', () => {
+      for (const family of ['lr3', 'lr4'] as const) {
+        for (const code of ['br', 'csf', 'pd', 'dfs']) {
+          expect(litterRobotHelpUrl(code, family), code).to.contain(
+            `litter-robot-${family.slice(-1)}-`,
+          );
+        }
+      }
+    });
+
     it('returns nothing when no article names the fault', () => {
       expect(litterRobotHelpUrl('dfs', 'lr5')).to.be.undefined;
-      expect(litterRobotHelpUrl('br', 'lr4')).to.be.undefined;
+      expect(litterRobotHelpUrl('p', 'lr4')).to.be.undefined;
     });
   });
 });

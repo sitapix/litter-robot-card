@@ -1,5 +1,5 @@
 import { assertConfig, assertPetConfig } from '@/config/validate';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('validate.ts', () => {
   const robot = (config: unknown) => () => assertConfig(config);
@@ -59,14 +59,11 @@ describe('validate.ts', () => {
       'The setting color must be one of: white, black.',
     );
     expect(robot({ ...base, layout: 'tiny' })).to.throw(
-      'The setting layout must be one of: full, mini.',
+      'The setting layout must be one of: full, compact.',
     );
-    expect(robot({ ...base, layout: 'mini' })).not.to.throw();
+    expect(robot({ ...base, layout: 'compact' })).not.to.throw();
     expect(robot({ ...base, show_pets: 'yes' })).to.throw(
       'The setting show_pets must be true or false.',
-    );
-    expect(robot({ ...base, animate_cleaning: 1 })).to.throw(
-      'The setting animate_cleaning must be true or false.',
     );
     expect(robot({ ...base, stats: 'status' })).to.throw(
       'The setting stats must be a list.',
@@ -79,7 +76,7 @@ describe('validate.ts', () => {
     );
     expect(robot({ ...base, artwork: 'lr5-pro' })).not.to.throw();
     expect(robot({ ...base, picture: 'huge' })).to.throw(
-      'The setting picture must be one of: auto, large, small, none.',
+      'The setting picture must be one of: large, medium, small, none.',
     );
     expect(robot({ ...base, picture: 'none' })).not.to.throw();
     expect(robot({ ...base, picture_side: 'right' })).to.throw(
@@ -98,24 +95,23 @@ describe('validate.ts', () => {
       'The setting hopper_status must be one of: attention, always.',
     );
     expect(robot({ ...base, controls_style: 'drawer' })).to.throw(
-      'The setting controls_style must be one of: card, auto, popover, sheet.',
+      'The setting controls_style must be one of: card, popup, popover, sheet.',
     );
     expect(robot({ ...base, controls_style: 'sheet' })).not.to.throw();
-    expect(robot({ ...base, ramp: 'auto' })).to.throw(
-      'The setting ramp must be one of: none, match, white, black.',
-    );
-    expect(robot({ ...base, ramp: 'match' })).not.to.throw();
     expect(robot({ ...base, levels: 'tall' })).to.throw(
       'The setting levels must be one of: stacked, side_by_side.',
     );
     expect(robot({ ...base, gauges: 'dials' })).to.throw(
       'The setting gauges must be one of: bars, tanks.',
     );
-    expect(robot({ ...base, actions: 'off' })).to.throw(
-      'The setting actions must be one of: auto, shown, hidden.',
+    expect(robot({ ...base, show_actions: 'hidden' })).to.throw(
+      'The setting show_actions must be true or false.',
+    );
+    expect(robot({ ...base, picture: 'auto' })).to.throw(
+      'The setting picture must be one of: large, medium, small, none.',
     );
     expect(robot({ ...base, details: 'open' })).to.throw(
-      'The setting details must be one of: collapsed, expanded.',
+      'The setting details must be one of: sheet, collapsed, expanded.',
     );
     expect(robot({ ...base, title: 5 })).to.throw(
       'The setting title must be text.',

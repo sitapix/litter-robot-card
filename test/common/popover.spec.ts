@@ -1,12 +1,11 @@
 import {
   backCurve,
   isCompact,
-  letsGo,
   openingCurve,
   placePopover,
   thrownCurve,
 } from '@common/popover';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 const box = (left: number, top: number, size = 44) => ({
   left,
@@ -80,22 +79,6 @@ describe('popover.ts', () => {
     expect(isCompact(390, 844)).to.be.true;
     expect(isCompact(844, 390)).to.be.true;
     expect(isCompact(1024, 768)).to.be.false;
-  });
-
-  describe('letsGo', () => {
-    it('goes when pulled past half way', () => {
-      expect(letsGo(260, 500, 0)).to.be.true;
-      expect(letsGo(120, 500, 0)).to.be.false;
-    });
-
-    it('goes when flicked, however short the pull', () => {
-      expect(letsGo(40, 500, 1)).to.be.true;
-    });
-
-    it('stays when the finger was heading back up', () => {
-      expect(letsGo(260, 500, -0.5)).to.be.false;
-      expect(letsGo(0, 500, 2)).to.be.false;
-    });
   });
 
   describe('springs', () => {

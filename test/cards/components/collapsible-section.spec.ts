@@ -1,7 +1,7 @@
 import { LitterRobotCollapsibleSection } from '@cards/components/collapsible-section';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import type { TemplateResult } from 'lit';
+import { describe, expect, it } from 'vitest';
 
 describe('collapsible-section.ts (LitterRobotCollapsibleSection)', () => {
   it('renders an ha-expansion-panel with the given header', async () => {

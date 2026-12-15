@@ -1,74 +1,71 @@
 # Configuration options
 
-| Option             | Type     | Description                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device_id`        | string   | **Required.** Home Assistant device id for the Litter-Robot.                                                                                                                                                                                                                                                                                                                                              |
-| `title`            | string   | Optional. Overrides the card heading; defaults to the device name.                                                                                                                                                                                                                                                                                                                                        |
-| `cleaning_entity`  | string   | Optional. Entity (`input_boolean`, `alert`, `binary_sensor`, or `switch`) whose active state shows a "needs cleaning" header badge. See [Cleaning reminder](CLEANING-REMINDER.md).                                                                                                                                                                                                                        |
-| `layout`           | string   | Optional. `full` (default) is the whole card; `mini` is the name, status and levels for wall-mount and small dashboards. See [Mini layout](#mini-layout) below.                                                                                                                                                                                                                                           |
-| `picture`          | string   | Optional. The robot picture: `auto` (default) is `large` on the full card and `none` on mini; `large` puts it down one side with the levels stacked beside it; `small` is a thumbnail beside the name; `none` leaves it out. Mini has room for the thumbnail only, so it draws `large` as `small`. A full card narrower than about 336px always shows the thumbnail. See [Layout and picture](LAYOUT.md). |
-| `picture_side`     | string   | Optional. Side a `large` picture takes: `start` (default) or `end`. That is left and right on a left-to-right dashboard; a right-to-left one mirrors them.                                                                                                                                                                                                                                                |
-| `artwork`          | string   | Optional. Robot shown in the picture: `auto` (default) for the device's own model, or `lr3`, `lr4`, `lr5`, `lr5-pro` or `lre` to show another. Only the picture changes: the ramp, LitterHopper artwork and globe animation follow the robot shown, and everything else follows the real one.                                                                                                             |
-| `color`            | string   | Optional. Robot artwork color: `white` (default) or `black`.                                                                                                                                                                                                                                                                                                                                              |
-| `ramp`             | string   | Optional. Ramp drawn in the robot picture for Litter-Robot 4, 5 and 5 Pro: `none` (default) for the built-in step only, `match` for a ramp matching the robot color, or `white` or `black` to set the ramp color independently.                                                                                                                                                                           |
-| `hopper_artwork`   | string   | Optional. LitterHopper shown in the LR4, LR5 and LR5 Pro picture. `auto` (default) follows a connection reading, or a fitted hopper status when the connection sensor is absent. Unconfirmed installations start bare. Choose `installed` or `none` to set the picture yourself. Works independently of `ramp` and of `hopper_status`.                                                                    |
-| `animate_cleaning` | boolean  | Optional. Turn the globe in the picture while the robot cleans: a standard Litter-Robot 5, on the full card only. Defaults to `false`. See [Animate the globe while cleaning](LAYOUT.md#animate-the-globe-while-cleaning).                                                                                                                                                                                |
-| `gauges`           | string   | Optional. How the full card draws the litter and waste levels: `bars` (default) or `tanks`, a globe and a bin as the Whisker app draws them. Mini keeps the bars.                                                                                                                                                                                                                                         |
-| `levels`           | string   | Optional. Levels on the mini layout without a picture: `stacked` (default) puts one above the other, each with its reading; `side_by_side` puts both on one line on a card 360px or wider, for a shorter card.                                                                                                                                                                                            |
-| `actions`          | string   | Optional. **Start cycle**, **Mark drawer empty** and the ⋯ Device controls button: `auto` (default) shows them on the full card and hides them on mini; `shown` or `hidden` sets them for either layout.                                                                                                                                                                                                  |
-| `controls_style`   | string   | Optional. Where the ⋯ button opens Device controls: `card` (default) over the card, `auto` a sheet on phones and a popover on larger screens, `popover` or `sheet` always that one. See [Device controls](#device-controls) below.                                                                                                                                                                        |
-| `button_style`     | string   | Optional. How the main action button is drawn: `tinted` (default) is grey like the other button, with its label in the accent colour; `filled` has the accent colour as its background with a white label.                                                                                                                                                                                                |
-| `hopper_status`    | string   | Optional. When the LitterHopper's state shows beside the robot's status: `attention` (default) only when it needs you, `always` whatever its state. See [LitterHopper badge](../FEATURES.md#litterhopper-badge).                                                                                                                                                                                          |
-| `details`          | string   | Optional. Whether the **Details** row (pets, today's visits, graphs and stats) starts `collapsed` (default) or `expanded`. The full card only.                                                                                                                                                                                                                                                            |
-| `show_pets`        | boolean  | Optional. List each pet in the details with its visits and weight, and today's visits. Defaults to `true`.                                                                                                                                                                                                                                                                                                |
-| `stats`            | string[] | Optional. Stats in the details, in display order. An empty list shows none. See [Stats](#stats) below.                                                                                                                                                                                                                                                                                                    |
-| `weight`           | object   | Optional. Pet weight graph options. See [Pet weight graph](#pet-weight-graph) below.                                                                                                                                                                                                                                                                                                                      |
-| `visits`           | object   | Optional. Pet visits graph options (daily litter box visits per cat). See [Pet visits graph](#pet-visits-graph) below.                                                                                                                                                                                                                                                                                    |
+| Option                 | Type     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device_id`            | string   | **Required.** Home Assistant device id for the Litter-Robot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `title`                | string   | Optional. Overrides the card heading; defaults to the device name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `cleaning_entity`      | string   | Optional. Entity (`input_boolean`, `alert`, `binary_sensor`, or `switch`) whose active state shows a "needs cleaning" header badge. See [Cleaning reminder](CLEANING-REMINDER.md).                                                                                                                                                                                                                                                                                                                                                                        |
+| `layout`               | string   | Optional. `full` (default) is the whole card; `compact` is the name, status and levels for wall-mount and small dashboards. See [Compact layout](#compact-layout) below.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `picture`              | string   | Optional. The robot picture. Left out, it is `large` on the full card and `none` on Compact. `large` puts it down one side with the levels stacked beside it; `medium` sets it at the start of the card with the name and the stacked levels beside it, at a size between the two; `small` is a thumbnail beside the name; `none` leaves it out. Compact only has room for the thumbnail, so the card draws `large` and `medium` as `small` there. A full card narrower than about 336px always shows the thumbnail. See [Layout and picture](LAYOUT.md). |
+| `picture_side`         | string   | Optional. The side a `large` picture takes: `start` (default) or `end`, meaning left and right on a left-to-right dashboard. A right-to-left dashboard mirrors them.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `artwork`              | string   | Optional. Robot shown in the picture: `auto` (default) for the device's own model, or `lr3`, `lr4`, `lr5`, `lr5-pro` or `lre` to show another. This changes the picture only: the LitterHopper artwork goes with the robot shown, and everything else comes from the real one.                                                                                                                                                                                                                                                                            |
+| `color`                | string   | Optional. Robot artwork color: `white` (default) or `black`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `hopper_artwork`       | string   | Optional. LitterHopper shown in the LR4, LR5 and LR5 Pro picture. `auto` (default) follows the hopper connection sensor or, without that sensor, a hopper status that reports one fitted. Until a reading confirms a hopper, the picture shows none. Choose `installed` or `none` to set the picture yourself. Separate from `hopper_status`.                                                                                                                                                                                                             |
+| `gauges`               | string   | Optional. Choose `bars` or `tanks` (a globe for litter and a bin for waste). The full layout defaults to `bars` and Compact defaults to `tanks`.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `levels`               | string   | Optional. On Compact with `gauges: bars` and no picture, `stacked` (default) puts one bar above the other. Use `side_by_side` to keep the two bars together wherever they fit. In narrow columns the readings sit below their labels. Tanks share a line whenever they fit.                                                                                                                                                                                                                                                                               |
+| `show_actions`         | boolean  | Optional. Show the **Start cycle** and **Mark drawer empty** buttons on the card. Hidden, they sit in the ⋯ device controls instead. Left out, the full card shows them and Compact hides them.                                                                                                                                                                                                                                                                                                                                                           |
+| `show_controls`        | boolean  | Optional. Show the ⋯ Device controls button. Left out, the full card shows it and Compact hides it.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `controls_style`       | string   | Optional. Where the ⋯ button opens Device controls: `card` (default) over the card, `popup` a sheet on phones and a popover on larger screens, `popover` or `sheet` always that one. See [Device controls](#device-controls) below.                                                                                                                                                                                                                                                                                                                       |
+| `button_style`         | string   | Optional. How the card draws the main action button: `tinted` (default) is grey like the other button, with its label in the accent colour; `filled` has the accent colour as its background with a white label.                                                                                                                                                                                                                                                                                                                                          |
+| `hopper_status`        | string   | Optional. The LitterHopper has its own line below the robot’s status. Choose `attention` (default) for warnings and faults or `always` for all states. See [LitterHopper badge](../FEATURES.md#litterhopper-badge).                                                                                                                                                                                                                                                                                                                                       |
+| `show_timing`          | boolean  | Show the estimated time until cleaning and the end of an active sleep window when available. Defaults to `true`.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `show_filter_reminder` | boolean  | Show **Replace filter** when the reported replacement time arrives. Defaults to `true`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `details`              | string   | On Full, open activity and details in a `sheet` (default) over the dashboard, or inline. Choose `collapsed` to start inline details closed or `expanded` to start them open.                                                                                                                                                                                                                                                                                                                                                                              |
+| `show_activity`        | boolean  | Show today’s completed cycles and visits from the listed pets on Full. Defaults to `true`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `show_pets`            | boolean  | List pets with their visits and weight. Setting this to `false` also hides individual visits. Completed cycles remain available. Defaults to `true`.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `stats`                | string[] | Optional [stats](#stats) in display order. No stats appear until you choose them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `weight`               | object   | Optional. Pet weight graph options. See [Pet weight graph](#pet-weight-graph) below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `visits`               | object   | Optional. Pet visits graph options (daily litter box visits per cat). See [Pet visits graph](#pet-visits-graph) below.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-### Robot picture
+## Robot picture
 
-In the card editor, open **Robot picture**. In the demo, open **Picture**. Choose the robot model and **Robot color**, then use **Ramp** on a Litter-Robot 4, 5, or 5 Pro. On the mini layout, choose the small picture to see these choices.
+In the card editor, open **Robot picture**. In the demo, open **Picture**. Choose the robot model and **Robot color**, then set **LitterHopper artwork** for a Litter-Robot 4, 5, or 5 Pro. On the compact layout, choose the small picture to see these choices.
 
-| Ramp choice        | What the picture shows                        |
-| ------------------ | --------------------------------------------- |
-| Built-in step only | The robot with its standard step.             |
-| Match robot color  | A ramp that follows the selected robot color. |
-| White ramp         | A white ramp on either robot color.           |
-| Black ramp         | A black ramp on either robot color.           |
+[Try a black Litter-Robot 4 in the demo.](../demo/#tab=picture&model=lr4&color=black)
 
-[Try a black Litter-Robot 4 with a white ramp in the demo.](https://sitapix.github.io/litter-robot-card/demo/#tab=picture&model=lr4&color=black&ramp=white)
+## Device controls
 
-### Device controls
+By default, ⋯ opens **Device controls** over the card. The card stays the same height. Scroll inside it to reach the remaining settings. To open settings in a separate layer, use `controls_style`.
 
-By default the ⋯ button turns the card over to its **Device controls**. With `controls_style` they open in a layer of their own and the card stays as it is underneath.
+With `show_actions: false` and `show_controls: true`, the actions move into ⋯. Turn both off for a display without action buttons. **Mark drawer empty** appears only when the robot has a reset button for the drawer.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-controls_style: auto
+controls_style: popup
 ```
 
 | Value     | Opens                                                 |
 | --------- | ----------------------------------------------------- |
 | `card`    | Over the card (default).                              |
-| `auto`    | A sheet on a phone, a popover on a tablet or desktop. |
+| `popup`   | A sheet on a phone, a popover on a tablet or desktop. |
 | `popover` | Always a popover.                                     |
 | `sheet`   | Always a sheet.                                       |
 
-- The popover stands beside the ⋯ button: below it where there is room, otherwise above or to a side, shortened and scrolling if it has to be. Click outside it, press Escape or use its close button to dismiss it. Where no side has room it sits at the foot of the screen.
-- The sheet rises from the foot of the screen. Pull it down by its title, or from the list once that is at its top, and let go: past half way, or flicked, it goes; otherwise it springs back.
+- The popover opens beside the ⋯ button: below it if there is room, otherwise above it or to one side, shortened to fit and scrolling when it has to. If no side has room, it sits at the foot of the screen. To dismiss it, click outside it, press Escape or use its close button.
+- The sheet rises from the foot of the screen. To dismiss it, pull it down by its title, or by the list once the list is scrolled to its top, and let go. If you pulled it past half way or flicked it, the sheet closes; otherwise it springs back.
 
-A layer of its own suits the mini layout and short cards, where the controls would otherwise have little room.
+A separate layer suits the compact layout and short cards, which leave the controls little room on the card itself.
 
-### Theming
+## Theming
 
-The card takes its text and background colours from your Home Assistant theme. Three more variables are its own, for a theme to set:
+The card takes its text and background colours from your Home Assistant theme. A theme can also set three variables of the card's own:
 
-| Variable                       | What it changes                                                                                                    | Default                                                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `litter-robot-accent-color`    | The accent: the main action button's label (its fill with `button_style: filled`), links, sliders and focus rings. | System blue: `#005cc8` on a light theme, `#0091ff` on a dark one (`#5cb8ff` with increased contrast). The filled button uses `#1e6ef4`. |
-| `litter-robot-on-accent-color` | Text drawn on the accent fill: the filled main button's label, and a row while it has keyboard focus.              | `#fff`                                                                                                                                  |
-| `litter-robot-card-radius`     | The card's corner radius.                                                                                          | `40px` where the browser draws continuous (iOS-style) corners, `24px` elsewhere.                                                        |
+| Variable                       | What it changes                                                                                                    | Default                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `litter-robot-accent-color`    | The accent: the main action button's label (its fill with `button_style: filled`), links, sliders and focus rings. | `#005cc8` on a light theme, `#0091ff` on a dark one (`#5cb8ff` with increased contrast). The filled button uses `#1e6ef4`. |
+| `litter-robot-on-accent-color` | Text drawn on the accent fill: the filled main button's label, and a row while it has keyboard focus.              | `#fff`                                                                                                                     |
+| `litter-robot-card-radius`     | The card's corner radius.                                                                                          | `40px` where the browser draws continuous corners, `24px` elsewhere.                                                       |
 
 Set them in a theme like any other theme variable, without the leading `--`:
 
@@ -80,60 +77,72 @@ Litter-Robot orange:
   litter-robot-card-radius: 16px
 ```
 
-Pick a theme for one dashboard view or for your profile as usual. A theme with light and dark `modes` can give each its own accent. The card's other custom properties are internal and may change between versions; only these three are meant to be set.
+Apply the theme to one dashboard view or to your profile as usual. A theme with light and dark `modes` can give each mode its own accent. Set only these three: the card's other custom properties are internal and may change between versions.
 
-## Mini layout
+## Compact layout
 
-![The mini layout in light mode, and in dark mode with the small picture and the action buttons](../assets/mini.webp)
+![The compact layout in light mode, and in dark mode with the small picture and the action buttons](../assets/compact.webp)
 
-Set `layout: mini` for a compact, low-profile card built for wall-mount and small dashboards:
+Choose **Compact** for a quick view of the robot on a wall tablet or shared dashboard.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-layout: mini
+layout: compact
 ```
 
-The mini card keeps the **device name**, with the status text and icon on a line under it — plus the [cleaning](CLEANING-REMINDER.md) and LitterHopper badges when configured — and the **litter and waste gauges**, which stretch to the full card width.
+Compact is a layout of the robot card. It shows the name, status and available gauges. The litter globe and waste bin sit below the heading on small cards and beside it on cards at least 680 px wide. The gauges stack when they need more room. The card also shows [cleaning reminders](CLEANING-REMINDER.md) and LitterHopper updates when configured.
 
-Set `picture: small` to keep a small robot picture at the leading edge, and `actions: shown` for **Start cycle**, **Mark drawer empty**, and the Device controls menu:
+**Last seen** appears below **Offline** when the robot reports a time. Compact makes room for that line only while it’s visible. Hover over a status for troubleshooting advice, or use Full to keep the instructions visible.
+
+Set `picture: small` to keep a small robot picture at the leading edge, `show_actions: true` for **Start cycle** and **Mark drawer empty**, and `show_controls: true` for the ⋯ Device controls button:
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-layout: mini
+layout: compact
 picture: small
-actions: shown
+show_actions: true
+show_controls: true
 ```
 
-Without a picture, `levels: side_by_side` puts both levels on one line for a shorter card.
+Choose **Bars** under **Level gauges** or set `gauges: bars` to use bars. Without a picture, you can also [put the bars side by side](LAYOUT.md#levels-side-by-side-in-compact).
 
-Omitted in mini: the details (pets, today's visits, both pet graphs and the stats), and the `tanks` gauges. Because those do nothing here, the visual editor hides their options while the layout is mini.
+Compact leaves out the details, so the visual editor hides the settings for pets, today's visits, graphs and stats.
 
-Want the full card without the tall robot picture instead? Use [`picture: none`](LAYOUT.md#without-the-picture).
+For the full card without the tall robot picture, use [`picture: none`](LAYOUT.md#without-the-picture).
 
-### Stats
+## Activity and timing
+
+Tap the row below the levels to open the sheet. **Today** lists the latest events first. A completed cycle comes from this robot’s recorded change from cleaning to a settled state. Visits come from the household’s pet counters, which can cover multiple robots. The list starts at midnight in Home Assistant’s time zone. The card reads history only while the list is open.
+
+To show just the robot’s cycles, set `show_pets: false` and leave graphs and stats off. To remove the row, also set `show_activity: false`.
+
+While the robot waits after a visit, the card estimates minutes remaining from the start of the wait and the cycle delay. If the delay changes during the wait, the estimate expires, or the readings are missing, the card says **Waiting to clean**. During sleep, it shows the reported end time only while that time is still ahead. Turn off `show_timing` to keep the short status.
+
+## Stats
 
 Values for `stats`:
 
+- `pet_weight`
+- `next_filter_replacement`
 - `scoops_saved`
 - `total_cycles`
 - `status_changed`
 - `last_seen`
-- `pet_weight`
 - `status`
 - `litter_level`
 - `waste_drawer`
 - `hopper_status`
 - `hopper_connected`
 
-`hopper_status` and `hopper_connected` appear when the LitterHopper entities are available on an LR4 or LR5.
+The editor offers only stats the selected robot reports. For example, `hopper_status` and `hopper_connected` appear when the robot reports those LitterHopper entities. Set `stats: []` to hide every stat. When activity, the pet list and graphs are also off, the row disappears.
 
-More detail in [Stats](STATS.md).
+See [Stats](STATS.md) for more on each.
 
-### Pet weight graph
+## Pet weight graph
 
-Weight history is optional in **Activity & details**. In the card editor, open **Weight history** and set **Display** to **7-day trend**. Each pet gets a line showing daily average weights for the last seven completed days. Tap a pet for dates and exact readings. Missing readings leave a gap.
+Weight history is an optional part of **Activity & details**. To show it, open **Weight history** in the card editor and set **Display** to **7-day trend**. The card draws a line for each pet with its daily average weight over the last seven completed days, leaving a gap wherever a reading is missing. Tap a pet for dates and exact readings.
 
 Choose **History graph** or **Statistics graph** for Home Assistant's own charts. In YAML, `presentation` sets the display:
 
@@ -142,7 +151,7 @@ weight:
   presentation: trend
 ```
 
-The `weight` settings are listed below. A setting not in this list is refused, so a typo shows as an error rather than being ignored.
+The `weight` section takes the settings below. The card refuses a setting it doesn't know, so a typo shows as an error.
 
 | Key             | Type     | Display             | Description                                                                                                                  |
 | --------------- | -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -152,11 +161,11 @@ The `weight` settings are listed below. A setting not in this list is refused, s
 | `hide_names`    | boolean  | history, statistics | Optional. History graph: hide entity names. Statistics graph: hide the legend. Defaults to `false`.                          |
 | `hours_to_show` | number   | history             | Optional. Hours of history to show. Defaults to `168` (7 days).                                                              |
 | `days_to_show`  | number   | statistics          | Optional. Days of statistics to show. Defaults to `30`.                                                                      |
-| `period`        | string   | statistics          | Defaults to `day`. Also accepts `auto`, `5minute`, `hour`, `week`, or `month`.                                               |
-| `stat_types`    | string[] | statistics          | Defaults to `mean`, `max`, and `min`. Also accepts `state`, `change`, and `sum`.                                             |
+| `period`        | string   | statistics          | Optional. Defaults to `day`. Also accepts `auto`, `5minute`, `hour`, `week`, or `month`.                                     |
+| `stat_types`    | string[] | statistics          | Optional. Defaults to `mean`, `max`, and `min`. Also accepts `state`, `change`, and `sum`.                                   |
 | `chart_type`    | string   | statistics          | Optional. Chart style: `line` (default), `line-stack`, `bar`, or `bar-stack`.                                                |
 
-#### History graph
+### History graph
 
 ![Pet weight history graph](../assets/history.webp)
 
@@ -171,9 +180,9 @@ weight:
   hours_to_show: 168
 ```
 
-#### Statistics graph
+### Statistics graph
 
-Plots long-term statistics, which is ideal for spotting weight trends over weeks or months.
+Plots long-term statistics, so you can spot weight trends over weeks or months.
 
 ![Pet weight statistics graph](../assets/statistics.webp)
 
@@ -208,13 +217,13 @@ weight:
     - mean
 ```
 
-### Pet visits graph
+## Pet visits graph
 
 Choose **7-day trend** in the editor's **Visit history** section to show each pet's daily counts as bars. The total covers the recorded days. A short dash marks a recorded zero, and a gap marks a missing day. Tap a pet to see each date and its reading.
 
-**Statistics graph** opens Home Assistant's statistics chart. Its default is stacked daily bars using the change in each pet's `visits_today` counter. **History graph** plots the counters themselves.
+**Statistics graph** shows Home Assistant's statistics chart, by default as stacked daily bars of the change in each pet's `visits_today` counter. **History graph** plots the counters themselves.
 
-The `visits` settings are listed below. As with `weight`, a setting not in this list is refused.
+The `visits` section takes the settings below. As with `weight`, the card refuses a setting it doesn't know.
 
 | Key             | Type     | Display             | Description                                                                                                                    |
 | --------------- | -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -229,7 +238,7 @@ The `visits` settings are listed below. As with `weight`, a setting not in this 
 | `stat_types`    | string[] | statistics          | Optional. Statistic series to plot: `change` (default) or `sum`.                                                               |
 | `chart_type`    | string   | statistics          | Optional. Chart style: `bar-stack` (default), `bar`, `line`, or `line-stack`.                                                  |
 
-Enable weekly visit history using the auto-detected pets.
+Turn on the 7-day visit trend for the auto-detected pets:
 
 ```yaml
 type: custom:litter-robot-card
@@ -252,9 +261,9 @@ visits:
   chart_type: bar
 ```
 
-Use plain `bar` (as above) to give each cat its own bar instead of stacking them.
+Use plain `bar` (as above) to give each cat its own bar.
 
-Hide it entirely:
+Turn the graph off:
 
 ```yaml
 type: custom:litter-robot-card
@@ -263,9 +272,9 @@ visits:
   presentation: off
 ```
 
-#### Whole-number axis
+### Whole-number axis
 
-Visits are whole numbers, but when your busiest day is only 1–3 visits, Home Assistant's graph can label the axis `0.5`, `1.5` and so on. Turn on `whole_numbers` to keep the labels on whole numbers:
+Visits are whole numbers, but if your busiest day has 1–3 visits, Home Assistant's graph can label the axis `0.5`, `1.5` and so on. Turn on `whole_numbers` to keep the labels on whole numbers:
 
 ```yaml
 type: custom:litter-robot-card
@@ -275,11 +284,11 @@ visits:
   whole_numbers: true
 ```
 
-The axis then starts at 0 and always goes up to at least 4, growing taller on busier days. Low-visit cats get shorter bars in exchange for cleaner labels. It works on the [pet card](PET-CARD.md) too, and you can turn it on in the visual editor under **Visit history** → **Whole-number axis**.
+The axis then starts at 0 and goes up to at least 4, growing taller on busier days. Cats with few visits get shorter bars in exchange for cleaner labels. The option works on the [pet card](PET-CARD.md) too. In the visual editor, turn it on under **Visit history** → **Whole-number axis**.
 
-#### Collapsible sections
+## Collapsible sections
 
-Each graph sits in its own titled section ("Pet weight", "Pet visits") that you can click to open and close. Set `collapsed: true` to have a section start closed — useful when you want a graph available without making the card tall:
+Each graph sits in its own titled section ("Pet weight", "Pet visits") that you can click to open and close. Set `collapsed: true` to start a section closed, which keeps the graph within reach without making the card tall:
 
 ```yaml
 type: custom:litter-robot-card
@@ -292,4 +301,4 @@ visits:
   collapsed: true
 ```
 
-Expanding a section lasts for as long as the dashboard stays loaded; it returns to closed on the next refresh. Use `presentation: off` instead of `collapsed` if you never want the graph shown at all.
+A graph keeps its open or closed state while its parent section is visible. Reopening the sheet or inline details restores the graph’s configured starting state. To remove the graph, use `presentation: off`.

@@ -11,8 +11,8 @@ const PET_IMAGE_DOMAIN = 'image';
 /**
  * The integration's entities per entity registry. Home Assistant hands out a
  * new `hass` on every state change but replaces `hass.entities` only when
- * the registry itself changes, so the registry is filtered once per version
- * rather than on each update by each caller.
+ * the registry itself changes, so each version is filtered once, for every
+ * caller.
  */
 const byRegistry = new WeakMap<
   HomeAssistant['entities'],
@@ -37,32 +37,6 @@ export const litterRobotEntities = (
   }
   return entities;
 };
-
-/**
- * Whether what the robots and pets are made of may differ between two `hass`.
- * Home Assistant hands out a new `hass` on every state change, but the
- * devices, their entities and their names change only with the registries;
- * the one thing read from a state is which keyless sensors weigh a pet. A
- * card hands itself the `hass` it already holds when its configuration
- * changes, to have everything worked out again; that reads as a change too.
- * @param {HomeAssistant | undefined} previous - The `hass` before, if any
- * @param {HomeAssistant} hass - The `hass` now
- * @returns {boolean} True when the robots and pets have to be worked out again
- */
-export const makeupChanged = (
-  previous: HomeAssistant | undefined,
-  hass: HomeAssistant,
-): boolean =>
-  !previous ||
-  previous === hass ||
-  previous.entities !== hass.entities ||
-  previous.devices !== hass.devices ||
-  litterRobotEntities(hass).some(
-    (entity) =>
-      entity.translation_key === undefined &&
-      previous.states[entity.entity_id] !== hass.states[entity.entity_id] &&
-      isPetWeightEntity(previous, entity) !== isPetWeightEntity(hass, entity),
-  );
 
 /** Sensor device class for pet weight entities. */
 const WEIGHT_DEVICE_CLASS = 'weight';

@@ -1,8 +1,4 @@
-import de from '../translations/de.json';
 import en from '../translations/en.json';
-import es from '../translations/es.json';
-import fr from '../translations/fr.json';
-import nl from '../translations/nl.json';
 
 /**
  * The card's own words. English (`src/translations/en.json`) is the source:
@@ -13,10 +9,26 @@ export type TranslationKey = keyof typeof en;
 
 type Translation = Partial<Record<TranslationKey, string>>;
 
-const LANGUAGES: Record<string, Translation> = { en, de, es, fr, nl };
+// Keep English in the card. Each other language is a separate module.
+const LANGUAGES = new Map<string, () => Promise<{ default: Translation }>>([
+  ['de', () => import('../translations/de.json')],
+  ['es', () => import('../translations/es.json')],
+  ['fr', () => import('../translations/fr.json')],
+  ['nl', () => import('../translations/nl.json')],
+]);
 
 /** The languages the card has words in, English first. */
-export const TRANSLATED_LANGUAGES = Object.keys(LANGUAGES);
+export const TRANSLATED_LANGUAGES = ['en', ...LANGUAGES.keys()];
+
+const words = new Map<string, Translation>([['en', en]]);
+const loading = new Set<string>();
+const listeners = new Set<() => void>();
+
+/** Let a view redraw when the words it was waiting for arrive. */
+export const watchTranslations = (redraw: () => void): (() => void) => {
+  listeners.add(redraw);
+  return () => listeners.delete(redraw);
+};
 
 /**
  * The viewer's language. Everything on a dashboard is read by one person in
@@ -24,6 +36,33 @@ export const TRANSLATED_LANGUAGES = Object.keys(LANGUAGES);
  * and the words are read without `hass` being handed down to them.
  */
 let current = 'en';
+let activeTags = ['en'];
+
+/** Try a regional translation before the shared language, e.g. pt-BR then pt. */
+const tags = (language: string): string[] => {
+  const tag = language.replace('_', '-');
+  const base = tag.toLowerCase().split('-')[0]!;
+  return tag === base ? [base] : [tag, base];
+};
+
+const load = async (tag: string): Promise<void> => {
+  const read = LANGUAGES.get(tag);
+  if (!read || words.has(tag) || loading.has(tag)) return;
+  loading.add(tag);
+  try {
+    words.set(tag, (await read()).default);
+  } catch (error) {
+    // Keep the English fallback. Selecting this language again can retry.
+    console.warn(`Litter-Robot Card could not load ${tag}`, error);
+    return;
+  } finally {
+    loading.delete(tag);
+  }
+  // The viewer may have switched languages while this request was in flight.
+  if (activeTags.includes(tag)) {
+    for (const redraw of listeners) redraw();
+  }
+};
 
 /**
  * Sets the language the card speaks.
@@ -34,6 +73,8 @@ export const setLanguage = (language: string | undefined): boolean => {
   const next = language || 'en';
   if (next === current) return false;
   current = next;
+  activeTags = tags(next);
+  for (const tag of activeTags) void load(tag);
   return true;
 };
 
@@ -49,11 +90,11 @@ const fill = (
 
 /** A language's own words for a key: `pt-BR` reads `pt-BR`, then `pt`. */
 const find = (language: string, key: TranslationKey): string | undefined => {
-  const tag = language.replace('_', '-');
-  return (
-    LANGUAGES[tag]?.[key] ??
-    LANGUAGES[tag.toLowerCase().split('-')[0] ?? '']?.[key]
-  );
+  for (const tag of language === current ? activeTags : tags(language)) {
+    const text = words.get(tag)?.[key];
+    if (text !== undefined) return text;
+  }
+  return undefined;
 };
 
 /**

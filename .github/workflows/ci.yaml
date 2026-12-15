@@ -19,44 +19,54 @@ concurrency:
 
 jobs:
   check:
-    name: Format, typecheck, lint, test and build
+    name: Format, typecheck, lint and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: yarn
-      - run: yarn install --frozen-lockfile
-      - name: Format
-        run: yarn prettier --check .
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check formatting, import order and lint rules
+        run: pnpm exec biome ci .
       - name: Typecheck
-        run: yarn typecheck
-      - name: Lint
-        run: yarn lint
+        run: pnpm typecheck
       - name: Unit tests
-        run: yarn test:coverage
-      # the file HACS installs: the browsers it must run in, and its size
-      - name: Build and check the built card
-        run: yarn compat && yarn size
+        run: pnpm test:coverage
 
   browsers:
-    name: Browser tests
+    name: Package and test the release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: yarn
-      - run: yarn install --frozen-lockfile
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v10
+        with:
+          cache-dependency-glob: scripts/home-assistant.py
       - name: Install browsers
-        run: yarn playwright install --with-deps chromium webkit
-      - name: Browser tests
-        run: yarn e2e
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Build, check the package and run browser tests
+        run: pnpm e2e
+      - name: Test the ZIP in Home Assistant
+        run: pnpm test:ha
+      - name: Share the tested ZIP
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/release/litter-robot-card.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
       - name: Keep what failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-test-results
           path: e2e/results
@@ -66,7 +76,7 @@ jobs:
     name: HACS validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: plugin

@@ -2,15 +2,14 @@ import {
   CHART_TYPES,
   CONFIG_CHOICES,
   CONFIG_SWITCHES,
+  type Config,
   GRAPH_PRESENTATIONS,
+  type GraphSectionConfig,
   PET_METRICS,
+  type PetConfig,
   STAT_ITEMS,
   STATISTIC_PERIODS,
   STATISTIC_TYPES,
-  type Config,
-  type GraphSectionConfig,
-  type PetConfig,
-  type SwitchKey,
 } from '@type/config';
 
 type Settings = Record<string, unknown>;
@@ -57,7 +56,10 @@ const choice = (
   within = '',
 ): void => {
   const value = config[key];
-  if (value !== undefined && !choices.includes(value as string)) {
+  if (
+    value !== undefined &&
+    (typeof value !== 'string' || !choices.includes(value))
+  ) {
     throw new Error(
       `The setting ${within}${key} must be one of: ${choices.join(', ')}.`,
     );
@@ -75,10 +77,11 @@ const list = (
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
     throw new Error(`The setting ${within}${key} must be a list.`);
   }
-  const unknown = choices && value.find((item) => !choices.includes(item));
+  if (!choices) return;
+  const unknown = value.find((item) => !choices.includes(item));
   if (unknown !== undefined) {
     throw new Error(
-      `The setting ${within}${key} has "${unknown}", which is not one of: ${choices!.join(', ')}.`,
+      `The setting ${within}${key} has "${unknown}", which is not one of: ${choices.join(', ')}.`,
     );
   }
 };
@@ -124,7 +127,7 @@ const graph = (config: Settings, key: string): void => {
 
 /** Checks what both cards share: their switches and their graph sections. */
 const shared = (card: Settings): void => {
-  for (const key of Object.keys(CONFIG_SWITCHES) as SwitchKey[]) {
+  for (const key of Object.keys(CONFIG_SWITCHES)) {
     flag(card, key);
   }
   for (const metric of PET_METRICS) graph(card, metric);
@@ -147,7 +150,7 @@ export function assertConfig(config: unknown): asserts config is Config {
   const card = settings(config, 'Litter-Robot Card');
   // an empty device is the picker's card before a robot is chosen: the card
   // says so itself, where an error would hide the editor's preview
-  if (typeof card.device_id !== 'string') {
+  if (typeof card['device_id'] !== 'string') {
     throw new Error(
       'Choose a Litter-Robot: set device_id to the robot’s device.',
     );

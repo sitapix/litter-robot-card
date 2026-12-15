@@ -3,9 +3,11 @@ import {
   buildGraphConfig,
   graphEntities,
   graphPresentation,
+  plottedSensors,
 } from '@delegates/utils/graph-config';
+import type { HomeAssistant } from '@hass/types';
 import type { GraphDefaults } from '@type/config';
-import { expect } from 'chai';
+import { assert, describe, expect, it } from 'vitest';
 
 describe('graph-config.ts', () => {
   const defaults: GraphDefaults = {
@@ -71,6 +73,62 @@ describe('graph-config.ts', () => {
     });
   });
 
+  describe('plottedSensors', () => {
+    const hass = {
+      entities: {
+        'sensor.ada_weight': { device_id: 'pet-ada' },
+        'sensor.bo_weight': { device_id: 'pet-bo' },
+        'sensor.scale_weight': { device_id: 'scale' },
+        'sensor.scale_fat': { device_id: 'scale' },
+      },
+      devices: { scale: { name: 'Bathroom scale' } },
+      states: {
+        'sensor.loose': {
+          entity_id: 'sensor.loose',
+          state: '4',
+          attributes: { friendly_name: 'Loose sensor' },
+        },
+      },
+    } as unknown as HomeAssistant;
+    const pets: PetReport[] = [
+      { id: 'pet-ada', name: 'Ada' },
+      { id: 'pet-bo', name: 'Bo' },
+    ];
+
+    it('draws a pet’s sensor as that pet, in its place in the card’s lists', () => {
+      expect(
+        plottedSensors(hass, ['sensor.bo_weight', 'sensor.ada_weight'], pets),
+      ).to.deep.equal([
+        { entity: 'sensor.bo_weight', pet: pets[1], place: 1 },
+        { entity: 'sensor.ada_weight', pet: pets[0], place: 0 },
+      ]);
+    });
+
+    it('names any other sensor after its device, in a colour after the pets’', () => {
+      const plotted = plottedSensors(
+        hass,
+        ['sensor.scale_weight', 'sensor.loose', 'sensor.scale_fat'],
+        pets,
+      );
+      expect(plotted.map(({ pet, place }) => [pet.name, place])).to.deep.equal([
+        ['Bathroom scale', 2],
+        ['Loose sensor', 3],
+        // the same device, the same colour
+        ['Bathroom scale', 2],
+      ]);
+    });
+
+    it('falls back to the entity id for a sensor Home Assistant knows nothing of', () => {
+      expect(plottedSensors(hass, ['sensor.gone'], [])).to.deep.equal([
+        {
+          entity: 'sensor.gone',
+          pet: { id: 'sensor.gone', name: 'sensor.gone' },
+          place: 0,
+        },
+      ]);
+    });
+  });
+
   describe('statistics graph', () => {
     it('should build a statistics-graph from defaults when no options are set', () => {
       expect(
@@ -120,6 +178,7 @@ describe('graph-config.ts', () => {
         defaults,
       );
 
+      assert(result.type === 'statistics-graph');
       expect(result.stat_types).to.deep.equal(['mean', 'max', 'min']);
     });
 
@@ -174,6 +233,7 @@ describe('graph-config.ts', () => {
         defaults,
       );
 
+      assert(result.type === 'history-graph');
       expect(result.hours_to_show).to.equal(48);
     });
 
@@ -185,6 +245,7 @@ describe('graph-config.ts', () => {
         defaults,
       );
 
+      assert(result.type === 'history-graph');
       expect(result.show_names).to.equal(false);
     });
 

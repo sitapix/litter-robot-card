@@ -1,4 +1,4 @@
-import { html, type TemplateResult } from 'lit';
+import { css, html, type TemplateResult } from 'lit';
 
 /*!
  * Framework7 Icons (https://framework7.io/icons).
@@ -50,6 +50,30 @@ const paths = {
 } as const;
 
 export type ControlSymbol = keyof typeof paths;
+
+/** Centre a sign on the capitals. Lift it a fraction to balance the
+ * weight at the foot of the warning triangle and the other filled signs. */
+export const inlineSign = css`
+  inline-size: var(--_lr-sign-size);
+  block-size: var(--_lr-sign-size);
+  vertical-align: calc(0.38em - var(--_lr-sign-size) / 2);
+  @supports (height: 1cap) {
+    vertical-align: calc(0.5cap + 0.4px - var(--_lr-sign-size) / 2);
+  }
+`;
+
+/**
+ * A sign drawn as one of the card's symbols or as a Home Assistant icon.
+ * Decorative either way: what it sits in supplies the words.
+ * @param {{ symbol: ControlSymbol } | { icon: string }} sign - Which to draw
+ * @returns {TemplateResult} The symbol or the icon
+ */
+export const renderSign = (
+  sign: { symbol: ControlSymbol } | { icon: string },
+): TemplateResult =>
+  'icon' in sign
+    ? html`<ha-icon icon=${sign.icon} aria-hidden="true"></ha-icon>`
+    : controlSymbol(sign.symbol);
 
 /** Decorative symbol. Its control supplies the accessible name. */
 export function controlSymbol(name: ControlSymbol, size = 18): TemplateResult {

@@ -1,0 +1,345 @@
+/* The demo page. Light and dark follow the Theme choice, which the card is
+   told as Home Assistant's theme. */
+:root {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --text: #1c1c1e;
+  --muted: #6e6e73;
+  --panel: #fff;
+  --line: #3c3c4329;
+  --fill: #7878801f;
+  --thumb: #fff;
+  --accent: #007aff;
+  /* a filled button, and the words on a tinted one, dark enough to read */
+  --button: #0071e3;
+  --accent-text: #005bb8;
+  --on-accent: #fff;
+  --dashboard: #e5e5ea;
+  --bar: #f2f2f7b8;
+  --ok: #34c759;
+  --busy: var(--accent);
+  --warn: #ff9500;
+  --bad: #ff3b30;
+  --rest: #8e8e93;
+  --lift: 0 0 0 0.5px #0000000a, 0 3px 8px #0000001f, 0 3px 1px #0000000a;
+  --shadow: 0 0 0 0.5px #0000000f, 0 24px 60px -12px #00000052;
+  /* what a Home Assistant theme gives the card */
+  --primary-text-color: var(--text);
+  --secondary-text-color: var(--muted);
+  --primary-color: var(--accent);
+  --card-background-color: var(--panel);
+  --divider-color: #0000001a;
+  /* a spring with no bounce, and the quick ease a press answers with */
+  --settle: cubic-bezier(0.32, 0.72, 0, 1);
+  font:
+    16px / 1.4 system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000;
+  --text: #fff;
+  --muted: #98989f;
+  --panel: #1c1c1e;
+  --line: #54545899;
+  --fill: #7878803d;
+  --thumb: #636366;
+  --accent: #0a84ff;
+  --accent-text: #0a84ff;
+  --dashboard: #0b0b0d;
+  --bar: #000000a3;
+  --ok: #30d158;
+  --warn: #ff9f0a;
+  --bad: #ff453a;
+  --lift: 0 0 0 0.5px #ffffff14, 0 3px 8px #0000005c;
+  --shadow: 0 0 0 0.5px #ffffff1f, 0 24px 60px -12px #000;
+  --divider-color: #ffffff1f;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color 0.3s ease;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+label,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.top,
+main {
+  min-inline-size: 0;
+  padding-inline: 24px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 10px;
+}
+.top h1 {
+  margin: 0;
+  font: inherit;
+}
+.brand {
+  color: var(--text);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-decoration: none;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-inline-start: auto;
+}
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .top nav a:hover {
+    color: var(--text);
+  }
+}
+.top nav a:active {
+  opacity: 0.6;
+}
+.github {
+  inline-size: 44px;
+  justify-content: center;
+}
+
+/* A press answers at once, and lets go a little slower. */
+.primary,
+.action,
+.dismiss {
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+:is(.primary, .action, .dismiss):active {
+  opacity: 0.75;
+  transition-duration: 0.08s;
+}
+.primary {
+  min-block-size: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--button);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+/* the one thing the Status tab does, filled so it reads as a button */
+.action {
+  inline-size: 100%;
+  min-block-size: 44px;
+  border-radius: 12px;
+  background: var(--button);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/*
+ * The page is the size of the window and does not scroll: the card stays
+ * where it is while its settings change beside it. Each side scrolls on its
+ * own when it has more than fits.
+ */
+html,
+body {
+  block-size: 100%;
+}
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1320px);
+  justify-content: center;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px;
+  min-block-size: 0;
+  padding-block-end: 20px;
+}
+
+/* The preview: what is shown and where, above the card itself. */
+.stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  overflow: clip;
+  border-radius: 22px;
+  background: var(--dashboard);
+  transition: background-color 0.3s ease;
+}
+.stage-bar,
+.stage-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.stage-bar {
+  justify-content: space-between;
+  padding: 12px;
+}
+.stage-bar .segments {
+  min-inline-size: 0;
+}
+.stage-bar > .segments {
+  flex: 0 1 264px;
+}
+.scene {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-block-size: 0;
+  padding: 16px 16px 56px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.frame {
+  inline-size: min(100%, var(--column, 420px));
+}
+.toast {
+  position: sticky;
+  inset-block-end: 0;
+  justify-self: center;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 12px 0 -40px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: var(--bg);
+  font-size: 0.875rem;
+  box-shadow: var(--shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.primary, .action, .dismiss) {
+    transition:
+      transform 0.25s var(--settle),
+      opacity 0.25s ease;
+  }
+  :is(.primary, .action, .dismiss):active {
+    transform: scale(0.97);
+  }
+  .frame {
+    transition: inline-size 0.45s var(--settle);
+  }
+  .toast {
+    animation: arrive 0.3s var(--settle);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+/*
+ * On a phone the page scrolls again, but the card rides along at the top of
+ * the screen, never taller than half of it, with the settings passing under.
+ */
+@media (max-width: 860px) {
+  html,
+  body {
+    block-size: auto;
+  }
+  body {
+    display: block;
+  }
+  .top,
+  main {
+    padding-inline: 12px;
+  }
+  .top {
+    padding-block: 4px;
+  }
+  .top nav {
+    gap: 12px;
+  }
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .stage {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    max-block-size: 56dvh;
+    margin-inline: -12px;
+    border-radius: 0 0 22px 22px;
+    background: var(--bar);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+  .stage-bar {
+    padding: 8px 12px;
+  }
+  .stage-bar > .segments {
+    flex-basis: 100%;
+  }
+  .stage-tools {
+    flex: 1;
+  }
+  .stage-tools .segments {
+    flex: 1;
+  }
+  /* a phone has one column width: its own */
+  .stage-tools .segments:has([name='width']) {
+    display: none;
+  }
+  .scene {
+    padding: 4px 10px 12px;
+  }
+  .toast {
+    margin-block-end: 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .stage,
+  .toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .stage {
+    background: var(--dashboard);
+  }
+  .toast {
+    background: var(--text);
+  }
+}

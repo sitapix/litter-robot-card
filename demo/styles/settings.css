@@ -1,0 +1,228 @@
+/* Group related settings in one list. */
+.controls {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-block-size: 0;
+  /* room for the focus ring inside the scroller */
+  margin: -4px;
+  padding: 4px 4px 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* what scrolls out of the list fades at its edge, not under a line */
+  mask-image: linear-gradient(#000 calc(100% - 28px), #0000);
+}
+@media (max-width: 860px) {
+  .controls {
+    overflow: visible;
+    mask-image: none;
+  }
+}
+/* Keep the form in reach on short desktops while preserving full-size inputs. */
+@media (min-width: 861px) and (max-height: 800px) {
+  .bench .controls {
+    gap: 12px;
+    padding-block-end: 12px;
+    mask-image: none;
+  }
+  .controls .scope:not(.status-settings) {
+    margin-block: 0;
+  }
+  .controls .row {
+    min-block-size: 44px;
+    padding-block: 4px;
+  }
+  .controls section[data-tab='details'] {
+    gap: 6px;
+  }
+  .controls .chips {
+    row-gap: 4px;
+  }
+  .controls .chips span {
+    padding-inline: 8px;
+  }
+}
+.preview-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 12px 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.preview-model select {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  color: var(--accent-text);
+}
+.preview-model span {
+  flex-shrink: 0;
+}
+#model-hint {
+  margin: 0 12px 12px;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+#picture-override {
+  display: block;
+  margin-block-start: 4px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Five tabs: the pretend robot and what it is doing, then the card's own settings. */
+.tabs .segments span {
+  min-block-size: 36px;
+  padding-inline: 4px;
+}
+/* which of the two a tab holds: a preview's stand-ins, or what the YAML says */
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: -14px 0 -8px;
+  padding-inline: 16px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.38;
+}
+/* the pet card has no tabs above it to sit close under */
+.tabs[hidden] ~ .scope {
+  margin-block-start: 0;
+}
+.scope b {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.scope.status-settings {
+  margin: 0;
+}
+.scope.yaml b {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+}
+.controls section {
+  display: grid;
+  gap: 10px;
+}
+.controls h2 {
+  margin: 0;
+  padding-inline: 16px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.hint {
+  margin: 0;
+  padding-inline: 16px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.38;
+}
+.row:has(> .hint:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block-end: 12px;
+}
+#artwork {
+  max-inline-size: 100%;
+}
+.row > .hint {
+  grid-column: 1 / -1;
+  padding-inline: 0;
+}
+.group {
+  border-radius: 14px;
+  background: var(--panel);
+  transition: background-color 0.3s ease;
+}
+.group.pad {
+  padding: 8px;
+}
+.group:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-block-size: 48px;
+  padding: 6px 16px;
+}
+label.row {
+  cursor: pointer;
+}
+label.row:has(.switch:disabled) {
+  cursor: default;
+  color: var(--muted);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* a hairline between rows, inset to where the words begin */
+.row:not([hidden]) ~ .row::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 16px 0;
+  border-block-start: 0.5px solid var(--line);
+}
+/* The widest option sets the track size. Move the whole group to the
+   next line when its label and choices no longer fit side by side. */
+.row:has(> .segments) {
+  flex-wrap: wrap;
+}
+.row:has(> .segments) > span {
+  flex: auto;
+}
+.row .segments {
+  flex: auto;
+  min-inline-size: min(100%, 10rem);
+  max-inline-size: 100%;
+}
+.row .segments span {
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* Keep the field in the same row as its label. */
+.row .field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 60%;
+  min-block-size: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  text-align: end;
+}
+.row .field:focus {
+  background: var(--fill);
+  color: var(--text);
+}
+.row .field::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.level {
+  flex-wrap: wrap;
+  padding-block: 10px 4px;
+}
+.level output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

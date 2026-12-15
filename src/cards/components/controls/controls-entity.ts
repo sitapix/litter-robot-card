@@ -1,26 +1,51 @@
 import '@/cards/components/controls/controls-entity-row';
-import { WEEKDAYS, type DutyReport } from '@/types/types';
+import type { DutyReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
+import type {
+  DeviceControls,
+  NightLight,
+  ScheduleDay,
+} from '@common/device-controls';
 import { dutyEntityIds } from '@common/duty-entities';
 import { observeResize } from '@common/environment';
 import { formatWeekday } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { fireEvent } from '@hass/common/dom/fire_event';
+import equal from 'fast-deep-equal';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
+import '../status-panel/status-panel';
 import '../status-panel/status-panel-item';
 import { controlsEntityStyles as styles } from './controls-entity-styles';
+import type { SheetContent } from './controls-sheet';
 import { groupStyles } from './group-styles';
 import './night-light';
 
+/** The same accessible name on the menu button, panel and dialog. */
+export const controlsLabel = (name?: string) =>
+  name
+    ? localize('controls.heading_for', { name })
+    : localize('controls.heading');
+
 @customElement('litter-robot-controls-entity')
-export class LitterRobotControlsEntity extends HassElement {
+export class LitterRobotControlsEntity
+  extends HassElement
+  implements SheetContent
+{
   static override readonly styles = [styles, groupStyles];
   @property({ attribute: false }) duty: Partial<DutyReport> = {};
   @property({ type: Boolean, reflect: true }) panel = false;
   @property({ type: Boolean }) expanded = false;
+  @property({ attribute: false }) label?: string;
+
+  /** The panel can skip an unrelated update even when the card drew again. */
+  @property({
+    attribute: false,
+    hasChanged: (now, before) => !equal(now, before),
+  })
+  controls?: DeviceControls;
 
   private _ids: string[] = [];
 
@@ -62,7 +87,7 @@ export class LitterRobotControlsEntity extends HassElement {
   }
 
   /** Watches the rows for growing or shrinking, as when a group opens. */
-  private _sized?: ResizeObserver;
+  private _sized: ResizeObserver | undefined;
 
   protected override updated(): void {
     // only the panel has rows to watch; the button that opens it has none
@@ -131,33 +156,19 @@ export class LitterRobotControlsEntity extends HassElement {
           html`<litter-robot-status-panel-item
             item-type=${type}
             .hass=${this.hass}
-            .entity=${entity}
-            .statusEntity=${this.duty.status ?? null}
-            .onlineEntity=${this.duty.online ?? null}
+            .duty=${this.duty}
           ></litter-robot-status-panel-item>`,
         )
       : nothing;
   }
 
-  private _liveEntity(id?: string | null): string | undefined {
-    return id && this.hass?.states?.[id] ? id : undefined;
-  }
-
-  private _schedule() {
-    const entries = WEEKDAYS.flatMap((day, index) => {
-      const settings = this.duty.sleep_schedule?.[day];
-      if (!settings) return [];
-      const enabled = this._liveEntity(settings.enabled);
-      const start = this._liveEntity(settings.start);
-      const end = this._liveEntity(settings.end);
-      if (!enabled && !start && !end) return [];
+  private _schedule(days: ScheduleDay[]) {
+    const entries = days.map(({ index, enabled, start, end }) => {
       const name = formatWeekday(this.hass, index);
-      return [
-        html`<section class="day" aria-label=${name}>
-          ${enabled ? this._row(enabled, name) : html`<h3>${name}</h3>`}
-          ${this._row(start, localize('controls.start_time'))}${this._row(end, localize('controls.end_time'))}
-        </section>`,
-      ];
+      return html`<section class="day" aria-label=${name}>
+        ${enabled ? this._row(enabled, name) : html`<h3>${name}</h3>`}
+        ${this._row(start, localize('controls.start_time'))}${this._row(end, localize('controls.end_time'))}
+      </section>`;
     });
     return entries.length
       ? this._disclosure(localize('controls.sleep_schedule'), entries)
@@ -171,97 +182,61 @@ export class LitterRobotControlsEntity extends HassElement {
     </details>`;
   }
 
-  /** Whether the panel would have a row to show, without building one. */
-  private _hasControls(): boolean {
-    const duty = this.duty;
-    return (
-      !!(
-        duty.cycle_delay ||
-        duty.sleep_start ||
-        duty.globe_light ||
-        duty.night_light_switch ||
-        duty.globe_brightness ||
-        duty.brightness_level ||
-        duty.panel_lockout ||
-        duty.reset
-      ) ||
-      [
-        duty.night_light,
-        duty.next_filter_replacement,
-        duty.change_filter,
-        ...WEEKDAYS.flatMap((day) => {
-          const settings = duty.sleep_schedule?.[day];
-          return settings
-            ? [settings.enabled, settings.start, settings.end]
-            : [];
-        }),
-      ].some((id) => this._liveEntity(id))
+  private _nightLight(light: NightLight) {
+    return keyed(
+      light.entity,
+      html`<litter-robot-night-light
+        .hass=${this.hass}
+        .entity=${light.entity}
+        .modeEntity=${light.mode}
+        .presetEntity=${light.preset}
+      ></litter-robot-night-light>`,
     );
   }
 
-  private _renderTrigger(label: string): TemplateResult | typeof nothing {
-    return this._hasControls()
-      ? html` <button
-          type="button"
-          class="controls-button controls-menu-trigger"
-          aria-label=${label}
-          aria-expanded=${this.expanded}
-          @click=${() => fireEvent(this, 'open-controls')}
-        >
-          <span>${controlSymbol('more', 22)}</span>
-        </button>`
-      : nothing;
+  private _renderTrigger(label: string): TemplateResult {
+    return html`<button
+      type="button"
+      class="controls-button controls-menu-trigger"
+      aria-label=${label}
+      aria-expanded=${this.expanded}
+      @click=${() => fireEvent(this, 'open-controls')}
+    >
+      <span>${controlSymbol('more', 22)}</span>
+    </button>`;
   }
 
-  override render(): TemplateResult | typeof nothing {
-    const duty = this.duty;
-    const heading = localize('controls.heading');
-    const label = duty.name
-      ? localize('controls.heading_for', { name: duty.name })
-      : heading;
-    if (!this.panel) return this._renderTrigger(label);
-    const nightLight = this._liveEntity(duty.night_light);
-    const nextFilter = this._liveEntity(duty.next_filter_replacement);
-    const changeFilter = this._liveEntity(duty.change_filter);
+  /**
+   * Group related settings in the controls panel.
+   * @param {DeviceControls} controls - What the robot offers
+   * @returns {unknown[]} The action buttons, the groups, then the filter, then the reset
+   */
+  private _rows(controls: DeviceControls): unknown[] {
+    const { timing, lights, filter } = controls;
     const shown = (rows: unknown[]) => rows.filter((row) => row !== nothing);
     const group = (rows: unknown[]) => html`<div class="group">${rows}</div>`;
-    // Rows that belong together share a group, the way a settings list sets them.
     const groups = [
       [
-        this._row(duty.cycle_delay, localize('controls.cycle_delay'), {
+        this._row(timing.cycleDelay, localize('controls.cycle_delay'), {
           unit: localize('controls.minutes'),
         }),
-        this._schedule(),
-        // a Litter-Robot 3 sleeps for eight hours from one nightly time
-        this._row(duty.sleep_start, localize('controls.sleep_start')),
+        this._schedule(timing.schedule),
+        this._row(timing.sleepStart, localize('controls.sleep_start')),
       ],
       [
-        nightLight
-          ? keyed(
-              nightLight,
-              html`<litter-robot-night-light
-                .hass=${this.hass}
-                .entity=${nightLight}
-                .modeEntity=${duty.globe_light}
-                .presetEntity=${duty.globe_brightness}
-              ></litter-robot-night-light>`,
-            )
-          : this._row(duty.globe_light, localize('controls.globe_light')),
-        // a Litter-Robot 3 has a plain on/off night light and nothing finer
-        nightLight || duty.globe_light
-          ? nothing
-          : this._row(
-              duty.night_light_switch,
-              localize('controls.night_light'),
-            ),
-        nightLight
-          ? nothing
-          : this._row(
-              duty.globe_brightness,
-              localize('controls.globe_brightness'),
-            ),
-        this._row(duty.brightness_level, localize('controls.panel_brightness')),
-        this._row(duty.panel_lockout, localize('controls.panel_lock')),
+        lights.nightLight
+          ? this._nightLight(lights.nightLight)
+          : this._row(lights.globeLight, localize('controls.globe_light')),
+        this._row(lights.nightLightSwitch, localize('controls.night_light')),
+        this._row(
+          lights.globeBrightness,
+          localize('controls.globe_brightness'),
+        ),
+        this._row(
+          lights.panelBrightness,
+          localize('controls.panel_brightness'),
+        ),
+        this._row(lights.panelLock, localize('controls.panel_lock')),
       ],
     ]
       .map(shown)
@@ -270,25 +245,41 @@ export class LitterRobotControlsEntity extends HassElement {
     // the filter's action sits on the sheet, close under the group it
     // belongs to, so it is filled exactly like the reset action below it
     const filterRows = shown([
-      nextFilter
+      filter.next
         ? group([
             this._disclosure(
               localize('controls.filter'),
-              this._row(nextFilter, localize('controls.next_filter'), {
+              this._row(filter.next, localize('controls.next_filter'), {
                 date: true,
               }),
             ),
           ])
         : nothing,
-      this._action('change_filter', changeFilter),
+      this._action('change_filter', filter.change),
     ]);
-    const rows = shown([
+    return shown([
+      // first, as on the card's face: they are what the card is most used for
+      controls.actions.length
+        ? html`<litter-robot-status-panel
+            .hass=${this.hass}
+            .duty=${this.duty}
+          ></litter-robot-status-panel>`
+        : nothing,
       ...groups,
       filterRows.length
         ? html`<div class="paired">${filterRows}</div>`
         : nothing,
-      this._action('reset', duty.reset),
+      this._action('reset', controls.reset),
     ]);
+  }
+
+  override render(): TemplateResult | typeof nothing {
+    if (!this.panel)
+      return this.label ? this._renderTrigger(this.label) : nothing;
+
+    const heading = localize('controls.heading');
+    const label = this.label ?? controlsLabel(this.duty.name);
+    const rows = this.controls ? this._rows(this.controls) : [];
     return html`
       <section
         class="controls-view"

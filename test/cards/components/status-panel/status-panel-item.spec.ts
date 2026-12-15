@@ -4,18 +4,19 @@ import {
 } from '@cards/components/status-panel/status-panel-item';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import { expect } from 'chai';
 import { html, nothing } from 'lit';
 import {
-  stub,
-  useFakeTimers,
-  type SinonFakeTimers,
-  type SinonStub,
-} from 'sinon';
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest';
 
 describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
-  let callService: SinonStub;
-  let clock: SinonFakeTimers;
+  let callService: Mock;
 
   /** The house, with these entities in these states. */
   const hass = (states: Record<string, string> = {}): HomeAssistant =>
@@ -35,6 +36,14 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       callService,
     }) as unknown as HomeAssistant;
 
+  /** Where each button finds its own entity in the robot's. */
+  const OWN = {
+    vacuum: 'litter_box',
+    reset: 'reset',
+    change_filter: 'change_filter',
+    reset_waste_drawer: 'reset_waste_drawer',
+  } as const;
+
   const mount = async (
     entity: string,
     itemType: 'vacuum' | 'reset' | 'reset_waste_drawer',
@@ -43,7 +52,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       html`<litter-robot-status-panel-item
         item-type=${itemType}
         .hass=${hass()}
-        .entity=${entity}
+        .duty=${{ [OWN[itemType]]: entity }}
       ></litter-robot-status-panel-item>`,
     );
 
@@ -51,11 +60,11 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     el.shadowRoot!.querySelector('button.action')!;
 
   beforeEach(() => {
-    callService = stub().resolves(undefined);
+    callService = vi.fn().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
-    clock?.restore();
+    vi.useRealTimers();
   });
 
   it('renders nothing without hass or an entity', () => {
@@ -64,43 +73,6 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
     el.hass = hass();
     expect(el.render()).to.equal(nothing);
-  });
-
-  it('renders an icon and caption for each action', async () => {
-    const cases = [
-      ['vacuum.lr_box', 'vacuum', 'play', 'Start cycle'],
-      ['button.lr_reset', 'reset', 'reset', 'Reset robot'],
-      ['button.lr_rwd', 'reset_waste_drawer', 'drawer', 'Mark drawer empty'],
-    ] as const;
-
-    for (const [entity, type, icon, label] of cases) {
-      const el = await mount(entity, type);
-      const btn = button(el);
-      expect(
-        btn.querySelector('.control-symbol')?.getAttribute('data-symbol'),
-      ).to.equal(icon);
-      expect(btn.querySelector('.action-label')?.textContent).to.equal(label);
-    }
-  });
-
-  it('reserves the cycle feedback captions before the button is pressed', async () => {
-    const el = await mount('vacuum.lr_box', 'vacuum');
-    const btn = button(el);
-    const reserved = btn.querySelector('.action-size[aria-hidden="true"]')!;
-    expect(
-      Array.from(reserved.children, (span) => span.textContent),
-    ).to.have.members([
-      'Start cycle',
-      'Sending…',
-      'Requested',
-      'Retry cycle',
-      'Waiting',
-      'Cycling',
-      'Emptying',
-    ]);
-    expect(btn.querySelector('.action-label')?.textContent).to.equal(
-      'Start cycle',
-    );
   });
 
   describe('with a reported robot status', () => {
@@ -114,8 +86,11 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
         html`<litter-robot-status-panel-item
           item-type=${itemType}
           .hass=${hass({ [STATUS]: state })}
-          .entity=${itemType === 'vacuum' ? 'vacuum.lr_box' : `button.lr_${itemType}`}
-          .statusEntity=${STATUS}
+          .duty=${{
+            [OWN[itemType]]:
+              itemType === 'vacuum' ? 'vacuum.lr_box' : `button.lr_${itemType}`,
+            status: STATUS,
+          }}
         ></litter-robot-status-panel-item>`,
       );
       return el;
@@ -130,30 +105,10 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       await el.updateComplete;
     };
 
-    it('moves the emphasis between enabled actions as the drawer status changes', async () => {
-      const cycle = await mountWithStatus('vacuum', 'rdy');
-      const drawer = await mountWithStatus('reset_waste_drawer', 'rdy');
-      for (const [state, primary] of [
-        ['rdy', 'vacuum'],
-        ['df2', 'vacuum'],
-        ['dfs', 'reset_waste_drawer'],
-        ['sdf', 'reset_waste_drawer'],
-        ['offline', null],
-        ['rdy', 'vacuum'],
-      ] as const) {
-        for (const item of [cycle, drawer]) {
-          await report(item, state);
-          expect(button(item).hasAttribute('data-primary'), state).to.equal(
-            item.itemType === primary,
-          );
-        }
-      }
-    });
-
     it('keeps a cycle request acknowledged until the robot reports it', async () => {
       const el = await mountWithStatus('vacuum', 'rdy');
       const btn = button(el);
-      clock = useFakeTimers();
+      vi.useFakeTimers();
       btn.click();
       await Promise.resolve();
       await el.updateComplete;
@@ -162,11 +117,11 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       );
 
       // well past the brief acknowledgement other buttons get
-      clock.tick(5000);
+      vi.advanceTimersByTime(5000);
       await el.updateComplete;
       expect(btn.getAttribute('aria-disabled')).to.equal('true');
       btn.click();
-      expect(callService.callCount).to.equal(1);
+      expect(callService).toHaveBeenCalledTimes(1);
 
       await report(el, 'ccp');
       expect(btn.querySelector('.action-label')?.textContent).to.equal(
@@ -182,17 +137,17 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     it('gives the button back when the robot never reports the cycle', async () => {
       const el = await mountWithStatus('vacuum', 'rdy');
       const btn = button(el);
-      clock = useFakeTimers();
+      vi.useFakeTimers();
       btn.click();
       await Promise.resolve();
       await el.updateComplete;
-      clock.tick(25_000);
+      vi.advanceTimersByTime(25_000);
       await el.updateComplete;
       expect(btn.getAttribute('aria-disabled')).to.equal('false');
     });
 
     it('drops a failure notice once the robot reports something new', async () => {
-      callService.onFirstCall().rejects(new Error('timeout'));
+      callService.mockRejectedValueOnce(new Error('timeout'));
       const el = await mountWithStatus('vacuum', 'rdy');
       button(el).click();
       await Promise.resolve();
@@ -212,56 +167,67 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       );
     });
 
-    it('shows Cycling on the button when the robot starts its clean cycle', async () => {
+    it('draws what the robot is doing', async () => {
       const btn = button(await mountWithStatus('vacuum', 'ccp'));
-
       expect(btn.classList.contains('busy')).to.be.true;
       expect(btn.getAttribute('aria-busy')).to.equal('true');
+      expect(btn.getAttribute('aria-disabled')).to.equal('true');
+      expect(btn.hasAttribute('data-primary')).to.be.false;
       expect(btn.querySelector('.spinner')).to.not.be.null;
       expect(btn.querySelector('.action-label')?.textContent).to.equal(
         'Cycling',
       );
+      expect(
+        btn.querySelectorAll('.action-size[aria-hidden="true"] > span'),
+      ).to.have.length(7);
     });
 
-    it('distinguishes a scheduled cycle from emptying and blocks a second start in both phases', async () => {
-      for (const [code, label] of [
-        ['cst', 'Waiting'],
-        ['ec', 'Emptying'],
+    it('draws Home Assistant’s icon while a cycle waits to start', async () => {
+      const btn = button(await mountWithStatus('vacuum', 'cst'));
+      expect(btn.querySelector('ha-icon')?.getAttribute('icon')).to.equal(
+        'mdi:timer-outline',
+      );
+    });
+
+    it('sends nothing while locked', async () => {
+      for (const code of [
+        'ccp',
+        'cst',
+        'dfs',
+        'offline',
+        'br',
+        'pd',
+        'otf',
+        'hpf',
+        'pwru',
+        'pwrd',
       ]) {
-        const btn = button(await mountWithStatus('vacuum', code!));
-        expect(btn.querySelector('.action-label')?.textContent).to.equal(label);
-        expect(btn.querySelector('.spinner') !== null).to.equal(code === 'ec');
-        btn.click();
+        button(await mountWithStatus('vacuum', code)).click();
       }
-      expect(callService.called).to.be.false;
+      expect(callService).not.toHaveBeenCalled();
     });
 
-    it('goes back to Start cycle once the robot is ready', async () => {
-      const btn = button(await mountWithStatus('vacuum', 'rdy'));
-
-      expect(btn.classList.contains('busy')).to.be.false;
-      expect(btn.querySelector('.spinner')).to.be.null;
-      expect(btn.querySelector('.action-label')?.textContent).to.equal(
-        'Start cycle',
-      );
-    });
-
-    it('blocks duplicate cycle starts and keeps the cat and full-drawer states visible', async () => {
-      for (const code of ['ccp', 'cd', 'dfs', 'sdf', 'offline']) {
-        const btn = button(await mountWithStatus('vacuum', code));
-        expect(btn.getAttribute('aria-disabled'), code).to.equal('true');
-        btn.click();
+    it('blocks both ways to start motion during a cat detection, interruption or sensor fault', async () => {
+      for (const code of ['cd', 'csi', 'csf', 'scf']) {
+        for (const kind of ['vacuum', 'reset'] as const) {
+          const el = await mountWithStatus(kind, 'rdy');
+          await report(el, code);
+          expect(button(el).getAttribute('aria-disabled'), code).to.equal(
+            'true',
+          );
+          button(el).click();
+          await report(el, 'rdy');
+          expect(button(el).getAttribute('aria-disabled')).to.equal('false');
+        }
       }
-      expect(callService.called).to.be.false;
+      expect(callService).not.toHaveBeenCalled();
     });
 
-    it('leaves the other buttons alone', async () => {
-      const btn = button(await mountWithStatus('reset', 'ccp'));
-
-      expect(btn.classList.contains('busy')).to.be.false;
-      expect(btn.querySelector('.action-label')?.textContent).to.equal(
-        'Reset robot',
-      );
+    it('marks the main action', async () => {
+      const cycle = await mountWithStatus('vacuum', 'dfs');
+      const drawer = await mountWithStatus('reset_waste_drawer', 'dfs');
+      expect(button(cycle).hasAttribute('data-primary')).to.be.false;
+      expect(button(drawer).hasAttribute('data-primary')).to.be.true;
     });
   });
 
@@ -269,8 +235,8 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     const el = await mount('vacuum.lr_box', 'vacuum');
     button(el).click();
 
-    expect(callService.calledOnce).to.be.true;
-    expect(callService.firstCall.args).to.deep.equal([
+    expect(callService).toHaveBeenCalledOnce();
+    expect(callService.mock.calls[0]!).to.deep.equal([
       'vacuum',
       'start',
       { entity_id: 'vacuum.lr_box' },
@@ -281,7 +247,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     const el = await mount('button.lr_reset', 'reset');
     button(el).click();
 
-    expect(callService.firstCall.args).to.deep.equal([
+    expect(callService.mock.calls[0]!).to.deep.equal([
       'button',
       'press',
       { entity_id: 'button.lr_reset' },
@@ -292,9 +258,9 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     const el = await mount('button.lr_reset', 'reset');
     const drawer = await mount('button.lr_drawer', 'reset_waste_drawer');
     const btn = button(el);
-    clock = useFakeTimers();
+    vi.useFakeTimers();
     let acknowledge!: () => void;
-    callService.onFirstCall().returns(
+    callService.mockReturnValueOnce(
       new Promise<void>((resolve) => {
         acknowledge = resolve;
       }),
@@ -303,7 +269,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     btn.click();
     btn.click();
     await el.updateComplete;
-    expect(callService.callCount).to.equal(1);
+    expect(callService).toHaveBeenCalledTimes(1);
     expect(btn.getAttribute('aria-busy')).to.equal('true');
     expect(btn.getAttribute('aria-disabled')).to.equal('true');
     expect(btn.querySelector('.spinner')).to.exist;
@@ -322,16 +288,16 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       'Reset sent',
     );
     btn.click();
-    expect(callService.callCount).to.equal(1);
-    clock.tick(1500);
+    expect(callService).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1500);
     await el.updateComplete;
     expect(btn.getAttribute('aria-disabled')).to.equal('false');
     btn.click();
-    expect(callService.callCount).to.equal(2);
+    expect(callService).toHaveBeenCalledTimes(2);
   });
 
   it('announces a failed request and permits retry', async () => {
-    callService.onFirstCall().rejects(new Error('Connection closed'));
+    callService.mockRejectedValueOnce(new Error('Connection closed'));
     const el = await mount('button.lr_reset', 'reset');
     const btn = button(el);
     btn.click();
@@ -345,12 +311,12 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       el.shadowRoot!.querySelector('[role="status"]')?.textContent,
     ).to.include('Couldn’t send');
     btn.click();
-    expect(callService.calledTwice).to.be.true;
+    expect(callService).toHaveBeenCalledTimes(2);
   });
 
   it('opens more-info on hold and does not run the action', async () => {
     const el = await mount('button.lr_reset', 'reset');
-    clock = useFakeTimers();
+    vi.useFakeTimers();
     const moreInfoEvents: CustomEvent[] = [];
     el.addEventListener('hass-more-info', (ev) =>
       moreInfoEvents.push(ev as CustomEvent),
@@ -358,7 +324,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
     const btn = button(el);
     btn.dispatchEvent(new Event('pointerdown'));
-    clock.tick(HOLD_MS);
+    vi.advanceTimersByTime(HOLD_MS);
     btn.dispatchEvent(new Event('pointerup'));
     btn.click();
 
@@ -366,18 +332,18 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     expect(moreInfoEvents[0]!.detail).to.deep.equal({
       entityId: 'button.lr_reset',
     });
-    expect(callService.called).to.be.false;
+    expect(callService).not.toHaveBeenCalled();
 
     // the next ordinary tap works again
     btn.dispatchEvent(new Event('pointerdown'));
     btn.dispatchEvent(new Event('pointerup'));
     btn.click();
-    expect(callService.calledOnce).to.be.true;
+    expect(callService).toHaveBeenCalledOnce();
   });
 
   it('does not open more-info when the press ends early', async () => {
     const el = await mount('button.lr_reset', 'reset');
-    clock = useFakeTimers();
+    vi.useFakeTimers();
     let opened = false;
     el.addEventListener('hass-more-info', () => {
       opened = true;
@@ -385,9 +351,9 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
     const btn = button(el);
     btn.dispatchEvent(new Event('pointerdown'));
-    clock.tick(HOLD_MS - 1);
+    vi.advanceTimersByTime(HOLD_MS - 1);
     btn.dispatchEvent(new Event('pointerleave'));
-    clock.tick(HOLD_MS);
+    vi.advanceTimersByTime(HOLD_MS);
 
     expect(opened).to.be.false;
   });

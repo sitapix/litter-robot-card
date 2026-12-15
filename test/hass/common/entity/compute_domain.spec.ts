@@ -1,5 +1,5 @@
 import { computeDomain } from '@hass/common/entity/compute_domain';
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 describe('compute_domain.ts', () => {
   it('should extract domain from entity ID', () => {

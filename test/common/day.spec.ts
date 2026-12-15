@@ -1,6 +1,5 @@
 import { calendarDay, startOfDay, watchDay } from '@common/day';
-import { expect } from 'chai';
-import { useFakeTimers, type SinonFakeTimers } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('day.ts (calendarDay, startOfDay)', () => {
   const zone = 'America/Chicago';
@@ -44,14 +43,12 @@ describe('day.ts (calendarDay, startOfDay)', () => {
 });
 
 describe('day.ts (watchDay)', () => {
-  let clock: SinonFakeTimers;
-
   beforeEach(() => {
-    clock = useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    clock.restore();
+    vi.useRealTimers();
   });
 
   it('says so only when a check finds a different day', () => {
@@ -62,15 +59,15 @@ describe('day.ts (watchDay)', () => {
       () => turns++,
     );
 
-    clock.tick(600_000);
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(turns).to.equal(0);
 
     day = 2;
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(turns).to.equal(1);
 
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(turns).to.equal(1);
     clearInterval(timer);
   });
@@ -84,7 +81,7 @@ describe('day.ts (watchDay)', () => {
     );
     // opened at 23:55: the day turns before the first ten-minute check
     day = 2;
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(turns).to.equal(1);
     clearInterval(timer);
   });
@@ -97,9 +94,9 @@ describe('day.ts (watchDay)', () => {
       () => turns++,
     );
 
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     read.day = 1;
-    clock.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(turns).to.equal(0);
     clearInterval(timer);
   });

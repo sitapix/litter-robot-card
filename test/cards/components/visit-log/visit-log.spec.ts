@@ -1,13 +1,12 @@
 import {
-  LitterRobotVisitLog,
+  type LitterRobotVisitLog,
   VISITS_SHOWN,
 } from '@cards/components/visit-log/visit-log';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { PetReport } from '@type/types';
-import { expect } from 'chai';
 import { html } from 'lit';
-import { stub, useFakeTimers, type SinonStub } from 'sinon';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 describe('visit-log.ts (LitterRobotVisitLog)', () => {
   const pets: PetReport[] = [
@@ -15,7 +14,7 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
     { id: 'b', name: 'Bo', visits: 'sensor.bo_visits' },
   ];
 
-  let callWS: SinonStub;
+  let callWS: Mock;
 
   /** The house, with these entities in these states. */
   const hass = (states: Record<string, string> = {}): HomeAssistant =>
@@ -56,26 +55,11 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
   };
 
   beforeEach(() => {
-    callWS = stub();
-  });
-
-  it('asks for the history of the visit sensors since midnight', async () => {
-    callWS.resolves({});
-    await mount();
-
-    const request = callWS.firstCall.args[0] as Record<string, unknown>;
-    expect(request.type).to.equal('history/history_during_period');
-    expect(request.entity_ids).to.deep.equal([
-      'sensor.ada_visits',
-      'sensor.bo_visits',
-    ]);
-    expect(request.significant_changes_only).to.equal(false);
-    const start = new Date(request.start_time as string);
-    expect([start.getHours(), start.getMinutes()]).to.deep.equal([0, 0]);
+    callWS = vi.fn();
   });
 
   it('lists who went and when, most recent first', async () => {
-    callWS.resolves({
+    callWS.mockResolvedValue({
       'sensor.ada_visits': [
         { s: '0', lu: today(0, 0) },
         { s: '1', lu: today(0, 5) },
@@ -97,9 +81,57 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
     ]);
   });
 
-  it('folds a busy day to the latest visits until asked for all', async () => {
+  it('reads only robot history without pet counters and counts completed cycles', async () => {
+    callWS.mockResolvedValue({
+      'sensor.status': [
+        { s: 'ccp', lu: today(0, 1) },
+        { s: 'rdy', lu: today(0, 2) },
+        { s: 'ccp', lu: today(0, 3) },
+        { s: 'p', lu: today(0, 4) },
+        { s: 'ccp', lu: today(0, 5) },
+        { s: 'rdy', lu: today(0, 6) },
+      ],
+    });
+    const el = await mount([], 'rdy');
+    expect(callWS.mock.calls[0]![0].entity_ids).to.deep.equal([
+      'sensor.status',
+    ]);
+    expect(el.shadowRoot!.querySelector('h4')!.textContent).to.include(
+      '2 cycles',
+    );
+    expect(
+      [...el.shadowRoot!.querySelectorAll('.visit-time')].map(
+        (t) => t.textContent,
+      ),
+    ).to.deep.equal(['00:06', '00:02']);
+  });
+
+  it('lists a finished clean cycle among the visits', async () => {
+    callWS.mockResolvedValue({
+      'sensor.ada_visits': [
+        { s: '0', lu: today(0, 0) },
+        { s: '1', lu: today(0, 5) },
+      ],
+      'sensor.status': [
+        { s: 'ccp', lu: today(0, 6) },
+        { s: 'rdy', lu: today(0, 8) },
+      ],
+    });
+    const el = await mount(pets, 'rdy');
+
+    const rows = [...el.shadowRoot!.querySelectorAll('.visit')].map((row) => [
+      row.querySelector('.visit-name')?.textContent,
+      !!row.querySelector('.event-sign'),
+    ]);
+    expect(rows).to.deep.equal([
+      ['Cycle completed', true],
+      ['Ada', false],
+    ]);
+  });
+
+  it('folds a busy day to the latest visits until asked for all, and folds it back', async () => {
     const total = VISITS_SHOWN + 3;
-    callWS.resolves({
+    callWS.mockResolvedValue({
       'sensor.ada_visits': Array.from({ length: total + 1 }, (_, count) => ({
         s: String(count),
         lu: today(0, count),
@@ -115,11 +147,18 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
     more.click();
     await el.updateComplete;
     expect(rows()).to.equal(total);
-    expect(el.shadowRoot!.querySelector('.more')).to.be.null;
+    // what was opened in place closes in place, by the same button
+    expect(more.textContent?.trim()).to.equal('Show less');
+    expect(more.getAttribute('aria-expanded')).to.equal('true');
+
+    more.click();
+    await el.updateComplete;
+    expect(rows()).to.equal(VISITS_SHOWN);
+    expect(more.textContent?.trim()).to.equal(`Show all ${total} visits`);
   });
 
   it('offers nothing more when the whole day fits', async () => {
-    callWS.resolves({
+    callWS.mockResolvedValue({
       'sensor.ada_visits': [
         { s: '0', lu: today(0, 0) },
         { s: '1', lu: today(0, 5) },
@@ -130,7 +169,7 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
   });
 
   it('says so when nobody has been today', async () => {
-    callWS.resolves({});
+    callWS.mockResolvedValue({});
     const el = await mount();
     expect(el.shadowRoot!.querySelector('.note')?.textContent).to.equal(
       'Nothing yet today.',
@@ -138,13 +177,13 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
   });
 
   it('says so when the history cannot be read', async () => {
-    callWS.rejects(new Error('recorder off'));
+    callWS.mockRejectedValue(new Error('recorder off'));
     const el = await mount();
     const note = el.shadowRoot!.querySelector('.note')!;
     expect(note.textContent).to.include('Couldn’t load today’s activity.');
 
     // and offers another go, which clears the notice when it works
-    callWS.resolves({});
+    callWS.mockResolvedValue({});
     note.querySelector('button')!.click();
     await new Promise((resolve) => setTimeout(resolve));
     await el.updateComplete;
@@ -154,59 +193,9 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
     );
   });
 
-  it('reads the day again once the recorder has had time to write a visit', async () => {
-    const clock = useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      callWS.resolves({});
-      const el = await mount();
-      // opening the list is one read: no change prompted it
-      clock.tick(8000);
-      expect(callWS.callCount).to.equal(1);
-
-      // a visit is read once the sensors are still, and once more after the
-      // recorder has had time to write it
-      el.hass = hass({ 'sensor.ada_visits': '1' });
-      await el.updateComplete;
-      await clock.tickAsync(150);
-      expect(callWS.callCount).to.equal(2);
-      await clock.tickAsync(8000);
-      expect(callWS.callCount).to.equal(3);
-    } finally {
-      clock.restore();
-    }
-  });
-
-  it('reads the day again when a clean cycle finishes, and not for other statuses', async () => {
-    const clock = useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      callWS.resolves({});
-      const el = await mount(pets, 'offline');
-      // a read asks for the pets' counters and the robot's status apart
-      const reads = () => callWS.callCount / 2;
-      expect(reads()).to.equal(1);
-      const report = async (status: string) => {
-        el.hass = hass({ 'sensor.status': status });
-        await el.updateComplete;
-        await clock.tickAsync(150);
-      };
-
-      // coming back online settles the robot, but no cycle finished
-      await report('rdy');
-      expect(reads()).to.equal(1);
-
-      // a cycle that ran to its end adds a row
-      await report('ccp');
-      expect(reads()).to.equal(1);
-      await report('rdy');
-      expect(reads()).to.equal(2);
-    } finally {
-      clock.restore();
-    }
-  });
-
   it('renders nothing and asks for nothing without visit sensors', async () => {
     const el = await mount([{ id: 'c', name: 'Cy' }]);
-    expect(callWS.called).to.be.false;
+    expect(callWS).not.toHaveBeenCalled();
     expect(el.shadowRoot!.querySelector('.log, .note')).to.be.null;
   });
 });

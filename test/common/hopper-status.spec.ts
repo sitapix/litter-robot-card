@@ -1,8 +1,6 @@
-import {
-  hopperStatusPresentation,
-  reportedHopperInstallation,
-} from '@common/hopper-status';
-import { expect } from 'chai';
+import { hopperFitted, hopperStatusPresentation } from '@common/hopper-status';
+import type { HassEntities } from '@hass/ws/types';
+import { describe, expect, it } from 'vitest';
 
 describe('hopper-status.ts', () => {
   it('reads Enabled as ready, whatever its case', () => {
@@ -64,13 +62,56 @@ describe('hopper-status.ts', () => {
   });
 });
 
-describe('reportedHopperInstallation', () => {
-  it('gives explicit connections precedence, even when the last status disagrees', () => {
-    expect(reportedHopperInstallation('empty', 'off')).to.equal(false);
-    expect(reportedHopperInstallation('offline', 'on')).to.equal(true);
-    for (const unavailable of ['unknown', 'unavailable', null]) {
-      expect(reportedHopperInstallation('ready', unavailable)).to.be.undefined;
+describe('hopperFitted', () => {
+  const STATUS = 'sensor.hopper_status';
+  const CONNECTED = 'binary_sensor.hopper_connected';
+
+  /** Home Assistant's states, with these entities in these states. */
+  const states = (given: Record<string, string | undefined>): HassEntities =>
+    Object.fromEntries(
+      Object.entries(given)
+        .filter(([, state]) => state !== undefined)
+        .map(([entity_id, state]) => [entity_id, { entity_id, state }]),
+    ) as unknown as HassEntities;
+
+  /** What a robot with both entities says, given what it said before. */
+  const both = (status: string, connected: string, before = false) =>
+    hopperFitted(
+      { hopper_status: STATUS, hopper_connected: CONNECTED },
+      states({ [STATUS]: status, [CONNECTED]: connected }),
+      before,
+    );
+
+  /** What a robot with only a status entity says. */
+  const statusOnly = (status: string | undefined, before = false) =>
+    hopperFitted(
+      { hopper_status: STATUS },
+      states({ [STATUS]: status }),
+      before,
+    );
+
+  it('has none on a robot that registers no hopper entity', () => {
+    expect(hopperFitted({}, states({}), true)).to.be.false;
+    expect(hopperFitted(undefined, undefined, true)).to.be.false;
+  });
+
+  it('takes the connection entity’s word over the status', () => {
+    expect(both('empty', 'off', true)).to.be.false;
+    expect(both('offline', 'on')).to.be.true;
+  });
+
+  it('keeps what was last confirmed while the connection says nothing', () => {
+    for (const unavailable of ['unknown', 'unavailable']) {
+      expect(both('ready', unavailable, true), unavailable).to.be.true;
+      expect(both('ready', unavailable, false), unavailable).to.be.false;
     }
+    expect(
+      hopperFitted(
+        { hopper_status: STATUS, hopper_connected: CONNECTED },
+        states({ [STATUS]: 'ready' }),
+        true,
+      ),
+    ).to.be.true;
   });
 
   it('recognizes a working or faulted hopper when only a status is available', () => {
@@ -83,8 +124,11 @@ describe('reportedHopperInstallation', () => {
       'motor_fault_short',
       'motor_ot_amps',
     ]) {
-      expect(reportedHopperInstallation(state), state).to.equal(true);
+      expect(statusOnly(state), state).to.be.true;
     }
+  });
+
+  it('leaves the last word in place for a status that does not settle it', () => {
     for (const state of [
       undefined,
       'disabled',
@@ -93,7 +137,8 @@ describe('reportedHopperInstallation', () => {
       'motor_disconnected',
       'unexpected',
     ]) {
-      expect(reportedHopperInstallation(state), state).to.be.undefined;
+      expect(statusOnly(state, false), state).to.be.false;
+      expect(statusOnly(state, true), state).to.be.true;
     }
   });
 });
