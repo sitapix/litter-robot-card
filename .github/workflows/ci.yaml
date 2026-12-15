@@ -6,7 +6,7 @@ on:
       - main
   pull_request:
   schedule:
-    # HACS and Home Assistant change under a card that has not: check daily
+    # Check for Home Assistant changes even when the card hasn't changed.
     - cron: '17 5 * * *'
   workflow_dispatch:
 
@@ -101,12 +101,3 @@ jobs:
           name: browser-test-results
           path: e2e/results
           retention-days: 7
-
-  hacs:
-    name: HACS validation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
-        with:
-          category: plugin

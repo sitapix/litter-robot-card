@@ -78,7 +78,7 @@ If text wraps only in CI, check which font Ubuntu uses with `fc-match system-ui`
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run `pnpm test:ha` after `pnpm package` or `pnpm e2e`. The test gives Marketplace the local release files to choose and extract. It uses the resulting resource URL in a temporary Home Assistant on `127.0.0.1:18330`, opens the picker and saves and reopens a pet card. It removes the test configuration and user on exit. Update the Core, frontend and Marketplace dependency pins together in [the test server](../scripts/home-assistant.py).
 
-CI also validates HACS metadata. Pull requests and manual CI runs offer the tested ZIP as a download for seven days. The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
+Pull requests and manual CI runs offer the tested ZIP as a download for seven days. The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
 
 ## Dependencies
 
@@ -144,13 +144,11 @@ Contributions use the project’s [MIT license](../LICENSE).
 
 ## First publication
 
-Set the public repository’s description, enable issues and add relevant topics such as `home-assistant`, `lovelace-custom-card`, `hacs` and `litter-robot`. Choose **GitHub Actions** under **Settings → Pages → Source** and run **Deploy Documentation** on `main`. Check the [demo](https://sitapix.github.io/litter-robot-card/demo/) and both links from the card picker.
+Set the public repository’s description, enable issues and add relevant topics such as `home-assistant`, `lovelace-custom-card` and `litter-robot`. Choose **GitHub Actions** under **Settings → Pages → Source** and run **Deploy Documentation** on `main`. Check the [demo](https://sitapix.github.io/litter-robot-card/demo/) and both links from the card picker.
 
 The [Marketplace dashboard guide](https://contributors.home-assistant.io/marketplace/guides/dashboard/) calls the category `plugin`. Keep `filename` in [hacs.json](../hacs.json) set to the JavaScript resource. Marketplace looks for the ZIP with the same base name. The project distributes builds through releases, so a branch alone has no installable files.
 
-Before the first published release, [HACS checks the default branch](https://www.hacs.xyz/docs/publish/plugin/) and reports a repository structure error because the build is absent. After publishing, check that the release includes `litter-robot-card.js` alongside the ZIP and rerun HACS validation.
-
-Once a full release is available, test the custom repository link in the README. After HACS validation passes, follow the [catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/) to request a listing in `hacs/default`. Marketplace and HACS share that catalog.
+After publishing, check that the release includes `litter-robot-card.js` alongside the ZIP and test the custom repository link in the README.
 
 ## Releasing
 
