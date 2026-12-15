@@ -78,7 +78,9 @@ If text wraps only in CI, check which font Ubuntu uses with `fc-match system-ui`
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run `pnpm test:ha` after `pnpm package` or `pnpm e2e`. The test gives Marketplace the local release files to choose and extract. It uses the resulting resource URL in a temporary Home Assistant on `127.0.0.1:18330`, opens the picker and saves and reopens a pet card. It removes the test configuration and user on exit. Update the Core, frontend and Marketplace dependency pins together in [the test server](../scripts/home-assistant.py).
 
-Pull requests and manual CI runs offer the tested ZIP as a download for seven days. The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
+Every CI run checks JavaScript compatibility, bundle size and the contents of the ZIP. Pull requests and manual CI runs offer the ZIP as a download for seven days. To test it in Chromium, WebKit and Home Assistant, choose **Actions → CI → Run workflow** and leave the browser tests enabled. Releases always run these tests.
+
+The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
 
 ## Dependencies
 

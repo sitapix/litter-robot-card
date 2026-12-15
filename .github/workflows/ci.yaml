@@ -6,9 +6,13 @@ on:
       - main
   pull_request:
   schedule:
-    # Check for Home Assistant changes even when the card hasn't changed.
     - cron: '17 5 * * *'
   workflow_dispatch:
+    inputs:
+      browser_tests:
+        description: Test the ZIP in Chromium, WebKit and Home Assistant
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -66,8 +70,8 @@ jobs:
           fi
       - run: pnpm docs:build
 
-  browsers:
-    name: Package and test the release
+  package:
+    name: Build and check the release package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,16 +81,23 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Build and check the ZIP
+        if: ${{ !inputs.browser_tests }}
+        run: pnpm package
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: inputs.browser_tests
         with:
           cache-dependency-glob: scripts/home-assistant.py
       - name: Install browsers
+        if: inputs.browser_tests
         run: pnpm exec playwright install --with-deps chromium webkit
       - name: Build, check the package and run browser tests
+        if: inputs.browser_tests
         run: pnpm e2e
       - name: Test the ZIP in Home Assistant
+        if: inputs.browser_tests
         run: pnpm test:ha
-      - name: Share the tested ZIP
+      - name: Share the ZIP
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
@@ -95,7 +106,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Keep what failed
-        if: failure()
+        if: failure() && inputs.browser_tests
         uses: actions/upload-artifact@v7
         with:
           name: browser-test-results
