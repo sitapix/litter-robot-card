@@ -21,7 +21,7 @@ Most of this is enforced: the build or a test fails until each step is done.
 3. Say when it changes what the card draws with a line in `offeredSettings()` (`src/config/view.ts`); its place in that list is its place in the editor. Give it a section in `SECTION_OF` (`src/cards/robot/editor.ts`), which fails to compile until it has one. The editor builds its field (a select for a choice, a switch for an on/off setting), shows it only while it is offered, and saving strips the default by itself. The demo offers it by the same rule once `demo/index.html` has a control named after the key, valued as the YAML has it.
 4. Read it in the card with `choiceOf(config, 'your_key')` from `src/config/choice.ts`; never repeat the default.
 5. If its default depends on the layout, give compact's in `COMPACT_DEFAULTS` (`config.ts`); `choiceOf`, `switchOf` and `dropDefaults` read it, and the editor lets such a setting follow a new layout while it is unset. Do not add an `auto` choice for this: `auto` is only for a choice the device decides (`artwork`, `hopper_artwork`). What a layout draws in place of a choice (compact's thumbnail for `large`) is decided in `viewOf()` (`src/config/view.ts`), where the card and the editor both read it.
-6. Document it in `docs/configuration/OPTIONS.md` (`test/docs/options.spec.ts` fails until the key and every choice are named).
+6. Give it an entry in `docs/configuration/OPTIONS.md` with its type, layout defaults, choices and a Learn link. Run `pnpm docs:urls` to check the site and record the new heading.
 
 Adding a choice to an existing setting is step 1's tuple, step 2's name and step 6's docs. For an on/off setting, add a boolean field to the card config and its default to `CONFIG_SWITCHES`. Read it with `switchOf`.
 

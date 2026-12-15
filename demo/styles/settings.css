@@ -74,7 +74,7 @@
 /* Five tabs: the pretend robot and what it is doing, then the card's own settings. */
 .tabs .segments span {
   min-block-size: 36px;
-  padding-inline: 4px;
+  padding-inline: 2px;
 }
 /* which of the two a tab holds: a preview's stand-ins, or what the YAML says */
 .scope {

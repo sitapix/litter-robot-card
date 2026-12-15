@@ -1,49 +1,104 @@
 # Features
 
-- **Model-aware artwork.** The card detects your robot from the device's model and serial number (Litter-Robot 3, 4, 5, 5 Pro, or Evo) and shows matching artwork. The `color` option picks white or black artwork; on the LR3 the choices are Beige and Grey ([Configuration options](configuration/OPTIONS.md)).
-- **Status line.** The card shows a title (the device name or an optional override), human-readable status text, and a colored **status icon** based on the `status_code` sensor.
-- **Maintenance alerts.** The card shows the robot’s almost-full drawer warning and remaining cycle count. It also shows **Reinsert waste drawer**, **Refit bonnet**, or **Clean laser sensors** while the matching drawer, bonnet, or laser sensor is active.
-- **Cycle status.** During the wait after a visit, the card estimates how many minutes remain. During sleep, it shows the end time when available. A filter reminder appears when the robot’s replacement date arrives.
-- **Quick actions.** Start a cycle from the card face. LR3 and LR5 also let you mark the drawer empty. On LR4 and LR5, **Reset robot** is in Device controls. See [Interactions](configuration/INTERACTIONS.md).
-- **Activity and details.** Open the sheet to see today’s completed cycles, pet visits and optional graphs and stats. The dashboard stays in place. Use [inline details](configuration/LAYOUT.md#start-with-details-open) if you want to keep the list on the card.
+Why does the same cat appear on two robot cards, even when only one robot finished a cycle?
 
-  ![The card with Details open: pets, today, weight and visit history, and totals](assets/details.webp)
+## Activity and pets
 
-- **Device controls.** Tap the ⋯ button in the card’s top corner to open settings over the card, or over the dashboard with `controls_style`. Scroll for cycle delay, lighting, and the panel lock. On supported robots, the controls also include the weekly sleep schedule and filter maintenance.
-- **Pet weight.** Each cat's own weight is on its row under **Activity & details**, and the pet weight graph below charts the trend.
-- **Weight history.** An optional seven-day line for each pet, with daily average weights and the latest recorded average. You can also choose the detailed history or statistics graph. See [Weight history options](configuration/OPTIONS.md#pet-weight-graph).
-- **Visit history.** An optional week of daily bars for each pet. Tap a row for individual days, or choose the detailed Home Assistant graph. See [Visit history options](configuration/OPTIONS.md#pet-visits-graph).
-- **Pet card.** A separate `litter-robot-pet-card` lists each pet's weight and visits today and can show the same weight and visits graphs as the robot card. With several Litter-Robots, it shows each cat's numbers in one place ([Pet card](configuration/PET-CARD.md)).
+A [robot card](configuration/OPTIONS.md#litter-robot-card) follows one robot. Home Assistant records a completed cycle for the robot that cleaned the globe.
 
-  ![The pet card listing three cats with their weight and visits today](assets/pet-card.webp)
+Home Assistant registers each cat as a separate Whisker device. Its weight and daily visit count belong to the cat across the household. If Miso visits the upstairs robot, both cards can show Miso’s visit. Counting it twice would overstate the day’s total.
 
-- **Collapsible graphs.** Each graph sits in its own titled, collapsible section, so you can fold either one away. Set `collapsed: true` to start a section closed ([Collapsible sections](configuration/OPTIONS.md#collapsible-sections)).
-- **[Compact layout](configuration/OPTIONS.md#compact-layout).** Set `layout: compact` to show the name, status and gauges together. They fit in one row on wide cards. Add a thumbnail with `picture: small`, action buttons with `show_actions: true` or device controls with `show_controls: true`.
-- **LitterHopper status.** On a **Litter-Robot 4 or 5** with a **LitterHopper** attached, the card shows a **Hopper badge** below the robot status when the hopper needs a refill or has a fault. Set `hopper_status: always` to show its state at all times. You can also add **Hopper status** and **Hopper connected** to the [stats](configuration/STATS.md).
-- **Cleaning reminder.** Point the card at any on/off-style entity with `cleaning_entity`. While that entity is active, the card shows a **Needs cleaning** badge with the `mdi:broom` icon next to the status, in bold. Tap the badge for more-info. You can drive it from a calendar for a "needs cleaned" loop ([Cleaning reminder](configuration/CLEANING-REMINDER.md)).
+A [pet card](configuration/PET-CARD.md#litter-robot-pet-card) can show the household’s pets in one place. Each row shows one cat’s readings. Tap a reading to open the sensor behind it.
 
-![Card showing the needs-cleaning badge](assets/cleaning.webp)
+<img src="assets/pet-card.webp" width="468" alt="Miso and Olive have two visits each today. Pepper has one." />
 
-## LitterHopper badge
+## Layouts
 
-The badge appears only when the hopper needs you, and names the condition in words: **Refill LitterHopper**, **LitterHopper jammed**, **LitterHopper offline**, or a motor fault. A hopper that is ready, switched off, or disconnected gets no badge unless you set `hopper_status: always` to show its state at all times. The badge combines `hopper_connected` and `hopper_status`, and a disconnected hopper takes priority over the status.
+For a quick check from a wall tablet, **Compact** shows the robot’s name and the readings you can see at a glance. **Full** leaves room for more information and for running the robot. Both [layouts](configuration/OPTIONS.md#layout) follow the same robot. Switching back to Full brings back your settings for the extra sections.
 
-| Condition                                       | Badge                             |
-| ----------------------------------------------- | --------------------------------- |
-| Ready, enabled, disabled, disconnected, unknown | None                              |
-| Low litter or empty                             | Warning sign, Refill LitterHopper |
-| Offline                                         | Warning sign                      |
-| Jammed                                          | Fault sign                        |
-| Motor disconnected, short, or over-current      | Fault sign                        |
+## Robot status
 
-Tap the badge to open the more-info dialog for the hopper status entity, or for the connected entity if the status entity is missing.
+The **status line** under the name tells you what the robot is doing. Each reading sits on its own line, called a chip. Alerts can come before the robot’s status. For a fault, look for advice such as **Refit bonnet** or **Clean laser sensors**. Full shows advice under the status. In Compact, hover over the status to read it.
 
-![Four compact cards with the hopper reading below Ready. The hopper is ready, needs a refill, is offline or has jammed.](assets/hopper.webp)
+When the robot waits to clean, the card estimates how many minutes remain from the start of the wait and the cycle delay. If the delay changes, the estimate expires or a reading is missing, you’ll see **Waiting to clean**. During sleep, look for the next wake time. You can [hide these times](configuration/OPTIONS.md#show_timing).
 
-- **Litter and waste gauges.** Full starts with bars and Compact starts with a globe and a bin. Both show percentages and warn as the drawer fills. Choose `gauges: bars` or `gauges: tanks` on either layout ([Layout and picture](configuration/LAYOUT.md)).
+## Litter and waste levels
 
-  When Home Assistant reports only the litter percentage, the card estimates **Empty** at 0%, **Refill** above 0% and below 35%, and **Low** from 35% to below 70%. At 70% and above, the gauge shows no warning. The robot's own litter state takes priority when available. Only that state can trigger **Overfilled**.
+The gauges show the litter supply and how full the waste drawer is. Tap either to open its sensor. The Litter-Robot 3 Connect has a waste gauge alone. [Bars and tanks](configuration/OPTIONS.md#gauges) use the same readings.
 
-- **Optional stats.** Add the last weight measured at this robot, the next filter replacement date or other [stats](configuration/STATS.md).
+??? info "How the gauges decide when to warn you"
 
-![Device controls in light and dark appearance](assets/device-controls.webp)
+    When the robot supplies a litter state, the gauge uses it. Only the robot can report **Overfilled**. If Home Assistant has only a percentage, the card estimates the label.
+
+    | Litter level | Gauge label |
+    | --- | --- |
+    | 0% | **Empty** |
+    | Above 0% and below 35% | **Refill** |
+    | 35% to below 70% | **Low** |
+    | 70% or more | No warning |
+
+    The waste gauge warns at 50% and 80%. Look on the status line for the robot’s own **Drawer almost full** warning and the number of cycles left, if available.
+
+<span id="litterhopper-badge"></span>
+
+## LitterHopper chip
+
+A LitterHopper refills the globe. Even when the robot says **Ready**, the hopper itself can need litter. Below the robot’s status, look for **Refill LitterHopper**, **LitterHopper offline** or **LitterHopper jammed**. You can [include normal readings](configuration/OPTIONS.md#hopper_status) too.
+
+![Four compact cards with a ready robot and a hopper that’s ready, low on litter, offline or jammed.](assets/hopper.webp)
+
+Tap the chip to open **Hopper status**. If that sensor is missing or unavailable, or **Hopper connected** reads `off`, the chip opens the connection sensor when available. A disconnected hopper takes precedence over an old status.
+
+??? info "Motor faults"
+
+    A disconnected motor has its own warning. A short circuit and excess current both appear as **LitterHopper motor fault**.
+
+## Robot picture
+
+The [picture](configuration/OPTIONS.md#picture) helps you tell robots apart. The card uses the model and serial number from Home Assistant and can include a fitted hopper. Choosing another [model](configuration/OPTIONS.md#artwork) or [finish](configuration/OPTIONS.md#color) changes only the picture. The robot’s entities still determine what you can do.
+
+## Actions and device controls
+
+An action sends a request to the robot. For example, **Start cycle** asks the robot to clean the globe. A checkmark means Home Assistant accepted the request. Watch the status line to see when cleaning finishes.
+
+Open **⋯ → Device controls** to change a setting such as the cycle delay, lights or panel lock. You’ll see the new value while the robot confirms it. See [how to use the controls](configuration/INTERACTIONS.md) and [which ones your model offers](INSTALLATION.md#compatibility).
+
+![Litter-Robot 5 device controls in light and dark mode. On the right, the Night light settings show 70% brightness.](assets/device-controls.webp)
+
+## Reminders
+
+**Replace filter** follows the [replacement date](configuration/OPTIONS.md#show_filter_reminder) from the robot. **Needs cleaning** follows a [Home Assistant entity](configuration/OPTIONS.md#cleaning_entity) you choose. A toggle can keep that reminder visible from a calendar event until you finish cleaning and turn the toggle off.
+
+## Activity panel
+
+On Full, the panel’s heading tells you what’s inside.
+
+| Heading                | What you’ll find                                                                |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| **Activity**           | Today’s completed cycles and any visits you’ve chosen to show.                  |
+| **Details**            | The pet list, graphs or robot stats, with today’s events hidden or unavailable. |
+| **Activity & details** | Both today’s events and at least one of the other sections.                     |
+
+An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) can leave **Activity** with just this robot’s completed cycles.
+
+The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
+
+<img src="assets/details.webp" width="468" alt="The full card with today’s events, seven days of pet readings and robot stats." />
+
+## Pet graphs
+
+For one reading at a time, a **history graph** draws sensor values as Home Assistant recorded them. Each cat’s visit counter climbs through the day and resets at midnight.
+
+A **statistics graph** groups readings into periods. Daily averages smooth out weight changes. The change in a visit counter gives visits per period. Home Assistant needs to record statistics for the sensors you choose.
+
+A **7-day trend** summarizes the last seven complete days. It shows daily average weights or daily visit counts. A gap means a day has no reading. A short dash on the visit trend means zero visits. Tap a cat for the individual days.
+
+You can choose a [display](configuration/GRAPHS.md#presentation) for each graph on either card and [select the sensors](configuration/GRAPHS.md#entities) it uses.
+
+## Robot stats
+
+A [stat](configuration/OPTIONS.md#stats) is a reading for one robot. For example, [the last weight measured](configuration/STATS.md#pet_weight) tells you what the robot weighed, even if Whisker couldn’t assign the reading to a cat.
+
+## Themes
+
+Both cards inherit the dashboard’s text and background colors. A theme can give them a shared [accent color](configuration/THEME.md#litter-robot-accent-color), [contrasting text](configuration/THEME.md#litter-robot-on-accent-color) and [corner radius](configuration/THEME.md#litter-robot-card-radius).

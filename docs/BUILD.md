@@ -1,28 +1,44 @@
 # Build and development
 
-## Run the card locally
+## Prerequisites
 
-Use the Node.js range and pnpm version in [`package.json`](https://github.com/sitapix/litter-robot-card/blob/main/package.json). From the repository root, run
+Download and extract the [source](https://github.com/sitapix/litter-robot-card/archive/refs/heads/main.zip) or clone the [repository](https://github.com/sitapix/litter-robot-card). Install Node.js 26 or later and the pnpm version in [`package.json`](https://github.com/sitapix/litter-robot-card/blob/main/package.json). From the repository root, install the dependencies.
 
 ```sh
 pnpm install --frozen-lockfile
+```
+
+## Run the card locally
+
+After [installing the dependencies](#prerequisites), start the demo.
+
+```sh
 pnpm demo:dev
 ```
 
-Open the URL printed by Vite. The demo simulates a robot and pets. Choose a model or a fault, try the controls, then select **Get YAML** to copy your settings.
+Copy the Vite URL from your terminal into a browser. Try a cycle or simulate a fault, then select **Get YAML** to copy your card settings. You can run the demo without a robot or a Home Assistant server.
 
 ## Build for Home Assistant
 
-Run `pnpm package`. It builds the card, checks browser compatibility and bundle size, and writes **`dist/release/litter-robot-card.zip`**. Follow [manual installation](INSTALLATION.md#manual-installation) to extract the ZIP and register only `litter-robot-card.js`. The source maps and build manifest stay local.
+[Install the dependencies](#prerequisites), then run this command from the repository root.
 
-For a pull request, open the successful **CI** run in GitHub Actions and download **litter-robot-card.zip** under **Artifacts**. These test builds expire after seven days. Only install builds from contributors you trust.
+```sh
+pnpm package
+```
 
-Use `pnpm build` or `pnpm watch` for the individual files in `dist/`. Run `pnpm package` again when you want a fresh ZIP.
+The command checks browser compatibility and bundle size, then creates `dist/release/litter-robot-card.zip`. Follow the [manual installation steps](INSTALLATION.md#manual-installation) to extract the ZIP and register `litter-robot-card.js`.
+
+Use `pnpm build` for individual files in `dist/` or `pnpm watch` to rebuild as you edit. Run `pnpm package` for a fresh ZIP. Keep the source maps and build manifest on your machine.
+
+To test a pull request from a contributor you trust, open its successful **CI** run in GitHub Actions. Download **litter-robot-card.zip** under **Artifacts** within seven days.
 
 ## Check a change
 
-Run `pnpm pass` for formatting, type checking, lint and unit tests. For browser tests, install Chromium and WebKit with `pnpm exec playwright install chromium webkit` and run `pnpm e2e`.
+| To check                                 | Run                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Formatting, types, lint and unit tests   | `pnpm pass`                                                                                               |
+| The packaged card in Chromium and WebKit | `pnpm exec playwright install chromium webkit` on first use or after a Playwright update, then `pnpm e2e` |
+| The ZIP in a temporary Home Assistant    | `pnpm test:ha` after `pnpm package` or `pnpm e2e`                                                         |
+| The guides and live demo                 | `pnpm docs:build`, then `pnpm demo:serve`                                                                 |
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run `pnpm test:ha` after `pnpm package` or `pnpm e2e` to try the ZIP in a temporary Home Assistant. To preview the documentation and demo together, run `pnpm docs:build`, then `pnpm demo:serve`.
-
-The [contributor guide](https://github.com/sitapix/litter-robot-card/blob/main/.github/CONTRIBUTING.md) covers the Zensical documentation site, translations, dependency updates and releases.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Home Assistant test and docs build. See the [contributor guide](https://github.com/sitapix/litter-robot-card/blob/main/.github/CONTRIBUTING.md) for translations, dependency updates and releases.

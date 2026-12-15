@@ -21,7 +21,7 @@ export const compactStyles = css`
     padding-inline: var(--_lr-side-inset);
   }
   .compact.with-image > .card-face {
-    --_lr-thumb: 40px;
+    --_lr-thumb: min(16cqi, 40px);
     grid-template-columns: var(--_lr-thumb) var(--_lr-columns);
   }
 

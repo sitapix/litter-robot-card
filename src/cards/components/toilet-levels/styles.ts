@@ -255,7 +255,7 @@ export const gaugeStyles = css`
      with the warning's font weight and can push the other tank down. */
   .tanks .figure {
     grid-area: reading;
-    min-inline-size: var(--_lr-tank-figure, 4.125rem);
+    min-inline-size: var(--_lr-tank-figure, 4.25rem);
   }
   .tanks .pct small {
     grid-area: word;

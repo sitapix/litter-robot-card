@@ -1,43 +1,28 @@
 # Litter-Robot Card
 
-Litter-Robot status and controls in a single Lovelace card.
+<span id="overview"></span>
 
-## Overview
+Check your Litter-Robot’s status and start a cycle from your Home Assistant dashboard. [Try the live demo](demo/index.html) without a robot or a server.
 
-Litter-Robot Card is a custom Lovelace card for Home Assistant that shows your **Litter-Robot** at a glance. It uses the official **[Litter-Robot integration](https://www.home-assistant.io/integrations/litterrobot/)** (`litterrobot`).
+![Three robot cards showing Ready, a full waste drawer and a LitterHopper refill warning.](assets/hero.webp)
 
-![A ready robot, a full waste drawer and a refill warning below the robot’s status](assets/hero.webp)
-
-[Try the live demo](demo/) to control a simulated robot in your browser and copy the YAML for your setup.
+<span id="next-steps"></span>
 
 ## Quick start
+
+1. [Set up Whisker and install the cards](INSTALLATION.md#requirements). Before the first release, [build the ZIP](BUILD.md#build-for-home-assistant).
+2. Edit your dashboard and select **Add card → Litter-Robot Card**.
+3. Choose your robot. For YAML, use the [robot card](configuration/OPTIONS.md#litter-robot-card) below and replace `YOUR_DEVICE_ID` with [your robot’s device ID](INSTALLATION.md#add-a-card).
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 ```
 
-Replace `YOUR_DEVICE_ID` with the id from the device page in Home Assistant, or use the UI editor to pick the device.
+Save the card. Look for your robot’s name, its [status](FEATURES.md#robot-status) and the [waste drawer gauge](FEATURES.md#litter-and-waste-levels). If a reading is missing, [check your robot’s entities](TROUBLESHOOTING.md#missing-controls-or-gauges).
 
-## What you get
+<span id="what-you-get"></span>
 
-- Model-aware robot artwork (auto-detected) with a white/black color option
-- Human-readable status with a colored icon, next to the litter and waste levels
-- Start cycle on the face, with drawer and robot resets [where supported](INSTALLATION.md#compatibility)
-- Device controls for lighting, cycle delay, panel lock, and supported LR5 maintenance and sleep settings
-- **Activity & details** with completed cycles, today's visits, the pet list, optional graphs and stats
-- Pet weight and visit graphs: a 7-day trend, Home Assistant's history graph or long-term statistics, for every cat the card finds
-- **LitterHopper** warnings on their own line below the robot’s status
-- Gauge percentages and customizable stats
-- A separate **pet card** that shows each cat's weight and visits once, however many robots you have
+## Activity and pets
 
-![The card with Details open: pets, today, weight and visit history, and totals](assets/details.webp)
-
-![The pet card listing three cats with their weight and visits today](assets/pet-card.webp)
-
-## Next steps
-
-- [Installation](INSTALLATION.md)
-- [Features](FEATURES.md)
-- [Configuration](CONFIGURATION.md)
-- [Troubleshooting](TROUBLESHOOTING.md)
+Open the [activity panel](FEATURES.md#activity-panel) to check today’s completed cycles and visits. To list the [household’s pets](FEATURES.md#activity-and-pets) once across several robots, [add a pet card](PET-QUICK-START.md) and [hide pets on each robot](configuration/LAYOUT.md#hide-pets).

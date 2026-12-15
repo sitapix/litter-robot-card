@@ -1,34 +1,44 @@
 # Pet card
 
-`litter-robot-pet-card` is a separate card for your cats. The Litter-Robot integration reports weight and visits for each pet, so with more than one Litter-Robot every robot card repeats the same cat data. The pet card shows it once.
+## `litter-robot-pet-card`
 
-```yaml
-type: custom:litter-robot-pet-card
-```
+Use `type: custom:litter-robot-pet-card` for the [household’s pets](../FEATURES.md#activity-and-pets). All settings below are optional. The card reports an error for a value of the wrong type, including a single device ID where a list is required.
 
-With this configuration, the card lists every pet the integration reports with its current weight and visits today. Tap a value to open its more-info dialog.
+## Add your cats
 
-To show one cat, start from its weight, visits or photo in Home Assistant’s card picker. The suggested pet card selects that cat. You can change the list in the editor.
-
-The screenshot shows, left to right: the pet list alone, the graphs alone (`show_pets: false`), and both.
-
-![The pet card listing three cats with their weight and visits today](../assets/pet-card.webp)
+Follow the [pet quick start](../PET-QUICK-START.md) for the minimal YAML. For one cat, start from its weight, visits or photo in the card picker. Choose the suggested pet card to select that cat. To change a name, rename the pet’s device in Home Assistant.
 
 ## Options
 
-| Option      | Type     | Description                                                                                                                                                     |
-| ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`     | string   | Optional. Card heading. Defaults to "Pets".                                                                                                                     |
-| `pets`      | string[] | Optional. Home Assistant **device** ids of the pets to show. The visual editor lists them by name. When omitted, the card shows every pet.                      |
-| `show_pets` | boolean  | Optional. List each pet's current weight and visits today. Defaults to `true`. Turn it off to show only the graphs.                                             |
-| `weight`    | object   | Optional. Pet weight graph options, the same as the robot card's [`weight`](OPTIONS.md#pet-weight-graph). The graph shows when its `presentation` is not `off`. |
-| `visits`    | object   | Optional. Pet visits graph options, the same as the robot card's [`visits`](OPTIONS.md#pet-visits-graph). The graph shows when its `presentation` is not `off`. |
+### `title`
 
-Open **Weight history** or **Visit history** in the editor. Leave the sensor list empty to follow the pets selected above. The editor lists which pets have a sensor for that graph. Pick individual sensors to override the list.
+String · Default `Pets`
 
-Both graphs start off. Turn on a graph to make **Show pets** optional. If you turn the last graph off or none of the selected pets has a sensor for it, the pet list appears again.
+Sets the heading above the [pet list](../FEATURES.md#activity-and-pets).
 
-The card names each pet after its device. Rename the device in Home Assistant and the card shows the new name.
+### `pets`
+
+List of strings · Default all cats
+
+Selects [cats](../FEATURES.md#activity-and-pets) by pet device ID. Pick names in the editor or use the IDs from the pets’ device pages. This selection also supplies the default [graph sensors](GRAPHS.md#entities).
+
+### `show_pets`
+
+Boolean · Default `true`
+
+Shows the [pet list](../FEATURES.md#activity-and-pets). With `false`, a graph can fill the card. If every graph is off or has no sensors, the list reappears. See [robot card behavior](OPTIONS.md#show_pets) for hiding visits on a robot.
+
+### `weight`
+
+Mapping · Default hidden
+
+Adds a [weight graph](../FEATURES.md#pet-graphs) for the selected cats. Open **Weight history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
+
+### `visits`
+
+Mapping · Default hidden
+
+Adds a [visit graph](../FEATURES.md#pet-graphs) for the selected cats. Open **Visit history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
 
 ## Examples
 
@@ -45,7 +55,7 @@ visits:
 
 ### One cat, graphs only
 
-Pick the pet in the visual editor, or paste its device id:
+Replace the sample ID with your cat’s device ID.
 
 ```yaml
 type: custom:litter-robot-pet-card
@@ -73,7 +83,9 @@ visits:
   collapsed: true
 ```
 
-### A week at a glance
+<span id="a-week-at-a-glance"></span>
+
+### Seven days of weight and visits
 
 ```yaml
 type: custom:litter-robot-pet-card
@@ -85,6 +97,4 @@ visits:
 
 ## Using it with the robot card
 
-The robot card's histories are opt-in too. To keep cat history on the pet card alone, leave the `weight` and `visits` sections off on the robot card, and set `show_pets: false` there if the pet card already lists the cats.
-
-Both cards read the same [`litterrobot` integration](https://www.home-assistant.io/integrations/litterrobot/) entities, so you have nothing else to set up.
+[Hide pets](LAYOUT.md#hide-pets) on each robot card and leave its graphs off. You can still check completed cycles on each robot.

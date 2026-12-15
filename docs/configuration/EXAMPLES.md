@@ -1,11 +1,10 @@
 # Examples
 
+Replace `YOUR_DEVICE_ID` with the [ID from your robot’s device page](../INSTALLATION.md#add-a-card). For graphs and reminders, use the entity IDs from your Home Assistant.
+
 ## Minimal
 
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-```
+See the [robot quick start](../index.md#quick-start) or [pet quick start](../PET-QUICK-START.md) for the shortest working card.
 
 ## Custom title
 
@@ -17,15 +16,7 @@ title: Cat HQ
 
 ## Robot color
 
-The card detects the model (Litter-Robot 3, 4, 5, 5 Pro or Evo) automatically. You pick the color to match your unit. `white` is the default; on the LR3 it selects Beige, and `black` selects Grey.
-
-![White and black finishes for Litter-Robot 3, 4, 5, 5 Pro, and Evo. The top row shows the white option and the bottom row shows black.](../assets/robot-color-comparison.webp)
-
-These close-ups of the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp) show both LR3 finishes.
-
-The LR4 has a black rubber insert on both the white and black drawer steps. [See both finishes and the step close-up.](../assets/lr4-drawer-step.webp)
-
-On the Evo, the controls sit in the base above the waste drawer. [See the drawer and control panel in both finishes.](../assets/evo-drawer-detail.webp)
+Use [`color`](OPTIONS.md#color) to match your [robot picture](../FEATURES.md#robot-picture) to the finish in your home. Leave out [`artwork`](OPTIONS.md#artwork) to use your robot’s model.
 
 ```yaml
 type: custom:litter-robot-card
@@ -33,25 +24,17 @@ device_id: YOUR_DEVICE_ID
 color: black
 ```
 
+![Litter-Robot 3, 4, 5, 5 Pro and Evo in the white finishes above and black finishes below.](../assets/robot-color-comparison.webp)
+
+Compare the LR3 finishes on the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp). Both [LR4 drawer steps](../assets/lr4-drawer-step.webp) have a black rubber insert. On the [Evo](../assets/evo-drawer-detail.webp), look for the controls above the drawer.
+
 ## Without the picture
 
-The full card without the robot picture, for a shorter card on overview dashboards:
-
-![The default card, the card without its picture, and the card without its picture with a cleaning reminder](../assets/hide-image.webp)
-
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-picture: none
-```
+[Hide the picture](LAYOUT.md#without-the-picture) and keep the [activity panel](../FEATURES.md#activity-panel).
 
 ## Picture on the right
 
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-picture_side: end
-```
+[Move a large picture to the right](LAYOUT.md#picture) on a left-to-right dashboard.
 
 ## Details open, levels as tanks
 
@@ -64,17 +47,9 @@ gauges: tanks
 
 ## Compact layout
 
-![The compact layout in light mode, and in dark mode with the small picture and the action buttons](../assets/compact.webp)
+Try the [Compact example](OPTIONS.md#compact-layout) for a wall tablet. Add [`gauges: bars`](OPTIONS.md#gauges) if you prefer bars to tanks.
 
-Compact shows the name, status and two tanks by default. Add `gauges: bars` to use bars instead.
-
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-layout: compact
-```
-
-With a small picture and the action buttons:
+### Add a thumbnail and action buttons
 
 ```yaml
 type: custom:litter-robot-card
@@ -84,7 +59,9 @@ picture: small
 show_actions: true
 ```
 
-Compact with a cleaning reminder:
+### Add a cleaning reminder
+
+[Create a toggle](CLEANING-REMINDER.md#add-the-reminder) for the upstairs robot.
 
 ```yaml
 type: custom:litter-robot-card
@@ -96,7 +73,7 @@ cleaning_entity: input_boolean.litter_robot_needs_cleaning
 
 ## Pet weight history graph
 
-The card finds each cat's weight sensor automatically. To choose which ones appear, list them:
+Choose [sensors](GRAPHS.md#entities) for a [history graph](../FEATURES.md#pet-graphs) of the last week.
 
 ```yaml
 type: custom:litter-robot-card
@@ -104,20 +81,25 @@ device_id: YOUR_DEVICE_ID
 weight:
   presentation: history
   entities:
-    - sensor.tuna_weight
+    - sensor.kitty_weight
     - sensor.mittens_weight
   hours_to_show: 168
 ```
 
+![Seven days of weight readings for Kitty and Mittens.](../assets/history.webp)
+
 ## Pet weight statistics graph
 
-The statistics graph plots the long-term mean, min and max, for spotting trends over weeks or months:
+Compare each cat’s daily average, highest and lowest weights over 30 days.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 weight:
   presentation: statistics
+  entities:
+    - sensor.kitty_weight
+    - sensor.mittens_weight
   days_to_show: 30
   period: day
   stat_types:
@@ -127,7 +109,9 @@ weight:
   chart_type: line
 ```
 
-Stacked line chart:
+![Daily weight statistics for each cat.](../assets/statistics.webp)
+
+To stack the daily averages, choose [`chart_type: line-stack`](GRAPHS.md#chart_type).
 
 ```yaml
 type: custom:litter-robot-card
@@ -139,18 +123,20 @@ weight:
     - mean
 ```
 
-Turn the graph off:
+![The lower line shows Kitty’s weight. The upper line shows Kitty and Mittens’ combined weight.](../assets/line-stack.webp)
+
+To hide the graph, omit [`weight`](OPTIONS.md#weight) or set its [display](GRAPHS.md#presentation) to `'off'`.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 weight:
-  presentation: off
+  presentation: 'off'
 ```
 
 ## Pet visits graph
 
-With `presentation: statistics`, the card finds each cat's `visits_today` sensor automatically and plots daily totals as bars. To pick specific cats and a shorter window:
+Give each cat a bar for each of the last 14 days. Omit [`entities`](GRAPHS.md#entities) to include all cats with a `visits_today` sensor.
 
 ```yaml
 type: custom:litter-robot-card
@@ -158,13 +144,22 @@ device_id: YOUR_DEVICE_ID
 visits:
   presentation: statistics
   entities:
-    - sensor.tuna_visits_today
+    - sensor.ellie_visits_today
     - sensor.mittens_visits_today
   days_to_show: 14
   chart_type: bar
 ```
 
-Watch the last couple of days hour by hour with the history graph instead:
+For a [seven-day trend](../FEATURES.md#pet-graphs), choose [`presentation: trend`](GRAPHS.md#presentation).
+
+```yaml
+type: custom:litter-robot-card
+device_id: YOUR_DEVICE_ID
+visits:
+  presentation: trend
+```
+
+To see each change in the visit counters over 48 hours, use a history graph.
 
 ```yaml
 type: custom:litter-robot-card
@@ -174,18 +169,18 @@ visits:
   hours_to_show: 48
 ```
 
-Turn the visits graph off:
+To hide the graph, omit [`visits`](OPTIONS.md#visits) or set its [display](GRAPHS.md#presentation) to `'off'`.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 visits:
-  presentation: off
+  presentation: 'off'
 ```
 
 ## Collapsible graphs
 
-Keep both graphs on the card but start them closed, so the card stays compact:
+Set [`collapsed: true`](GRAPHS.md#collapsed) for both graphs. Tap a heading to open one.
 
 ```yaml
 type: custom:litter-robot-card
@@ -200,7 +195,7 @@ visits:
 
 ## Custom stats
 
-The card lists the stats in the order you give them:
+List [robot stats](../FEATURES.md#robot-stats) in the order you want to read them.
 
 ```yaml
 type: custom:litter-robot-card
@@ -214,6 +209,8 @@ stats:
 
 ## LitterHopper stats
 
+Add the [hopper’s status](STATS.md#hopper_status) and [connection](STATS.md#hopper_connected) to the [activity panel](../FEATURES.md#activity-panel).
+
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
@@ -222,10 +219,4 @@ stats:
   - hopper_connected
 ```
 
-Use this setting to keep the hopper’s state on a separate line below the robot’s status.
-
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-hopper_status: always
-```
+The top-level [`hopper_status`](OPTIONS.md#hopper_status) controls the [LitterHopper chip](../FEATURES.md#litterhopper-chip). [Show the chip even when the hopper is ready](LAYOUT.md#always-show-the-litterhopper-status).

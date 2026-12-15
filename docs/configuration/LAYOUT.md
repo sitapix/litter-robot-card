@@ -1,21 +1,14 @@
 # Layout and picture
 
-Choose **Full** or **Compact** at the top of the [visual editor](../CONFIGURATION.md#visual-editor). Open **Robot picture** to adjust the photo, **Levels & status** for the gauges and LitterHopper status, and **Actions & controls** for the buttons. The full layout also offers **Activity & details** and both graphs.
+Choose the [Full or Compact layout](../FEATURES.md#layouts) in the [visual editor](../CONFIGURATION.md#visual-editor). For a wall tablet, [try Compact in the demo](../demo/index.html#card=compact&tab=layout). To keep activity and graphs on a shorter card, use Full [without the picture](#without-the-picture).
+
+For YAML, start with [your robot’s device ID](../INSTALLATION.md#add-a-card). See the [robot settings](OPTIONS.md#layout) for each layout’s defaults.
 
 ## Picture
 
-`picture` sets the robot picture. Left out, it is `large` on the full card and `none` on Compact.
+Open **Robot picture** and [choose a size](OPTIONS.md#picture). To change the [picture](../FEATURES.md#robot-picture) alone, use [`artwork`](OPTIONS.md#artwork) for the model and [`hopper_artwork`](OPTIONS.md#hopper_artwork) for the hopper.
 
-| Value    | Picture                                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `large`  | Down one side of the card, with the levels stacked beside it.                                                                  |
-| `medium` | At the start of the card, between the thumbnail and the large picture in size, with the name and the stacked levels beside it. |
-| `small`  | A thumbnail beside the name, with the levels side by side.                                                                     |
-| `none`   | No picture; the rest of the card stays.                                                                                        |
-
-Compact has room for the thumbnail only, so the card draws `large` and `medium` as `small` there. A full card narrower than about 336px always shows the thumbnail.
-
-A `large` picture takes the `start` side of the card by default. Set `picture_side: end` to put it on the other side:
+To put a large picture on the right of a left-to-right dashboard, set [`picture_side`](OPTIONS.md#picture_side) to `end`.
 
 ```yaml
 type: custom:litter-robot-card
@@ -23,15 +16,9 @@ device_id: YOUR_DEVICE_ID
 picture_side: end
 ```
 
-On a left-to-right dashboard `start` is the left and `end` the right; a right-to-left one mirrors them.
-
 ## Without the picture
 
-Drop the robot picture and keep everything else on the full card: status, quick actions, controls menu, gauges, pets, graphs and stats. This suits an overview dashboard where the full card is too tall.
-
-Left to right: the default card, `picture: none`, and `picture: none` with a [cleaning reminder](CLEANING-REMINDER.md) active.
-
-![The default card, the card without its picture, and the card without its picture with a cleaning reminder](../assets/hide-image.webp)
+Select **None** to hide the picture and its settings. You keep the action buttons and [activity panel](../FEATURES.md#activity-panel).
 
 ```yaml
 type: custom:litter-robot-card
@@ -39,13 +26,11 @@ device_id: YOUR_DEVICE_ID
 picture: none
 ```
 
-The [compact layout](OPTIONS.md#compact-layout) is a title row plus gauges only. `picture: none` keeps every section and removes only the picture.
-
-The `color`, `artwork`, `picture_side` and `hopper_artwork` options only change the picture, so the visual editor hides them while there is none.
+![The full card with a picture, without a picture, and without a picture but with a cleaning reminder.](../assets/hide-image.webp)
 
 ## Hide pets
 
-Each pet’s row shows its name, visits today and weight. Tap a reading to open its sensor. Hide the pet list and individual visits while keeping the robot’s completed cycles with this setting.
+To keep the [household’s pets](../FEATURES.md#activity-and-pets) on one [pet card](../PET-QUICK-START.md), set [`show_pets: false`](OPTIONS.md#show_pets) on each robot. Check the [activity panel](../FEATURES.md#activity-panel) for completed cycles.
 
 ```yaml
 type: custom:litter-robot-card
@@ -53,17 +38,9 @@ device_id: YOUR_DEVICE_ID
 show_pets: false
 ```
 
-The weight and visits graphs have their own settings, `weight` and `visits`.
-
-> For pet weight, set up the pet weight **graph** with the `weight` option. See [Pet weight graph](OPTIONS.md#pet-weight-graph).
-
-> For pet visits, set up the visits graph with the `visits` option. See [Pet visits graph](OPTIONS.md#pet-visits-graph).
-
 ## Start with details open
 
-The full card opens **Activity & details** in a sheet over the dashboard. Set `details: collapsed` to open the list inline on tap or `details: expanded` to keep it visible from the start.
-
-![The card with Details open: pets, today, weight and visit history, and totals](../assets/details.webp)
+For an inline [activity panel](../FEATURES.md#activity-panel), choose [`details: expanded`](OPTIONS.md#details) to start with it open or [`details: collapsed`](OPTIONS.md#details) to open it on tap.
 
 ```yaml
 type: custom:litter-robot-card
@@ -71,9 +48,11 @@ device_id: YOUR_DEVICE_ID
 details: expanded
 ```
 
+<img src="../assets/details.webp" width="468" alt="Activity and details open on the card with pets, visits, a completed cycle, graphs and stats." />
+
 ## Picture in Compact
 
-In [Compact](OPTIONS.md#compact-layout), set `picture: small` to add a thumbnail beside the name and status. The gauges sit below them. On cards at least 680 px wide, the gauges sit alongside the heading.
+Choose [`picture: small`](OPTIONS.md#picture) to add a thumbnail beside the name. With a picture, the gauges sit below the heading until the card reaches 680 px wide.
 
 ```yaml
 type: custom:litter-robot-card
@@ -82,11 +61,18 @@ layout: compact
 picture: small
 ```
 
-The `color` option picks the picture as usual.
-
 ## Action buttons
 
-`show_actions` shows or hides the **Start cycle** and **Mark drawer empty** buttons, and `show_controls` shows or hides the ⋯ **Device controls** button. Both are on by default in Full and off in Compact. To show both on a Compact card, use the following settings.
+Open **Actions & controls** to choose how you reach [your robot’s controls](INTERACTIONS.md).
+
+| [`show_actions`](OPTIONS.md#show_actions) | [`show_controls`](OPTIONS.md#show_controls) | Where to find the actions                                                                            |
+| ----------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `true`                                    | `true`                                      | **Start cycle** and, on supported models, **Mark drawer empty** on the card. Use **⋯** for settings. |
+| `true`                                    | `false`                                     | Action buttons on the card, no **⋯** menu.                                                           |
+| `false`                                   | `true`                                      | Action buttons at the top of **⋯ → Device controls**.                                                |
+| `false`                                   | `false`                                     | No action buttons or **⋯** menu.                                                                     |
+
+Use [`button_style`](OPTIONS.md#button_style) for the main action button and [`controls_style`](OPTIONS.md#controls_style) for the panel. To keep both on a compact card, use these settings.
 
 ```yaml
 type: custom:litter-robot-card
@@ -97,13 +83,9 @@ show_actions: true
 show_controls: true
 ```
 
-Set `show_controls: false` to keep the two buttons without the ⋯ button, or `show_actions: false` to keep only the ⋯ button; the two buttons then sit at the top of the device controls, so a cycle can still be started from the card. Set both to `false` for a full card that only reports. `button_style` styles the action buttons and `controls_style` says where the device controls open, so the visual editor hides each while its button is hidden.
-
 ## Levels side by side in Compact
 
-Compact starts with tanks. They share a line when both fit and stack when space is tight.
-
-For bars, choose **Bars** under **Level gauges** in the editor or turn off **Levels as tanks** in the demo. Without a picture, the bars start stacked. Set `levels: side_by_side` for a shorter card. In narrow columns each percentage sits below its label. The bars stack if the two readings no longer fit.
+To put two bars on one row, hide the picture and choose **Levels & status → Level gauges → Bars**. Select **Side by side** under **Levels**.
 
 ```yaml
 type: custom:litter-robot-card
@@ -113,9 +95,11 @@ gauges: bars
 levels: side_by_side
 ```
 
+In a narrow column, the percentages sit below their labels. If the readings still need more room, the bars stack.
+
 ## Always show the LitterHopper status
 
-The hopper has its own line below the robot’s status on both layouts. A robot can be **Ready** while the next line says **Refill LitterHopper**. By default (`hopper_status: attention`), the line appears only when the hopper needs attention. Choose `always` to see everyday readings such as **LitterHopper ready** or **LitterHopper off** too.
+To add normal readings to the [LitterHopper warnings and faults](../FEATURES.md#litterhopper-chip), set [`hopper_status: always`](OPTIONS.md#hopper_status) to see readings such as **LitterHopper ready** and **LitterHopper off** on either layout. You need a hopper status or connection sensor.
 
 ```yaml
 type: custom:litter-robot-card
@@ -123,11 +107,9 @@ device_id: YOUR_DEVICE_ID
 hopper_status: always
 ```
 
-It has no effect on a robot without a LitterHopper.
-
 ## Levels as a globe and a bin
 
-The full card starts with bars. To use the same tanks as Compact, set `gauges: tanks`. The waste bin fills from the bottom. The litter globe counts as full at the dashed line across its middle, as in the Whisker app. The colours and warning signs match the bars.
+Choose [`gauges: tanks`](OPTIONS.md#gauges) on the full card to match Compact. Read the waste bin from the bottom up. For litter, the dashed line across the middle of the globe marks a full supply.
 
 ```yaml
 type: custom:litter-robot-card
@@ -135,4 +117,4 @@ device_id: YOUR_DEVICE_ID
 gauges: tanks
 ```
 
-Both layouts accept `gauges: bars` and `gauges: tanks`, with or without a picture.
+Both layouts use the same [warning thresholds](../FEATURES.md#litter-and-waste-levels).

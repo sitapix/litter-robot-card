@@ -1,99 +1,88 @@
 # Cleaning reminder
 
-The card can show a "this unit needs cleaning" reminder. Point the
-`cleaning_entity` option at any on/off-style entity. When that entity is
-**active**, the card shows a header badge (`mdi:broom`, warning color) next to the
-status icon, set in bold.
+Use a [toggle helper](https://www.home-assistant.io/integrations/input_boolean/) for the [cleaning reminder](../FEATURES.md#reminders) on a [robot card](../index.md#quick-start). You can [schedule it](#schedule-a-cleaning) and [send phone notifications](#phone-notifications) independently.
+
+<span id="1-a-flag-the-needs-cleaned-boolean"></span>
+
+<span id="5-mark-clean"></span>
+
+<span id="marking-it-clean"></span>
+
+## Add the reminder
+
+Under **Settings → Devices & services → Helpers**, create a **Toggle** named **Litter-Robot needs cleaning**. Copy its entity ID.
+
+If you manage helpers in YAML, you can create the same toggle in `configuration.yaml`.
+
+```yaml
+input_boolean:
+  litter_robot_needs_cleaning:
+    name: Litter-Robot needs cleaning
+    icon: mdi:broom
+```
+
+In the card editor, open **Reminders → Cleaning reminder entity** and select the toggle. For YAML, use [your robot’s device ID](../INSTALLATION.md#add-a-card) and set [`cleaning_entity`](OPTIONS.md#cleaning_entity) to the toggle’s entity ID.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
-cleaning_entity: input_boolean.litter_robots_needs_cleaned
+cleaning_entity: input_boolean.litter_robot_needs_cleaning
 ```
 
-![Card showing the needs-cleaning badge](../assets/cleaning.webp)
+Turn the toggle on to check for the broom icon and **Needs cleaning**. After you clean the robot, tap the reminder and switch the toggle off.
 
-## What counts as "active"
+<img src="../assets/cleaning.webp" width="468" alt="The Laundry Room robot is ready and has a Needs cleaning reminder." />
 
-The card uses Home Assistant's standard `stateActive` logic, so what counts as
-active depends on the domain:
+<span id="2-a-schedule-local-calendar"></span>
 
-| Domain          | Active when                                          |
-| --------------- | ---------------------------------------------------- |
-| `input_boolean` | state is `on`                                        |
-| `binary_sensor` | state is `on`                                        |
-| `switch`        | state is `on`                                        |
-| `alert`         | state is `on` **or** `off` (only `idle` is inactive) |
+<span id="3-an-automation-calendar-event-start-turn-the-flag-on"></span>
 
-The `alert` case is intentional. An alert turns `off` when you acknowledge it
-while its condition is still active, so the reminder stays visible until the
-alert returns to `idle`.
+<span id="build-the-full-reminder-loop"></span>
 
-## Marking it clean
+## Schedule a cleaning
 
-Tap the badge to open the standard Home Assistant more-info dialog for the
-configured entity. **Tip:** point `cleaning_entity` at the `input_boolean` flag,
-so the dialog has the switch that marks the unit clean.
+Start with the [reminder toggle](#add-the-reminder).
 
-## Build the full reminder loop
-
-These steps build a calendar-driven reminder that turns the badge on
-automatically and keeps it on until you mark the unit clean. The example is
-generic, so adjust the names and icons to taste.
-
-### 1. A flag (the "needs cleaned" boolean)
+1. Go to **Settings → Devices & services → Add integration** and choose **Local Calendar**.
+2. Create a calendar for cleaning and add a recurring event. Use a dedicated calendar because each event starts a reminder.
+3. Create an automation, open **Edit in YAML** and paste the example. Replace both entity IDs and save.
 
 ```yaml
-# configuration.yaml -> input_boolean:
-input_boolean:
-  litter_robots_needs_cleaned:
-    name: Clean Litter Robots
-    icon: mdi:cat
-```
-
-### 2. A schedule (Local Calendar)
-
-Add the **Local Calendar** integration (Settings → Devices & Services → Add
-Integration → Local Calendar) and create a calendar, such as
-`calendar.litter_robots`. Add a recurring event for each time you want to clean
-the unit.
-
-### 3. An automation: calendar event start → turn the flag on
-
-```yaml
-# automations.yaml
-alias: Litter Robot Cleaning Reminder
-trigger:
+alias: Litter-Robot cleaning reminder
+triggers:
   - trigger: calendar
     event: start
     entity_id: calendar.litter_robots
-action:
+actions:
   - action: input_boolean.turn_on
     target:
-      entity_id: input_boolean.litter_robots_needs_cleaned
+      entity_id: input_boolean.litter_robot_needs_cleaning
 ```
 
-### 4. (Optional) An alert that nags until you mark it clean
+At the start of each event, the automation turns on the toggle. You’ll see the reminder until you switch it off, even after the event ends.
+
+<span id="4-optional-an-alert-that-nags-until-you-mark-it-clean"></span>
+
+## Phone notifications
+
+Use the [reminder toggle](#add-the-reminder) with or without a calendar. For a notification when the toggle turns on and every five hours after that, add this [alert](https://www.home-assistant.io/integrations/alert/) to `configuration.yaml`. Use your toggle’s entity ID and replace `mobile_app_your_phone` with your notifier name.
 
 ```yaml
-# configuration.yaml -> alert:
 alert:
-  clean_litter_robots:
-    name: Clean Litter Robots
-    entity_id: input_boolean.litter_robots_needs_cleaned
+  clean_litter_robot:
+    name: Clean the Litter-Robot
+    entity_id: input_boolean.litter_robot_needs_cleaning
     state: 'on'
-    title: 🐱 Clean Litter Robots!
-    message: Clean the litter robots.
+    message: Clean the Litter-Robot.
     repeat: 300
     notifiers:
       - mobile_app_your_phone
 ```
 
-### 5. Mark clean
+Keep [`cleaning_entity`](OPTIONS.md#cleaning_entity) set to the toggle so you can clear the reminder and stop notifications from the card.
 
-When you have cleaned the unit, toggle
-`input_boolean.litter_robots_needs_cleaned` **off**. That clears the alert and
-removes the card badge until the next calendar event turns the flag back on.
+<span id="what-counts-as-active"></span>
 
-You can also tap the badge on the card (with `cleaning_entity` pointed at the
-boolean) to open its more-info dialog and flip it off there.
+## Active states
+
+If you already have an entity, [check which states show the reminder](OPTIONS.md#cleaning_entity) before choosing it.

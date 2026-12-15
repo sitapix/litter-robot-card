@@ -20,7 +20,7 @@ export const fullStyles = css`
     --_lr-side-inset: var(--_lr-inset);
     padding: var(--_lr-inset);
     /* The thumbnail gives some of its width back to the name on a narrow card. */
-    --_lr-thumb: clamp(40px, 17cqi, 56px);
+    --_lr-thumb: min(16cqi, 56px);
   }
   .hero:has(.robot-image-stack) {
     grid-template-columns: var(--_lr-thumb) minmax(0, 1fr);
@@ -114,10 +114,10 @@ export const fullStyles = css`
     }
     .hero.large {
       position: relative;
-      /* Give the name and bars up to 12rem before the photo grows to a
+      /* Give the name and bars up to 12.5rem before the photo grows to a
          third of the card. At larger text sizes keep the photo visible. */
       --_lr-art: min(
-        clamp(26cqi, 100% - var(--_lr-column-gap) - 12rem, 34cqi),
+        clamp(21cqi, 100% - var(--_lr-column-gap) - 12.5rem, 34cqi),
         168px,
         var(--_lr-max-art)
       );
@@ -130,9 +130,13 @@ export const fullStyles = css`
       grid-template-columns: minmax(0, 1fr) var(--_lr-art);
       grid-template-areas: 'heading art' 'levels art';
     }
+    /* The menu sits closer to the edge than the text. Give the name
+       part of that inset while leaving the tap target in the corner. */
+    .hero.start .heading > litter-robot-controls-entity {
+      margin-inline-start: calc(-1 * var(--_lr-space-part));
+    }
     .hero.side .heading {
       align-self: start;
-      column-gap: 0;
     }
     /*
      * Centre both sizes on the name, one status line and the gauges. Cap
@@ -148,7 +152,7 @@ export const fullStyles = css`
       --_lr-max-art: calc((var(--_lr-frame) + 2 * var(--_lr-space-part)) * 0.8);
     }
     .hero.side.tanks {
-      --_lr-tank-figure: 3.625rem;
+      --_lr-tank-figure: 3.875rem;
       --_lr-tank-reading-size: var(--_lr-type-title);
       --_lr-tank-gap: var(--_lr-space-part);
       /* A 36px tank, its spacing and two lines of text. */
@@ -256,7 +260,7 @@ export const fullStyles = css`
       /* Leave room for two 36px tanks, three 8px gaps and both readings. */
       --_lr-art: min(
         clamp(
-          25cqi,
+          24cqi,
           100% - var(--_lr-column-gap) - 96px - 2 * var(--_lr-tank-figure),
           28cqi
         ),

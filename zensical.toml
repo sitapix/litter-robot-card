@@ -7,22 +7,45 @@ repo_url = "https://github.com/sitapix/litter-robot-card"
 edit_uri = "edit/main/docs/"
 extra_css = ["stylesheets/docs.css"]
 nav = [
-  { "Home" = "index.md" },
-  { "Live demo" = "demo/" },
-  { "Installation" = "INSTALLATION.md" },
-  { "Features" = "FEATURES.md" },
-  { "Configuration" = [
-    { "Overview" = "CONFIGURATION.md" },
-    { "Options" = "configuration/OPTIONS.md" },
-    { "Pet card" = "configuration/PET-CARD.md" },
-    { "Cleaning reminder" = "configuration/CLEANING-REMINDER.md" },
-    { "Interactions" = "configuration/INTERACTIONS.md" },
-    { "Layout and picture" = "configuration/LAYOUT.md" },
-    { "Stats" = "configuration/STATS.md" },
-    { "Examples" = "configuration/EXAMPLES.md" },
+  { "Quick starts" = [
+    { "Robot card" = "index.md" },
+    { "Pet card" = "PET-QUICK-START.md" },
   ] },
-  { "Troubleshooting" = "TROUBLESHOOTING.md" },
-  { "Build" = "BUILD.md" },
+  { "Learn" = "FEATURES.md" },
+  { "Guides" = [
+    { "Install the cards" = "INSTALLATION.md" },
+    { "Configure your dashboard" = "CONFIGURATION.md" },
+    { "Layout and picture" = "configuration/LAYOUT.md" },
+    { "Use the controls" = "configuration/INTERACTIONS.md" },
+    { "Set a cleaning reminder" = "configuration/CLEANING-REMINDER.md" },
+    { "YAML examples" = "configuration/EXAMPLES.md" },
+    { "Troubleshooting" = "TROUBLESHOOTING.md" },
+    { "Build the card" = "BUILD.md" },
+  ] },
+  { "Reference" = [
+    { "Robot card" = "configuration/OPTIONS.md" },
+    { "Pet card" = "configuration/PET-CARD.md" },
+    { "Graph settings" = "configuration/GRAPHS.md" },
+    { "Stats" = "configuration/STATS.md" },
+    { "Theme variables" = "configuration/THEME.md" },
+  ] },
+  { "Live demo" = "demo/" },
+]
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Quick starts" = ["index.md", "PET-QUICK-START.md"]
+Learn = ["FEATURES.md"]
+Guides = [
+  "INSTALLATION.md", "CONFIGURATION.md", "configuration/LAYOUT.md",
+  "configuration/INTERACTIONS.md", "configuration/CLEANING-REMINDER.md",
+  "configuration/EXAMPLES.md", "TROUBLESHOOTING.md", "BUILD.md",
+]
+Reference = [
+  "configuration/OPTIONS.md", "configuration/PET-CARD.md",
+  "configuration/GRAPHS.md", "configuration/STATS.md", "configuration/THEME.md",
 ]
 
 [project.theme]
@@ -70,5 +93,6 @@ tables = {}
 toc.permalink = true
 pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}

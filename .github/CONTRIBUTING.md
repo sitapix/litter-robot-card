@@ -74,6 +74,8 @@ Run `pnpm pass` before opening a pull request. It uses [Biome](../biome.json) to
 
 Before the first browser run and after a Playwright upgrade, install the browsers with `pnpm exec playwright install chromium webkit`. Run the browser tests for every layout or CSS change. jsdom cannot measure layout. Failed browser tests save screenshots and traces in `e2e/results/`.
 
+If text wraps only in CI, check which font Ubuntu uses with `fc-match system-ui`. To reproduce the layout in a Playwright container, install `fonts-dejavu-core` and check that the command reports DejaVu Sans. The card and demo both use the viewer’s system font.
+
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run `pnpm test:ha` after `pnpm package` or `pnpm e2e`. The test gives Marketplace the local release files to choose and extract. It uses the resulting resource URL in a temporary Home Assistant on `127.0.0.1:18330`, opens the picker and saves and reopens a pet card. It removes the test configuration and user on exit. Update the Core, frontend and Marketplace dependency pins together in [the test server](../scripts/home-assistant.py).
 
 CI also validates HACS metadata. Pull requests and manual CI runs offer the tested ZIP as a download for seven days. The [size budget](../scripts/check-bundle-size.mjs) covers the entry module and all its static imports. Vite's manifest lists these separately from the editors and languages that load on demand. When startup size grows on purpose, explain why and update the budget in the same pull request.
@@ -96,6 +98,8 @@ Run `pnpm test` to check keys, placeholders and blank strings. Use the language 
 
 Edit the guides in [docs/](../docs/) and the navigation in [zensical.toml](../zensical.toml). Use WebP for screenshots. The [conversion script](../scripts/convert-docs-images.sh) needs the WebP command-line tools.
 
+Zensical’s `llmstxt` plugin writes the guide index to `site/llms.txt`, a Markdown copy of each guide beside its HTML page and the combined text to `site/llms-full.txt`. Add each new page to both `nav` and `project.plugins.llmstxt.sections` in `zensical.toml`. Link to the demo’s `index.html` explicitly so the Markdown copies point to the working demo.
+
 The card and demo build with pnpm alone. To preview the whole site, install [uv](https://docs.astral.sh/uv/getting-started/installation/). The `docs:build` script runs [Zensical](https://zensical.org/) with `uvx` in an isolated environment, then adds the demo to `site/demo/`.
 
 ```sh
@@ -103,7 +107,22 @@ pnpm docs:build
 pnpm demo:serve
 ```
 
-Open [the docs](http://127.0.0.1:8391/) or [the demo](http://127.0.0.1:8391/demo/). The [Pages workflow](workflows/docs.yaml) runs the same build and publishes `site/` on changes to the relevant files on `main`.
+Open [the docs](http://127.0.0.1:8391/) or [the demo](http://127.0.0.1:8391/demo/). CI and the [Pages workflow](workflows/docs.yaml) run the same build. Pages publishes `site/` on changes to the relevant files on `main`.
+
+- Put a quick start for each card first. Explain concepts in [Learn](../docs/FEATURES.md) and put tasks in Guides. Link each inline YAML key to its Reference heading.
+- In Reference, give each setting a level-three heading with the key in backticks. Follow it with the type, defaults and choices in the same format as the surrounding entries. Link to a Learn heading from each entry. [The reference tests](../test/docs/options.spec.ts) compare these lines with the card settings, stats and theme inputs.
+- Use a complete `yaml` block for each example. Link to it from other pages. For a short preview, use the expandable examples in [Options](../docs/configuration/OPTIONS.md#stats). Label shell commands `sh` and plain text `text`. The build parses the rendered YAML with the Home Assistant version used by `pnpm test:ha` and checks cards with their validators and TypeScript.
+- Run `pnpm docs:urls` to build and record new pages and headings in [the URL list](../test/docs/urls.txt). Keep every old URL. For a renamed heading, put `<span id="old-heading"></span>` immediately above its replacement. For a moved page, keep its heading IDs at the destination. Leave an HTML redirect at the original path as shown below.
+- Run `pnpm docs:check` to repeat the checks on an existing build. After editing a page, run `pnpm docs:build` to rebuild it first.
+
+For example, if `docs/OLD.md` moves to `docs/NEW.md`, put this in `docs/OLD/index.html`. The script keeps bookmarked headings and the refresh takes readers without JavaScript to the new page.
+
+```html
+<script>
+  location.replace("../NEW/" + location.search + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=../NEW/" /></noscript>
+```
 
 ## Pull requests
 
@@ -118,6 +137,8 @@ Contributions use the project’s [MIT license](../LICENSE).
 Set the public repository’s description, enable issues and add relevant topics such as `home-assistant`, `lovelace-custom-card`, `hacs` and `litter-robot`. Choose **GitHub Actions** under **Settings → Pages → Source** and run **Deploy Documentation** on `main`. Check the [demo](https://sitapix.github.io/litter-robot-card/demo/) and both links from the card picker.
 
 The [Marketplace dashboard guide](https://contributors.home-assistant.io/marketplace/guides/dashboard/) calls the category `plugin`. Keep `filename` in [hacs.json](../hacs.json) set to the JavaScript resource. Marketplace looks for the ZIP with the same base name. The project distributes builds through releases, so a branch alone has no installable files.
+
+Before the first published release, [HACS checks the default branch](https://www.hacs.xyz/docs/publish/plugin/) and reports a repository structure error because the build is absent. After publishing, check that the release includes `litter-robot-card.js` alongside the ZIP and rerun HACS validation.
 
 Once a full release is available, test the custom repository link in the README. After HACS validation passes, follow the [catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/) to request a listing in `hacs/default`. Marketplace and HACS share that catalog.
 

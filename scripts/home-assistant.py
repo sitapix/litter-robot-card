@@ -6,7 +6,7 @@
 #   "aiogithubapi==26.0.0",
 # ]
 # ///
-"""Run a disposable Home Assistant for the dashboard test."""
+"""Use the same Home Assistant for the dashboard and documentation tests."""
 
 import json
 import signal
@@ -45,6 +45,15 @@ def store(config: Path, key: str, version: int, data: dict) -> None:
     (config / ".storage" / key).write_text(
         json.dumps({"key": key, "version": version, "minor_version": 1, "data": data})
     )
+
+
+if sys.argv[1:] == ["--check-docs"]:
+    import asyncio
+
+    from check_docs import check_examples
+
+    asyncio.run(check_examples())
+    sys.exit(0)
 
 
 with TemporaryDirectory(prefix="litter-robot-test-") as directory:

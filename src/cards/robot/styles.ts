@@ -156,7 +156,6 @@ export const styles = css`
       'name controls' auto
       'status status' auto
       '. .' 1fr / minmax(0, 1fr) auto;
-    column-gap: var(--_lr-space-hair);
   }
   .heading:has(> litter-robot-controls-entity) .card-title {
     /* A long first alert can reach the corner. Clear the menu's tap target

@@ -1,66 +1,47 @@
 # Configuration guide
 
-Configure Litter-Robot Card from the dashboard visual editor or in YAML.
+<span id="table-of-contents"></span>
 
-## Table of contents
+Start with a [robot card](index.md#quick-start) or [pet card](PET-QUICK-START.md). For several robots, [check which readings belong to the household](FEATURES.md#activity-and-pets).
 
-- [Visual editor](#visual-editor)
-- [YAML basics](#yaml-basics)
-- [Configuration options](configuration/OPTIONS.md)
-- [Pet card](configuration/PET-CARD.md)
-- [Interactions](configuration/INTERACTIONS.md)
-- [Layout and picture](configuration/LAYOUT.md)
-- [Stats](configuration/STATS.md)
-- [Examples](configuration/EXAMPLES.md)
+## Choose a task
+
+- [Hide pets on a robot card](configuration/LAYOUT.md#hide-pets) or [show just one cat’s graphs](configuration/PET-CARD.md#one-cat-graphs-only).
+- [Always show the LitterHopper status](configuration/LAYOUT.md#always-show-the-litterhopper-status).
+- [Start with details open](configuration/LAYOUT.md#start-with-details-open) or [start graphs closed](configuration/EXAMPLES.md#collapsible-graphs).
+- [Move the action buttons](configuration/LAYOUT.md#action-buttons) or [change the sleep schedule](configuration/INTERACTIONS.md#sleep-schedule).
+- [Schedule a cleaning](configuration/CLEANING-REMINDER.md#schedule-a-cleaning) or [send phone notifications](configuration/CLEANING-REMINDER.md#phone-notifications).
 
 ## Visual editor
 
-This page covers the main `litter-robot-card`. For the separate pet card, see [Pet card](configuration/PET-CARD.md).
+Edit your dashboard, select **Add card** and search for **Litter-Robot Card**. With several robots, you’ll get a suggestion for an unused robot first. To start with a specific robot, select one of its entities and pick a layout.
 
-In **Add card**, search for **Litter-Robot Card**. If you have several robots, the card prefers one whose entities Home Assistant still lists as unused on this dashboard. You can also start from a robot entity and choose the full or compact card.
+Select your **Litter-Robot**. Leave **Card title** blank to use its name. Choose a [layout](FEATURES.md#layouts). Select **Full** to edit your activity and graph settings.
 
-Choose your **Litter-Robot** in the dashboard editor. Leave **Card title** blank to use the robot’s name. **Full** includes activity and details. **Compact** starts with the name, status and levels. Switch back to **Full** to see your activity and graph settings again.
+Open a section to change its settings. Your choices depend on the layout and your robot’s sensors.
 
-Each row shows the current choice. Open a row to change it. The settings follow your layout and the sensors the robot reports.
+| Section                                  | Settings                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Robot picture**                        | Pick the [size and position](configuration/LAYOUT.md#picture), model, color and LitterHopper artwork.                                                                           |
+| **Levels & status**                      | Choose [bars or tanks](FEATURES.md#litter-and-waste-levels), set when to show [LitterHopper status](FEATURES.md#litterhopper-chip) and turn cleaning and sleep times on or off. |
+| **Actions & controls**                   | Pick the [buttons](configuration/LAYOUT.md#action-buttons) and where to open [Device controls](FEATURES.md#actions-and-device-controls).                                        |
+| **Reminders**                            | Set a [cleaning reminder](configuration/CLEANING-REMINDER.md) or turn on [filter reminders](FEATURES.md#reminders).                                                             |
+| **Activity & details**                   | Open the [activity panel](FEATURES.md#activity-panel) in a sheet or on the card. Choose whether to include today’s events, pets and [stats](configuration/STATS.md).            |
+| **Weight history** and **Visit history** | Choose a [graph](FEATURES.md#pet-graphs) for each reading.                                                                                                                      |
 
-| Open                                     | What you can change                                                                                                                             |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Robot picture**                        | Choose the picture size, side, model, color and LitterHopper artwork. Changing the picture leaves the robot’s controls and readings alone.      |
-| **Levels & status**                      | Choose how to draw the gauges, when to show [LitterHopper status](FEATURES.md#litterhopper-badge) and whether to show cleaning and sleep times. |
-| **Actions & controls**                   | Choose which buttons appear and where ⋯ opens the controls. Hide the action buttons and keep ⋯ to move the actions into the menu.               |
-| **Reminders**                            | Set a [cleaning reminder](configuration/CLEANING-REMINDER.md) or show when the filter needs replacing.                                          |
-| **Activity & details**                   | Choose a sheet or an inline list, then pick today’s activity, pets and [stats](configuration/STATS.md).                                         |
-| **Weight history** and **Visit history** | Choose a 7-day trend, a history graph or a statistics graph. Leave the sensor list empty to follow the pets named below it.                     |
+![Full layout with Actions & controls open in the visual editor.](assets/editor.webp)
 
-Both graphs start off. When you turn one on, the editor shows its default range and settings. **Start collapsed** keeps the graph closed until you tap its heading. See [weight history](configuration/OPTIONS.md#pet-weight-graph) and [visit history](configuration/OPTIONS.md#pet-visits-graph) for the YAML options.
-
-![Full layout with Actions & controls open in the visual editor](assets/editor.webp)
+To turn on a graph, open **Weight history** or **Visit history** and choose a [display](configuration/GRAPHS.md#presentation). Leave the sensor list empty to include the pets named under the field. Select **Start collapsed** to open the graph on tap.
 
 ## YAML basics
 
-Minimal configuration:
-
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
-```
-
-With an optional title:
+To name the card **Cat HQ** and show a black robot, add [`title`](configuration/OPTIONS.md#title) and [`color`](configuration/OPTIONS.md#color) to the [robot quick start](index.md#quick-start). Replace `YOUR_DEVICE_ID` with the [ID from your robot’s device page](INSTALLATION.md#add-a-card).
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 title: Cat HQ
-```
-
-With a black robot (model auto-detected):
-
-```yaml
-type: custom:litter-robot-card
-device_id: YOUR_DEVICE_ID
 color: black
 ```
 
-![offline](assets/offline.webp)
-
-See [Examples](configuration/EXAMPLES.md) for more YAML, and [Layout and picture](configuration/LAYOUT.md) for the layouts.
+[Try the settings in the demo](demo/index.html) and select **Get YAML** to copy your choices. For more setups, browse the [examples](configuration/EXAMPLES.md) or [look up a setting](configuration/OPTIONS.md).

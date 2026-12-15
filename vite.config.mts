@@ -10,7 +10,10 @@ export default defineConfig(({ mode }) => {
     base: './',
     resolve: { tsconfigPaths: true },
     test: {
-      include: ['test/**/*.spec.ts'],
+      include:
+        mode === 'docs'
+          ? ['test/docs/options.spec.ts', 'test/docs/site.check.ts']
+          : ['test/**/*.spec.ts'],
       environment: 'jsdom',
       pool: 'vmThreads',
       setupFiles: ['test/setup.ts'],

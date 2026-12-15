@@ -30,7 +30,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 | `pnpm test:ha`                           | Tests that ZIP in a temporary Home Assistant using uv after `pnpm package` or `pnpm e2e`       |
 | `pnpm compat`                            | Build and check JavaScript features against `browserslist` in `package.json` with ES Check     |
 | `pnpm size`                              | Checks the built bundle against its budget in `scripts/check-bundle-size.mjs` (build it first) |
-| `pnpm docs:build`                        | Builds the guides with uv and Zensical, then adds the demo to `site/demo/`                     |
+| `pnpm docs:build`                        | Builds the docs and demo, then checks examples, entries, links and published URLs              |
 | `pnpm demo:dev`                          | Serves the demo page with live reload                                                          |
 | `pnpm deps:update`                       | Updates dependencies to their latest releases                                                  |
 
@@ -117,7 +117,7 @@ Every string the viewer reads is a key in `src/translations/en.json`, read with 
 - Unit tests use Vitest and mirror `src/` under `test/`. Component tests use `@open-wc/testing-helpers` with jsdom.
 - The picture tests load the real AVIF URLs from `src/cards/robot/assets.ts` and check that every model, colour and supported hopper combination has a distinct file.
 - `demo/house.ts` is the robot and pets as data. The snapshot tests, the browser tests and the demo all build from `house()`. Use it before you write a new fixture.
-- Some tests guard the docs and translations. `test/docs/options.spec.ts` fails until `docs/configuration/OPTIONS.md` names every config key and choice. `test/common/localize.spec.ts` checks every translation file for unknown keys, lost `{holes}` and blank strings.
+- `test/docs/options.spec.ts` checks the Reference headings, choices and defaults for both cards, graphs, stats and themes. `pnpm docs:build` also checks the rendered pages. Use `pnpm docs:urls` to record new URLs and keep old heading IDs as aliases. `test/common/localize.spec.ts` checks every translation file for unknown keys, lost `{holes}` and blank strings.
 - Browser tests in `e2e/` load the modules extracted into `dist/release/` on a stand-in Home Assistant (`e2e/card.ts`). `e2e/layout.spec.ts` holds the card to its layout rules at widths from 200px to 1280px. The rules themselves are in [src/cards/AGENTS.md](./src/cards/AGENTS.md#layout-rules-at-every-width).
 
 ## Demo page

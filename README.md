@@ -1,8 +1,60 @@
-# Litter-Robot Card
+<h1 align="center">
+  <img src="demo/litter-robot.svg" width="64" height="64" alt="" /><br />
+  Litter-Robot Card
+</h1>
 
-See how full the waste drawer is, check the litter level and start a cycle from your Home Assistant dashboard. A second card shows each cat’s visits and weight, even if you have several robots.
+<p align="center">
+  Control your Litter-Robot and track each cat’s weight and visits in Home
+  Assistant.
+</p>
 
-[Try the demo](https://sitapix.github.io/litter-robot-card/demo/) · [Install](docs/INSTALLATION.md) · [Add a card](#add-a-card) · [All options](docs/configuration/OPTIONS.md) · [Examples](docs/configuration/EXAMPLES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+<!-- ha-marketplace:exclude-start -->
+
+<p align="center">
+  <a href="https://sitapix.github.io/litter-robot-card/demo/"
+    ><strong>Live demo</strong></a
+  >
+  ·
+  <a href="#installation"><strong>Install</strong></a> ·
+  <a href="https://sitapix.github.io/litter-robot-card/">Docs</a> ·
+  <a href="docs/configuration/EXAMPLES.md">Examples</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Help</a>
+</p>
+
+<p align="center">
+  <a href="docs/INSTALLATION.md#requirements"
+    ><img
+      src="https://img.shields.io/badge/Home_Assistant-2024.11%2B-0969DA?logo=homeassistant&amp;logoColor=white&amp;labelColor=183451"
+      alt="Home Assistant 2024.11 or newer"
+    /></a
+  >
+  <a href="docs/INSTALLATION.md#marketplace-or-hacs"
+    ><img
+      src="https://img.shields.io/badge/HACS-Custom-007D92?logo=homeassistantcommunitystore&amp;logoColor=white&amp;labelColor=183451"
+      alt="HACS custom repository"
+    /></a
+  >
+  <a href="package.json"
+    ><img
+      src="https://img.shields.io/github/package-json/v/sitapix/litter-robot-card?logo=github&amp;label=main&amp;labelColor=183451&amp;color=375A86"
+      alt="Package version on main"
+    /></a
+  >
+  <a href="LICENSE"
+    ><img
+      src="https://img.shields.io/badge/License-MIT-6754A6?labelColor=183451"
+      alt="MIT license"
+    /></a
+  >
+  <a href="https://www.buymeacoffee.com/sitapix"
+    ><img
+      src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=201B0E"
+      alt="Buy Me a Coffee"
+    /></a
+  >
+</p>
+
+<!-- ha-marketplace:exclude-end -->
 
 <picture>
   <source
@@ -11,57 +63,63 @@ See how full the waste drawer is, check the litter level and start a cycle from 
   />
   <img
     src="docs/assets/card-variations.webp"
-    alt="Six card examples in light and dark mode. A Litter-Robot 5 is ready with 100% litter and an empty drawer. A Litter-Robot 3 shows a warning on its single gauge with the drawer 75% full. Other examples show a compact card during cleaning, tank gauges, a custom accent and a cat peeking over the pet card’s visit history."
+    alt="Full and compact robot cards in light and dark mode, tank gauges, a custom accent, an LR3 drawer warning at 75% and a cat peeking over Ada and Bo’s visit history."
   />
 </picture>
 
-The card recognises **Litter-Robot 3 Connect, 4, 5, 5 Pro and Evo**. Pick your robot once and the card finds its picture, sensors, controls and LitterHopper. The readings and buttons depend on what Home Assistant exposes for [your model](docs/INSTALLATION.md#compatibility). I test on a Litter-Robot 5.
+Check the litter level and waste drawer or start a cycle from your dashboard. If you have several robots, [add a card](#add-a-card) for each one and a [single pet card](#one-pet-list-for-several-robots) for your cats.
 
-Start with Home Assistant **2024.11 or newer**. Set up the official [Whisker integration](https://www.home-assistant.io/integrations/litterrobot/) and check that your robot appears under **Settings → Devices & services**.
+Use **Home Assistant 2024.11 or newer** with the [Whisker integration](https://www.home-assistant.io/integrations/litterrobot/). You can choose a **Litter-Robot 3 Connect, 4, 5, 5 Pro or Evo**. Check the [model comparison](docs/INSTALLATION.md#compatibility) for available sensors and controls. I test on a Litter-Robot 5.
 
 <!-- ha-marketplace:exclude-start -->
 
 ## Installation
 
 > [!NOTE]
-> To try the redesign before the first release, [run the demo locally](.github/CONTRIBUTING.md#run-the-demo) or [build the ZIP](docs/BUILD.md).
+> To try the redesign before the first release, [open the demo](https://sitapix.github.io/litter-robot-card/demo/) or [build the ZIP](docs/BUILD.md#build-for-home-assistant).
 
 ### Marketplace or HACS
 
-[Open Litter-Robot Card in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=sitapix&repository=litter-robot-card&category=plugin). Add the repository if prompted, install **Litter-Robot Card** and reload the dashboard.
+[![Install Litter-Robot Card on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)][install]
 
-To add it by hand, use **Settings → Marketplace → Add from link** on Home Assistant 2026.11 or newer. In HACS, use **⋯ → Custom repositories**. Enter `https://github.com/sitapix/litter-robot-card` and choose **Dashboard** if asked.
+After the first release, use the [Install on My Home Assistant][install] link to open Marketplace or HACS. Add the repository if prompted, install **Litter-Robot Card** and reload the dashboard.
+
+[install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=sitapix&repository=litter-robot-card&category=plugin
+
+To [add the repository by hand](docs/INSTALLATION.md#add-the-repository-by-hand), use `https://github.com/sitapix/litter-robot-card` and choose **Dashboard**.
 
 ### Manual installation
 
-1. Download **`litter-robot-card.zip`** from the [release assets](https://github.com/sitapix/litter-robot-card/releases) or use a local build.
+1. [Build **`litter-robot-card.zip`**](docs/BUILD.md#build-for-home-assistant) or download it from the [release assets](https://github.com/sitapix/litter-robot-card/releases) once published.
 2. Extract the ZIP into `www/community/litter-robot-card/` under your Home Assistant configuration directory. Keep all files together.
 3. Under **Settings → Dashboards → Resources**, add only `/local/community/litter-robot-card/litter-robot-card.js` as a **JavaScript module**. Reload the dashboard.
 
-See [Installation](docs/INSTALLATION.md) for YAML resource setup.
+If you manage resources in YAML, use the [resource example](docs/INSTALLATION.md#yaml-resources) for step 3.
 
 <!-- ha-marketplace:exclude-end -->
 
 ## Add a card
 
-Edit your dashboard, choose **Add card → Litter-Robot Card**, select the robot and save. For YAML, open the robot’s device page and replace `YOUR_DEVICE_ID` with the last part of its URL.
+Edit your dashboard and choose **Add card → Litter-Robot Card**. Select your robot and save. For YAML, open the robot’s device page under **Settings → Devices & services → Whisker** and replace `YOUR_DEVICE_ID` with the last part of its URL.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 ```
 
-- **Status** tells you when the next cycle is due or what to do about a fault. Warnings use words and icons alongside colour.
-- **LitterHopper** gets a separate line below the robot’s status. A robot can be **Ready** while its hopper needs a refill.
-- **Start cycle** runs a clean cycle. After emptying the drawer, use **Mark drawer empty** on models that offer it. **Reset robot** is a separate action in Device controls.
-- **⋯ → Device controls** opens settings such as the cycle delay, night light and panel lock.
-- **Activity & details** shows today’s completed cycles and pet visits. Add [stats](docs/configuration/STATS.md) or graphs for a longer view.
+| To do this                                   | On the full card                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check the next cycle or a fault              | Read the [status](docs/FEATURES.md#robot-status) under the robot’s name. Look below it for [LitterHopper warnings](docs/FEATURES.md#litterhopper-chip). |
+| Clean the globe                              | Tap **Start cycle**.                                                                                                                                    |
+| Update the drawer reading                    | Empty the drawer, then tap **Mark drawer empty** on an LR3 or LR5. The LR4 checks during a cycle.                                                       |
+| Change the cycle delay, lights or panel lock | Open **⋯ → [Device controls](docs/configuration/INTERACTIONS.md#device-controls)**.                                                                     |
+| Check today’s visits and completed cycles    | Open **Activity & details**. Add [stats](docs/configuration/STATS.md) or graphs in the editor.                                                          |
 
-[Explore the features](docs/FEATURES.md) · [Tap and hold](docs/configuration/INTERACTIONS.md) · [Cleaning reminders](docs/configuration/CLEANING-REMINDER.md) · [Optional sensors](docs/TROUBLESHOOTING.md#model-compatibility)
+[All options](docs/configuration/OPTIONS.md) · [Tap and hold](docs/configuration/INTERACTIONS.md) · [Cleaning reminders](docs/configuration/CLEANING-REMINDER.md) · [Optional sensors](docs/TROUBLESHOOTING.md#model-compatibility)
 
-### A wall tablet
+### Compact layout for a wall tablet
 
-Compact shows the name, status and gauges. This example adds a thumbnail and keeps the controls one tap away.
+Use Compact for the name, status and gauges. Add a thumbnail and tap **⋯** to open the controls over the dashboard.
 
 ```yaml
 type: custom:litter-robot-card
@@ -77,7 +135,7 @@ controls_style: popup
 
 ### One pet list for several robots
 
-Each robot card finds the same household pets. Set `show_pets: false` on each robot card and add **Litter-Robot Pet Card** once. The pet card finds every cat by default.
+Set [`show_pets: false`](docs/configuration/OPTIONS.md#show_pets) on each robot card. [Add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) once to see the weight and visits of each cat in your Whisker account.
 
 ```yaml
 type: custom:litter-robot-pet-card
@@ -85,7 +143,7 @@ type: custom:litter-robot-pet-card
 
 <img src="docs/assets/pet-card.webp" width="440" alt="Miso, Olive and Pepper with their weights and visits today." />
 
-To see the past week, add `weight: { presentation: trend }` or `visits: { presentation: trend }`. The [pet card guide](docs/configuration/PET-CARD.md) covers individual cats and longer histories.
+To see the past week, add [`weight: { presentation: trend }`](docs/configuration/PET-CARD.md#weight) or [`visits: { presentation: trend }`](docs/configuration/PET-CARD.md#visits). The [pet card guide](docs/configuration/PET-CARD.md) covers individual cats and longer histories.
 
 ## Help and contributions
 
@@ -100,9 +158,7 @@ The [contributor guide](.github/CONTRIBUTING.md) covers the local demo, tests, t
 
 ## Acknowledgments
 
-The cat peeking over the pet card in this README was photographed by [AG ZN on Pexels](https://www.pexels.com/photo/cute-funny-cat-behind-a-cartonbox-5233032/).
-
-[![Buy me a coffee](https://img.shields.io/badge/Support-Buy%20me%20a%20coffee-fdd734?logo=buy-me-a-coffee)](https://www.buymeacoffee.com/sitapix)
+[AG ZN on Pexels](https://www.pexels.com/photo/cute-funny-cat-behind-a-cartonbox-5233032/) photographed the cat peeking over the pet card.
 
 ## License
 

@@ -36,6 +36,36 @@ jobs:
       - name: Unit tests
         run: pnpm test:coverage
 
+  docs:
+    name: Build and check documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: |
+            package.json
+            scripts/home-assistant.py
+      - run: pnpm install --frozen-lockfile
+      - name: Keep previously published URLs in the inventory
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changes=$(git diff --unified=0 "$BASE" HEAD -- test/docs/urls.txt)
+          if grep '^-/' <<< "$changes"; then
+            echo 'Keep old URLs in test/docs/urls.txt and add a heading alias or page redirect.'
+            exit 1
+          fi
+      - run: pnpm docs:build
+
   browsers:
     name: Package and test the release
     runs-on: ubuntu-latest
