@@ -37,7 +37,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 
 Install the Playwright browsers once with `pnpm exec playwright install chromium webkit`, and again after Playwright is updated. Run `pnpm e2e` after any change to layout or CSS, because jsdom in the unit tests cannot measure anything.
 
-CI (`.github/workflows/ci.yaml`) runs `pnpm exec biome ci .` for formatting, import order and lint rules, followed by `typecheck` and `test:coverage`. Separate jobs check the docs and run `pnpm package`. Releases and manual CI runs with browser tests enabled use `pnpm e2e` (including `pnpm package`) followed by `pnpm test:ha`.
+CI (`.github/workflows/ci.yaml`) runs `pnpm exec biome ci .` for formatting, import order and lint rules, followed by `typecheck` and `test:coverage`. A separate job runs `pnpm package`. Releases and manual CI runs with browser tests enabled use `pnpm e2e` (including `pnpm package`) followed by `pnpm test:ha`. The [Documentation workflow](.github/workflows/docs.yaml) builds and checks the site when its inputs change and publishes it from `main`.
 
 Vitest runs TypeScript without checking types. `pnpm typecheck` checks them. See [test/AGENTS.md](./test/AGENTS.md) for the test setup.
 

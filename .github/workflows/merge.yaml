@@ -38,7 +38,7 @@ jobs:
             gh workflow run ci.yaml --ref main -f browser_tests=false
             # Manual dispatch bypasses the Pages push filter. Use its paths here too.
             mapfile -t pages_paths < <(yq -r '.on.push.paths[]' .github/workflows/docs.yaml)
-            if ! git diff --quiet FETCH_HEAD HEAD -- "${pages_paths[@]}"; then
+            if ! git --glob-pathspecs diff --quiet FETCH_HEAD HEAD -- "${pages_paths[@]}"; then
               gh workflow run docs.yaml --ref main
             fi
           fi

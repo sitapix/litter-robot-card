@@ -1,13 +1,16 @@
-name: Deploy Documentation
+name: Documentation
 
 on:
   push:
     branches:
       - main
-    paths:
+    paths: &docs_paths
       - 'docs/**'
+      - 'README.md'
       - 'demo/**'
-      - 'src/**'
+      - 'src/**/*.ts'
+      - 'src/**/*.json'
+      - 'src/assets/**'
       - 'zensical.toml'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -19,19 +22,34 @@ on:
       - 'test/docs/**'
       - 'test/setup.ts'
       - '.github/workflows/docs.yaml'
+  pull_request:
+    paths: *docs_paths
   workflow_dispatch:
 
 concurrency:
-  group: 'pages'
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    name: Build and check documentation
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Keep previously published URLs in the inventory
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.created == false)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changes=$(git diff --unified=0 "$BASE" HEAD -- test/docs/urls.txt)
+          if grep '^-/' <<< "$changes"; then
+            echo 'Keep old URLs in test/docs/urls.txt and add a heading alias or page redirect.'
+            exit 1
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           cache-dependency-glob: |
@@ -47,6 +65,7 @@ jobs:
         run: pnpm docs:build
 
       - name: Upload artifact
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: site

@@ -119,7 +119,7 @@ pnpm docs:build
 pnpm demo:serve
 ```
 
-Open [the docs](http://127.0.0.1:8391/) or [the demo](http://127.0.0.1:8391/demo/). CI and the [Pages workflow](workflows/docs.yaml) run the same build. Pages publishes `site/` on changes to the relevant files on `main`.
+Open [the docs](http://127.0.0.1:8391/) or [the demo](http://127.0.0.1:8391/demo/). The [Documentation workflow](workflows/docs.yaml) runs this build on pull requests and pushes to `main` that change the guides, README, demo, card code, artwork or build and test inputs listed in the workflow. Only `main` publishes the checked site to Pages.
 
 - Put a quick start for each card first. Explain concepts in [Learn](../docs/FEATURES.md) and put tasks in Guides. Link each inline YAML key to its Reference heading.
 - In Reference, give each setting a level-three heading with the key in backticks. Follow it with the type, defaults and choices in the same format as the surrounding entries. Link to a Learn heading from each entry. [The reference tests](../test/docs/options.spec.ts) compare these lines with the card settings, stats and theme inputs.
@@ -146,7 +146,7 @@ Contributions use the project’s [MIT license](../LICENSE).
 
 ## First publication
 
-Set the public repository’s description, enable issues and add relevant topics such as `home-assistant`, `lovelace-custom-card` and `litter-robot`. Choose **GitHub Actions** under **Settings → Pages → Source** and run **Deploy Documentation** on `main`. Check the [demo](https://sitapix.github.io/litter-robot-card/demo/) and both links from the card picker.
+Set the public repository’s description, enable issues and add relevant topics such as `home-assistant`, `lovelace-custom-card` and `litter-robot`. Choose **GitHub Actions** under **Settings → Pages → Source** and run **Documentation** on `main`. Check the [demo](https://sitapix.github.io/litter-robot-card/demo/) and both links from the card picker.
 
 The [Marketplace dashboard guide](https://contributors.home-assistant.io/marketplace/guides/dashboard/) calls the category `plugin`. Keep `filename` in [hacs.json](../hacs.json) set to the JavaScript resource. Marketplace looks for the ZIP with the same base name. The project distributes builds through releases, so a branch alone has no installable files.
 
