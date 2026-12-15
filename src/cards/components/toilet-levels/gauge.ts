@@ -1,6 +1,7 @@
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
-import { levelReading, plausibleLevel } from '@common/level-reading';
+import { viewerLanguage } from '@common/frontend-hass';
+import { formatLevelPercent, levelReading } from '@common/level-reading';
 import { localize } from '@common/localize';
 import { moreInfo } from '@hass/events/more-info';
 import { stateDisplay } from '@hass/render/state-display';
@@ -81,8 +82,9 @@ export class LitterRobotGauge extends HassElement {
             >${controlSymbol(sign, 15)}</span
           >`
         : nothing;
-    // an impossible percentage shows as the nearest real level, as the rail does
-    const value = stateDisplay(this.hass, plausibleLevel(state));
+    const value =
+      formatLevelPercent(state, viewerLanguage(this.hass)) ??
+      stateDisplay(this.hass, state);
 
     return html`
       <button

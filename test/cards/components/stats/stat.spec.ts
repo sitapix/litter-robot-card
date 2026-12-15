@@ -91,6 +91,25 @@ describe('stat.ts (LitterRobotStat)', () => {
     expect(display?.stateObj?.state).to.equal('1234');
   });
 
+  it('shows the litter level as a whole percentage in the stats', async () => {
+    const slot = { key: 'litter_level', entity: 'sensor.litter' } as const;
+    const el = await mount(slot, {
+      ...hass,
+      language: 'en',
+      states: {
+        [slot.entity]: {
+          ...statusState,
+          entity_id: slot.entity,
+          state: '95.35',
+          attributes: { unit_of_measurement: '%' },
+        },
+      },
+    });
+    expect(el.shadowRoot!.querySelector('.stat-value')?.textContent).to.equal(
+      '95%',
+    );
+  });
+
   it('shows the filter date at home even across midnight UTC', async () => {
     const slot = {
       key: 'next_filter_replacement',

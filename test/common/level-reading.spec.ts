@@ -1,4 +1,4 @@
-import { levelReading, plausibleLevel } from '@common/level-reading';
+import { formatLevelPercent, levelReading } from '@common/level-reading';
 import { describe, expect, it } from 'vitest';
 
 const level = (state: string | number, unit?: string) => ({
@@ -147,22 +147,29 @@ describe('level-reading.ts', () => {
       .and.not.have.property('sign');
   });
 
-  describe('plausibleLevel', () => {
-    it('pulls an impossible percentage to the nearest real level', () => {
-      // a cat standing on a Litter-Robot 4 has reported 730%
-      expect(plausibleLevel(level('730', '%')).state).to.equal('100');
-      expect(plausibleLevel(level('-5', '%')).state).to.equal('0');
+  describe('formatLevelPercent', () => {
+    it('rounds to whole percentages in the viewer’s language', () => {
+      expect(formatLevelPercent(level('95.35', '%'), 'en')).to.equal('95%');
+      expect(formatLevelPercent(level('42.5', '%'), 'en')).to.equal('43%');
+      expect(formatLevelPercent(level('26.00', '%'), 'de')).to.equal(
+        '26\u00a0%',
+      );
     });
 
-    it('leaves every other reading exactly as it is', () => {
+    it('pulls an impossible percentage to the nearest real level', () => {
+      // a cat standing on a Litter-Robot 4 has reported 730%
+      expect(formatLevelPercent(level('730', '%'), 'en')).to.equal('100%');
+      expect(formatLevelPercent(level('-5', '%'), 'en')).to.equal('0%');
+    });
+
+    it('leaves missing readings and other units to Home Assistant', () => {
       for (const entity of [
-        level('42.5', '%'),
-        level('100', '%'),
+        level('unknown', '%'),
         level('unavailable', '%'),
         level('730'),
-        level('730', 'lb'),
+        level('4.25', 'lb'),
       ]) {
-        expect(plausibleLevel(entity)).to.equal(entity);
+        expect(formatLevelPercent(entity)).to.be.undefined;
       }
     });
   });

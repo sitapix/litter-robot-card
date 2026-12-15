@@ -24,6 +24,8 @@ When the robot waits to clean, the card estimates how many minutes remain from t
 
 The gauges show the litter supply and how full the waste drawer is. Tap either to open its sensor. The Litter-Robot 3 Connect has a waste gauge alone. [Bars and tanks](configuration/OPTIONS.md#gauges) use the same readings.
 
+Gauges and stats round levels to the nearest whole percent. A reading of 95.35% appears as 95%. Gauge fills and warnings use the unrounded reading.
+
 ??? info "How the gauges decide when to warn you"
 
     When the robot supplies a litter state, the gauge uses it. Only the robot can report **Overfilled**. If Home Assistant has only a percentage, the card estimates the label.

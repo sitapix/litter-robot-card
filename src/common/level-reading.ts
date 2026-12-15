@@ -212,16 +212,16 @@ export const levelReading = (
   };
 };
 
-/**
- * A percentage outside 0–100 is a sensor glitch. A cat standing
- * on a Litter-Robot 4 has reported 730%. Returns the entity with the nearest
- * real level in its place; any other entity is returned as it is.
- * @param entity - A level sensor's state object
- * @returns The same object, or a copy holding the clamped level
- */
-export function plausibleLevel<T extends LevelState>(entity: T): T {
-  if (entity.attributes.unit_of_measurement !== '%') return entity;
+/** Show whole percentages on gauges and stats. Home Assistant formats other readings. */
+export function formatLevelPercent(
+  entity: LevelState,
+  language?: string,
+): string | undefined {
+  if (entity.attributes.unit_of_measurement !== '%') return;
   const level = Number.parseFloat(entity.state);
-  if (!Number.isFinite(level) || (level >= 0 && level <= 100)) return entity;
-  return { ...entity, state: String(clampLevel(level)) };
+  if (!Number.isFinite(level)) return;
+  return (clampLevel(level) / 100).toLocaleString(language, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
 }

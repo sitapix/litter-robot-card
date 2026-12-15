@@ -11,7 +11,7 @@ function setGaugeState(
   state: HassEntity,
 ): void {
   row.entity = entityId;
-  row.hass = { states: { [entityId]: state } } as never;
+  row.hass = { language: 'en', states: { [entityId]: state } } as never;
 }
 
 describe('gauge.ts', () => {
@@ -126,32 +126,22 @@ describe('gauge.ts', () => {
     row.remove();
   });
 
-  it('shows the nearest real level for an impossible percentage', async () => {
-    const shown = async (state: string, unit?: string) => {
-      const row = new LitterRobotGauge();
-      row.kind = 'litter';
-      setGaugeState(row, 'sensor.litter', {
-        entity_id: 'sensor.litter',
-        state,
-        attributes: unit ? { unit_of_measurement: unit } : {},
-        last_changed: '1970-01-01T00:00:00.000Z',
-        last_updated: '1970-01-01T00:00:00.000Z',
-      });
-      const el = await fixture(row.render() as TemplateResult);
-      const display = el.querySelector('state-display') as HTMLElement & {
-        stateObj: HassEntity;
-      };
-      return display.stateObj.state;
-    };
-
-    // a cat standing on a Litter-Robot 4 has reported 730%
-    expect(await shown('730', '%')).to.equal('100');
-    expect(await shown('-5', '%')).to.equal('0');
-    expect(await shown('100', '%')).to.equal('100');
-    expect(await shown('42.5', '%')).to.equal('42.5');
-    // a reading in another unit, or none, is passed on as it is
-    expect(await shown('730')).to.equal('730');
-    expect(await shown('unavailable', '%')).to.equal('unavailable');
+  it('rounds the percentage but keeps the exact fill and warning', async () => {
+    const row = new LitterRobotGauge();
+    row.kind = 'waste';
+    setGaugeState(row, 'sensor.waste', {
+      entity_id: 'sensor.waste',
+      state: '79.6',
+      attributes: { unit_of_measurement: '%' },
+      last_changed: '',
+      last_updated: '',
+    });
+    const el = await fixture(row.render() as TemplateResult);
+    expect(el.querySelector('.figure')?.textContent?.trim()).to.equal('80%');
+    expect(
+      el.querySelector<HTMLElement>('.bar')?.style.getPropertyValue('--fill'),
+    ).to.equal('79.6%');
+    expect(el.getAttribute('data-severity')).to.equal('warning');
   });
 
   it('draws tanks only when the card asks for them', async () => {

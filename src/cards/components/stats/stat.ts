@@ -4,7 +4,7 @@ import {
   parseTimestamp,
   viewerLanguage,
 } from '@common/frontend-hass';
-import { plausibleLevel } from '@common/level-reading';
+import { formatLevelPercent } from '@common/level-reading';
 import { litterRobotPlainLabel } from '@common/litterrobot-status';
 import { localize } from '@common/localize';
 import type { StatSlot } from '@common/stat-slots';
@@ -38,8 +38,8 @@ export class LitterRobotStat extends HassElement {
     const state = this.stateOf(slot?.entity);
     if (!slot || !state) return nothing;
 
-    let reading = plausibleLevel(state);
-    let plain: string | undefined;
+    let reading = state;
+    let plain = formatLevelPercent(state, viewerLanguage(this.hass));
     if (slot.key === 'next_filter_replacement') {
       const date = parseTimestamp(state.state);
       if (Number.isFinite(date)) plain = formatDate(this.hass, date);
