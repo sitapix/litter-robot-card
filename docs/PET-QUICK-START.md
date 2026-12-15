@@ -20,4 +20,4 @@ type: custom:litter-robot-pet-card
 
 Save the card. Under **Pets**, look for a row for each cat with its weight and visits today. Tap a reading to open its sensor.
 
-<img src="assets/pet-card.webp" width="468" alt="Miso weighs 11.3 lb, Olive 13 lb and Pepper 7.6 lb. Each row includes today’s visits." />
+<img src="assets/pet-card.webp" width="440" alt="Profile photos, weights and today’s visits for Miso, Olive and Pepper." />

@@ -27,3 +27,91 @@ body[data-md-color-scheme='slate'] {
 .md-copyright {
   font-size: 0.7rem;
 }
+
+.robot-finishes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block: 1rem;
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--md-default-fg-color--lightest);
+}
+
+.md-typeset :is(.robot-finishes, .robot-closeups) figure {
+  display: grid;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.md-typeset .robot-finishes figure {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.md-typeset :is(.robot-finishes, .robot-closeups) figcaption {
+  margin: 0;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.md-typeset :is(.robot-finishes, .robot-closeups) img {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 40em) {
+  .md-typeset .robot-finishes {
+    grid-template-columns: 1fr;
+  }
+
+  .md-typeset .robot-finishes figure {
+    grid-row: auto;
+    grid-template-rows: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: start;
+  }
+}
+
+.md-typeset .robot-closeups figure {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 1rem;
+}
+
+.robot-closeups figcaption {
+  grid-column: 1 / -1;
+}
+
+/* Zoom in on the same pictures as the comparison above. */
+.robot-closeups figure span {
+  overflow: hidden;
+  aspect-ratio: 5 / 3;
+  border-radius: 0.4rem;
+  background: var(--md-default-fg-color--lightest);
+}
+
+.robot-closeups figure img {
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom;
+  transform: scale(1.38);
+  transform-origin: bottom right;
+}
+
+.robot-closeups .globe span {
+  aspect-ratio: 1;
+}
+
+.robot-closeups .globe img {
+  object-position: 50% 9%;
+  transform: scale(1.28);
+  transform-origin: top right;
+}
+
+.robot-closeups .evo img {
+  object-position: 50% 91%;
+}

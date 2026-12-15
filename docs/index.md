@@ -2,9 +2,18 @@
 
 <span id="overview"></span>
 
-Check your Litter-Robot’s status and start a cycle from your Home Assistant dashboard. [Try the live demo](demo/index.html) without a robot or a server.
+Check your Litter-Robot’s status and start a cycle from your Home Assistant dashboard. [Set up your card](#quick-start) or [try the live demo](demo/index.html) without a robot or a server.
 
-![Three robot cards showing Ready, a full waste drawer and a LitterHopper refill warning.](assets/hero.webp)
+<picture>
+  <source
+    media="(max-width: 640px)"
+    srcset="assets/card-variations-mobile.webp"
+  />
+  <img
+    src="assets/card-variations.webp"
+    alt="Full and compact robot cards with bars, tank gauges, a custom accent and a drawer warning. The pet card shows photos and visit trends."
+  />
+</picture>
 
 <span id="next-steps"></span>
 

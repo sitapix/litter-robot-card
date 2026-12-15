@@ -150,9 +150,9 @@ device_id: YOUR_DEVICE_ID
 layout: compact
 ```
 
-![Compact in light mode and a dark version with a thumbnail and action buttons.](../assets/compact.webp)
+At 680 px wide, the gauges fit beside the heading. [Try Compact in the demo](../demo/index.html#card=compact&width=720&tab=layout) and switch from **Wide** to **Narrow** to see how the gauges wrap or stack.
 
-At 680 px wide, the gauges fit beside the heading. On narrower cards, the gauges can wrap or stack. See [Add a thumbnail and controls](LAYOUT.md#action-buttons) or [place two bars on one row](LAYOUT.md#levels-side-by-side-in-compact).
+You can [add a thumbnail and controls](LAYOUT.md#action-buttons) or [place two bars on one row](LAYOUT.md#levels-side-by-side-in-compact).
 
 ## Activity and timing
 

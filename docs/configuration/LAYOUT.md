@@ -26,7 +26,7 @@ device_id: YOUR_DEVICE_ID
 picture: none
 ```
 
-![The full card with a picture, without a picture, and without a picture but with a cleaning reminder.](../assets/hide-image.webp)
+[Preview the card without a picture](../demo/index.html#tab=picture&picture=none). Choose **Large** to compare the two heights.
 
 ## Hide pets
 
@@ -48,7 +48,7 @@ device_id: YOUR_DEVICE_ID
 details: expanded
 ```
 
-<img src="../assets/details.webp" width="468" alt="Activity and details expanded on the card, with cat photos beside visits and graphs, followed by robot stats." />
+[Try this layout in the demo](../demo/index.html#tab=details&details=expanded) and use **Open details** to compare it with a sheet.
 
 ## Picture in Compact
 

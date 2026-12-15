@@ -31,3 +31,4 @@ Adding a choice to an existing setting is step 1's tuple, step 2's name and step
 2. Describe it in `MODELS` in `src/common/robot-model.ts` (name, family, whether it has accessory artwork), and teach `identifyModelKey` its serial prefix and model name.
 3. Add its pictures to `ROBOT_IMAGES` in `src/cards/robot/assets.ts` and a stand-in to `MODELS` in `demo/house.ts`. For a model with LitterHopper artwork, add the fitted pictures to `FITTED_IMAGES` too.
 4. Cover model detection and picture selection in `test/cards/robot/picture.spec.ts`. The tests read the AVIF files in `src/assets/`.
+5. Add both finishes to the [robot color comparison](../../docs/configuration/EXAMPLES.md#robot-color). In `docs/robots/`, symlink each `<model>-<color>.avif` to the matching picture in `ROBOT_IMAGES`. Run `pnpm docs:build` to check the published pictures.

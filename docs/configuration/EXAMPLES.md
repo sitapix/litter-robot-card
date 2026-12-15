@@ -24,9 +24,143 @@ device_id: YOUR_DEVICE_ID
 color: black
 ```
 
-![Litter-Robot 3, 4, 5, 5 Pro and Evo in the white finishes above and black finishes below.](../assets/robot-color-comparison.webp)
+On the LR3, [`color: white`](OPTIONS.md#color) selects Beige and [`color: black`](OPTIONS.md#color) selects Grey. [Try both finishes in the demo](../demo/index.html#model=lr3&tab=picture).
 
-Compare the LR3 finishes on the [globe interior](../assets/lr3-globe-detail.webp) and [step and drawer](../assets/lr3-drawer-detail.webp). Both [LR4 drawer steps](../assets/lr4-drawer-step.webp) have a black rubber insert. On the [Evo](../assets/evo-drawer-detail.webp), look for the controls above the drawer.
+<div class="robot-finishes">
+  <figure>
+    <figcaption>Litter-Robot 3</figcaption>
+    <img
+      src="../robots/lr3-white.avif"
+      width="128"
+      alt="Beige Litter-Robot 3"
+    />
+    <img src="../robots/lr3-black.avif" width="128" alt="Grey Litter-Robot 3" />
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot 4</figcaption>
+    <img
+      src="../robots/lr4-white.avif"
+      width="128"
+      alt="White Litter-Robot 4"
+    />
+    <img
+      src="../robots/lr4-black.avif"
+      width="128"
+      alt="Black Litter-Robot 4"
+    />
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot 5</figcaption>
+    <img
+      src="../robots/lr5-white.avif"
+      width="128"
+      alt="White Litter-Robot 5"
+    />
+    <img
+      src="../robots/lr5-black.avif"
+      width="128"
+      alt="Black Litter-Robot 5"
+    />
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot 5 Pro</figcaption>
+    <img
+      src="../robots/lr5-pro-white.avif"
+      width="128"
+      alt="White Litter-Robot 5 Pro"
+    />
+    <img
+      src="../robots/lr5-pro-black.avif"
+      width="128"
+      alt="Black Litter-Robot 5 Pro"
+    />
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot Evo</figcaption>
+    <img
+      src="../robots/lre-white.avif"
+      width="128"
+      alt="White Litter-Robot Evo"
+    />
+    <img
+      src="../robots/lre-black.avif"
+      width="128"
+      alt="Black Litter-Robot Evo"
+    />
+  </figure>
+</div>
+
+<details class="robot-closeups">
+  <summary>Globe, step and drawer close-ups</summary>
+  <figure class="globe">
+    <figcaption>Litter-Robot 3 · Globe interior</figcaption>
+    <span
+      ><img
+        src="../robots/lr3-white.avif"
+        width="240"
+        alt="Beige globe with a dark interior"
+      /></span
+    >
+    <span
+      ><img
+        src="../robots/lr3-black.avif"
+        width="240"
+        alt="Grey globe with a dark interior"
+      /></span
+    >
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot 3 · Step and drawer</figcaption>
+    <span
+      ><img
+        src="../robots/lr3-white.avif"
+        width="240"
+        alt="Recessed step above the beige drawer"
+      /></span
+    >
+    <span
+      ><img
+        src="../robots/lr3-black.avif"
+        width="240"
+        alt="Recessed step above the grey drawer"
+      /></span
+    >
+  </figure>
+  <figure>
+    <figcaption>Litter-Robot 4 · Drawer step</figcaption>
+    <span
+      ><img
+        src="../robots/lr4-white.avif"
+        width="240"
+        alt="White step with a black rubber insert"
+      /></span
+    >
+    <span
+      ><img
+        src="../robots/lr4-black.avif"
+        width="240"
+        alt="Black step with a black rubber insert"
+      /></span
+    >
+  </figure>
+  <figure class="evo">
+    <figcaption>Litter-Robot Evo · Controls above the drawer</figcaption>
+    <span
+      ><img
+        src="../robots/lre-white.avif"
+        width="240"
+        alt="Controls above the white drawer"
+      /></span
+    >
+    <span
+      ><img
+        src="../robots/lre-black.avif"
+        width="240"
+        alt="Controls above the black drawer"
+      /></span
+    >
+  </figure>
+</details>
 
 ## Without the picture
 
@@ -86,8 +220,6 @@ weight:
   hours_to_show: 168
 ```
 
-![Seven days of weight readings for Kitty and Mittens.](../assets/history.webp)
-
 ## Pet weight statistics graph
 
 Compare each cat’s daily average, highest and lowest weights over 30 days.
@@ -109,9 +241,7 @@ weight:
   chart_type: line
 ```
 
-![Daily weight statistics for each cat.](../assets/statistics.webp)
-
-To stack the daily averages, choose [`chart_type: line-stack`](GRAPHS.md#chart_type).
+To stack the daily averages, choose [`chart_type: line-stack`](GRAPHS.md#chart_type). With two cats averaging 9 lb and 10 lb, the first line shows 9 lb and the second shows their combined 19 lb.
 
 ```yaml
 type: custom:litter-robot-card
@@ -122,8 +252,6 @@ weight:
   stat_types:
     - mean
 ```
-
-![The lower line shows Kitty’s weight. The upper line shows Kitty and Mittens’ combined weight.](../assets/line-stack.webp)
 
 To hide the graph, omit [`weight`](OPTIONS.md#weight) or set its [display](GRAPHS.md#presentation) to `'off'`.
 

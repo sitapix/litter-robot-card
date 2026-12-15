@@ -96,7 +96,17 @@ Run `pnpm test` to check keys, placeholders and blank strings. Use the language 
 
 ## Documentation
 
-Edit the guides in [docs/](../docs/) and the navigation in [zensical.toml](../zensical.toml). Use WebP for screenshots. The [conversion script](../scripts/convert-docs-images.sh) needs the WebP command-line tools.
+Edit the guides in [docs/](../docs/) and the navigation in [zensical.toml](../zensical.toml).
+
+Use a sentence for a simple state or setting. For an interactive example, set up the [demo](https://sitapix.github.io/litter-robot-card/demo/), copy the part of the address starting with `#` and append it to the relative link to `demo/index.html`. See [Layout and picture](../docs/configuration/LAYOUT.md) for examples.
+
+The README and quick starts share the desktop and mobile card previews and the pet list in [docs/assets](../docs/assets/). Reuse those files or link to the guide that shows the feature. Add a screenshot only when readers need a visual comparison or help finding a control. Use WebP and remove images that have no links left.
+
+When a preview would mislead readers, run `pnpm screenshots`. It builds the demo and refreshes both galleries, the pet list, the visual editor and the device controls. It writes only changed files. Small spacing or color changes can wait.
+
+Install Playwright’s Chromium (`pnpm exec playwright install chromium`) and `cwebp` (`brew install webp` on macOS) once. The [capture script](../scripts/screenshots/render.mjs) uses a fixed date, the demo household and [local photos](../scripts/screenshots/photos/) credited in the [README](../README.md#acknowledgments). It needs no running server or Home Assistant instance. Gallery captions use From the Stars when installed and fall back to the system font.
+
+The [finish comparison](../docs/configuration/EXAMPLES.md#robot-color) uses the card’s own pictures. [docs/robots](../docs/robots/) links to the AVIFs in [src/assets](../src/assets/). The [stylesheet](../docs/stylesheets/docs.css) crops those same pictures for the close-ups. Check the framing if the camera angle changes.
 
 Zensical’s `llmstxt` plugin writes the guide index to `site/llms.txt`, a Markdown copy of each guide beside its HTML page and the combined text to `site/llms-full.txt`. Add each new page to both `nav` and `project.plugins.llmstxt.sections` in `zensical.toml`. Link to the demo’s `index.html` explicitly so the Markdown copies point to the working demo.
 
@@ -126,7 +136,7 @@ For example, if `docs/OLD.md` moves to `docs/NEW.md`, put this in `docs/OLD/inde
 
 ## Pull requests
 
-Branch from `main`, add a test for changed behaviour and update the relevant guide. Start commit subjects with a type, for example `fix: show the hopper below the robot status`. Include the checks you ran and screenshots for visible changes. Keep your branch rebased on `main` for a fast-forward merge.
+Branch from `main`, add a test for changed behaviour and update the relevant guide. Start commit subjects with a type, for example `fix: show the hopper below the robot status`. Include the checks you ran. For visible changes, share the demo settings or attach a screenshot to the pull request if it helps reviewers. Keep your branch rebased on `main` for a fast-forward merge.
 
 After checks pass, a maintainer applies the `merge` label for a fast-forward merge, including for Dependabot updates. A push with GitHub’s workflow token [does not start push workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow), so the merge workflow starts CI on `main`. It also starts a Pages build when the merge touches a path listed in [the Pages workflow](workflows/docs.yaml).
 
@@ -144,7 +154,7 @@ Once a full release is available, test the custom repository link in the README.
 
 ## Releasing
 
-1. Check the [guides](../docs/index.md) and screenshots against the current demo. Set `version` in `package.json` to a new version. Merge the commit to `main` for a stable release. A prerelease can come from any branch.
+1. Check the [guides](../docs/index.md) against the current demo. Update any misleading previews. Set `version` in `package.json` to a new version. Merge the commit to `main` for a stable release. A prerelease can come from any branch.
 2. Push a matching tag such as `0.12.0` or `0.12.0-beta.1`.
 3. The [release workflow](workflows/release.yaml) checks the tag and tests one build in both browsers and Home Assistant. It attaches `litter-robot-card.zip` for Marketplace and manual installs, plus the same modules and pictures for older installers. It downloads the draft assets and compares them byte for byte with `dist/release/`.
 4. Publish only after the workflow succeeds and the draft title matches the tag. If it still says **Unverified build**, inspect the failed step and resolve it before retrying. [Pull request labels](release.yml) group the notes. Review them for plain language, model-specific changes and any setup steps before publishing by hand.

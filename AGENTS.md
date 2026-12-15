@@ -31,6 +31,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 | `pnpm compat`                            | Build and check JavaScript features against `browserslist` in `package.json` with ES Check     |
 | `pnpm size`                              | Checks the built bundle against its budget in `scripts/check-bundle-size.mjs` (build it first) |
 | `pnpm docs:build`                        | Builds the docs and demo, then checks examples, entries, links and published URLs              |
+| `pnpm screenshots`                       | Rebuilds the demo and refreshes the five shared WebP previews in `docs/assets/`                |
 | `pnpm demo:dev`                          | Serves the demo page with live reload                                                          |
 | `pnpm deps:update`                       | Updates dependencies to their latest releases                                                  |
 
@@ -135,6 +136,7 @@ An option appears in the demo once `demo/index.html` has a control named after i
 ## Rules that are easy to miss
 
 - **Keep personal tools local.** Use `.git/info/exclude` for local caches, assistant settings and generated artwork drafts. Keep shared build, test and preview outputs in `.gitignore`. Check `git status` after adding files.
+- **Reuse previews.** Explain simple states in words and link to demo presets for settings. Share existing images between the README and the guides. Run `pnpm screenshots` when a preview would mislead readers. See the [contributor guide](.github/CONTRIBUTING.md#documentation).
 - **Docs images are WebP.** Images under `assets/` and `docs/assets/` must be `.webp` (animated WebP for former GIFs). Convert with `./scripts/convert-docs-images.sh`, which needs `brew install webp`. Card artwork under `src/assets/` is exempt.
 - **Asset URLs must be literals.** In `src/cards/robot/assets.ts`, use a literal path in each `new URL('…', import.meta.url)` so Vite can hash the picture and resolve it relative to the module. Keep each AVIF beside `dist/litter-robot-card.js` for HACS.
 - **The bundle has a size budget.** If the bundle is meant to grow, raise the budget in `scripts/check-bundle-size.mjs` in the same change.

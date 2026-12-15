@@ -29,9 +29,7 @@ device_id: YOUR_DEVICE_ID
 cleaning_entity: input_boolean.litter_robot_needs_cleaning
 ```
 
-Turn the toggle on to check for the broom icon and **Needs cleaning**. After you clean the robot, tap the reminder and switch the toggle off.
-
-<img src="../assets/cleaning.webp" width="468" alt="The Laundry Room robot is ready and has a Needs cleaning reminder." />
+Turn the toggle on. Look for the broom icon and **Needs cleaning** below the robot’s status. After you clean the robot, tap the reminder and switch the toggle off.
 
 <span id="2-a-schedule-local-calendar"></span>
 

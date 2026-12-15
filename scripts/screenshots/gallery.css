@@ -1,0 +1,127 @@
+* {
+  margin: 0;
+  box-sizing: border-box;
+}
+main {
+  display: grid;
+  width: max-content;
+  gap: 16px;
+  color: #0c2951;
+  font:
+    600 30px / 1.14 'From the Stars',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.024em;
+  text-align: center;
+}
+.desktop {
+  grid-template-columns: 474px 406px 350px;
+  grid-template-rows: minmax(272px, auto) minmax(202px, auto) minmax(
+      248px,
+      auto
+    );
+  grid-template-areas: 'full compact pets' 'full accent pets' 'tanks accent single';
+}
+figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #e4effe;
+  padding: 20px;
+  border-radius: 30px;
+}
+figure div,
+img {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.full {
+  grid-area: full;
+  padding: 24px;
+  font-size: 47px;
+  color: white;
+  background: #0969dc;
+}
+.compact {
+  grid-area: compact;
+}
+.tanks {
+  grid-area: tanks;
+  color: white;
+  background: #394659;
+}
+.accent {
+  grid-area: accent;
+  background: #ffe1c1;
+  color: #672805;
+}
+.single {
+  grid-area: single;
+}
+.pets {
+  grid-area: pets;
+  align-items: start;
+  padding-top: 0;
+  background: #c5dfff;
+}
+.pets figcaption {
+  font-size: 42px;
+  line-height: 1.03;
+  margin: 23px 10px 0;
+  width: 100px;
+  text-align: left;
+}
+.pets div {
+  position: relative;
+}
+.peek {
+  position: absolute;
+  width: 350px;
+  left: -20px;
+  bottom: calc(100% - 14px);
+}
+.mobile {
+  grid-template-columns: 340px 340px;
+  grid-template-rows: minmax(672px, auto) minmax(232px, auto) minmax(
+      214px,
+      auto
+    ) minmax(232px, auto) auto;
+  grid-template-areas: 'full full' 'compact pets' 'accent pets' 'accent single' 'tanks tanks';
+  gap: 14px;
+}
+.mobile figure {
+  padding: 16px;
+}
+.mobile .full {
+  padding: 28px;
+  font-size: 48px;
+}
+.mobile .accent figcaption {
+  width: 200px;
+  font-size: 42px;
+  line-height: 1;
+  margin-top: 8px;
+}
+.mobile .pets {
+  padding-top: 0;
+}
+.mobile .pets figcaption {
+  font-size: 36px;
+  margin-top: 17px;
+}
+.mobile .peek {
+  width: 296px;
+  left: -15px;
+  bottom: calc(100% - 13px);
+}
+.mobile .tanks {
+  flex-direction: row;
+  padding: 20px 26px;
+  font-size: 42px;
+}
+.mobile .tanks div {
+  flex: 0 0 424px;
+}

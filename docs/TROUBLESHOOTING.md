@@ -17,8 +17,6 @@ If the problem started after an update through Marketplace or HACS, download the
 
 For an offline [status](FEATURES.md#robot-status), check the robot’s power and Wi-Fi. If Whisker reports a time, **Last seen** tells you when the robot last checked in. The gauges can still show earlier readings while the action buttons are disabled.
 
-<img src="assets/offline.webp" width="468" alt="A black Litter-Robot 5 last seen 15 minutes ago. Start cycle and Mark drawer empty are disabled." />
-
 ## Model compatibility
 
 Check the [model comparison](INSTALLATION.md#compatibility) before looking for a missing button. On an LR4, the robot checks the drawer during a cycle. [Reset robot](configuration/INTERACTIONS.md#action-buttons) clears errors and can start a cycle. It leaves the drawer reading alone.

@@ -8,9 +8,7 @@ A [robot card](configuration/OPTIONS.md#litter-robot-card) follows one robot. Ho
 
 Home Assistant registers each cat as a separate Whisker device. Its weight and daily visit count belong to the cat across the household. If Miso visits the upstairs robot, both cards can show Miso’s visit. Counting it twice would overstate the day’s total.
 
-A [pet card](configuration/PET-CARD.md#litter-robot-pet-card) can show the household’s pets in one place. Each row shows one cat’s readings. Tap a reading to open the sensor behind it.
-
-<img src="assets/pet-card.webp" width="468" alt="Miso and Olive have two visits each today. Pepper has one." />
+[Add a pet card](PET-QUICK-START.md) to see the household’s pets in one place. Each row shows one cat’s readings. Tap a reading to open the sensor behind it.
 
 ## Layouts
 
@@ -45,7 +43,7 @@ The gauges show the litter supply and how full the waste drawer is. Tap either t
 
 A LitterHopper refills the globe. Even when the robot says **Ready**, the hopper itself can need litter. Below the robot’s status, look for **Refill LitterHopper**, **LitterHopper offline** or **LitterHopper jammed**. You can [include normal readings](configuration/OPTIONS.md#hopper_status) too.
 
-![Four compact cards with a ready robot and a hopper that’s ready, low on litter, offline or jammed.](assets/hopper.webp)
+[Try a refill warning in the demo](demo/index.html#card=compact&tab=device&hopper=litter_low&hopper_status=always). Switch **LitterHopper** to **Ready** or **Jammed**. The robot stays **Ready** while the hopper chip changes.
 
 Tap the chip to open **Hopper status**. If that sensor is missing or unavailable, or **Hopper connected** reads `off`, the chip opens the connection sensor when available. A disconnected hopper takes precedence over an old status.
 
@@ -61,9 +59,7 @@ The [picture](configuration/OPTIONS.md#picture) helps you tell robots apart. The
 
 An action sends a request to the robot. For example, **Start cycle** asks the robot to clean the globe. A checkmark means Home Assistant accepted the request. Watch the status line to see when cleaning finishes.
 
-Open **⋯ → Device controls** to change a setting such as the cycle delay, lights or panel lock. You’ll see the new value while the robot confirms it. See [how to use the controls](configuration/INTERACTIONS.md) and [which ones your model offers](INSTALLATION.md#compatibility).
-
-![Litter-Robot 5 device controls in light and dark mode. On the right, the Night light settings show 70% brightness.](assets/device-controls.webp)
+Open **⋯ → Device controls** to change a setting such as the cycle delay, lights or panel lock. You’ll see the new value while the robot confirms it. See [how to use the controls](configuration/INTERACTIONS.md#device-controls) and [which ones your model offers](INSTALLATION.md#compatibility).
 
 ## Reminders
 
@@ -83,7 +79,7 @@ An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) 
 
 The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
-<img src="assets/details.webp" width="468" alt="Ada and Bo’s photos appear beside today’s visits, current weights and seven days of weight and visit trends." />
+[Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&weight=trend&visits=trend&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details** and you can still see the pets, trends and cycle count.
 
 ## Pet graphs
 

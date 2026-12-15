@@ -63,7 +63,7 @@
   />
   <img
     src="docs/assets/card-variations.webp"
-    alt="Full and compact robot cards, tank gauges, an orange Start cycle button and an LR3 drawer warning at 75%. The pet card shows Ada and Bo’s photos and visit history."
+    alt="Full and compact robot cards with bars, tank gauges, a custom accent and a drawer warning. The pet card shows photos and visit trends."
   />
 </picture>
 

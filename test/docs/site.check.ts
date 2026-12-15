@@ -1,7 +1,9 @@
+import { ROBOT_IMAGES } from '@cards/robot/assets';
 import { customCards } from '@hass/data/lovelace_custom_cards';
-import { MODEL_KEYS } from '@type/config';
+import { DETAILS, MODEL_KEYS, STAT_ITEMS } from '@type/config';
 import { expect, it, vi } from 'vitest';
 import { globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { checkExamples } from './examples';
 
 const root = 'https://sitapix.github.io/litter-robot-card/';
@@ -89,9 +91,17 @@ it('keeps every published page, heading and alias reachable', () => {
 
 function checkPreset(doc: Document, hash: string) {
   for (const [name, value] of new URLSearchParams(hash)) {
+    // The demo builds the checkboxes inside #stats when it loads.
+    if (name === 'stats') {
+      expect(doc.getElementById('stats'), hash).not.toBeNull();
+      for (const stat of value.split(','))
+        expect(STAT_ITEMS, hash).toContain(stat);
+      continue;
+    }
     const controls = Array.from(doc.getElementsByName(name));
     expect(controls.length, hash).toBeGreaterThan(0);
     if (name === 'model') expect(MODEL_KEYS).toContain(value);
+    else if (name === 'details') expect(DETAILS, hash).toContain(value);
     else if (controls.some((input) => input.matches('[type=radio]')))
       expect(
         controls.map((input) => input.getAttribute('value')),
@@ -100,10 +110,20 @@ function checkPreset(doc: Document, hash: string) {
   }
 }
 
+function* pageLinks(doc: Document) {
+  for (const node of doc.querySelectorAll('a[href],link[href],[src]'))
+    yield node.getAttribute('href') ?? node.getAttribute('src')!;
+  for (const node of doc.querySelectorAll('[srcset]')) {
+    for (const candidate of node.getAttribute('srcset')!.split(','))
+      yield candidate.trim().split(/\s+/)[0]!;
+  }
+}
+
 it('resolves internal links, assets, fragments and demo presets', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  const images = new Set(readme.match(/docs\/assets\/[\w./-]+\.webp/g));
   for (const [path, doc] of pages) {
-    for (const node of doc.querySelectorAll('a[href],link[href],[src]')) {
-      const link = node.getAttribute('href') ?? node.getAttribute('src')!;
+    for (const link of pageLinks(doc)) {
       const url = target(path, link);
       if (url.origin !== base.origin) continue;
       const label = `${path} → ${link}`;
@@ -111,6 +131,8 @@ it('resolves internal links, assets, fragments and demo presets', () => {
       const destination = pathOf(url);
       const page = resolvePage(destination);
       if (!page) {
+        if (destination.startsWith('/assets/') && destination.endsWith('.webp'))
+          images.add(`docs${destination}`);
         expect(
           statSync(`site${destination}`, { throwIfNoEntry: false })?.isFile(),
           label,
@@ -122,6 +144,29 @@ it('resolves internal links, assets, fragments and demo presets', () => {
       if (destination === '/demo/' && id.includes('=')) checkPreset(page, id);
       else expect(page.getElementById(id), label).not.toBeNull();
     }
+  }
+  expect(
+    globSync('docs/assets/**/*.webp').sort(),
+    'Missing or unused images',
+  ).toEqual([...images].sort());
+});
+
+it('shows the card’s own pictures for every model and finish', () => {
+  const path = '/configuration/EXAMPLES/';
+  const guide = pages.get(path)!;
+  const pictures = (selector: string) =>
+    Array.from(guide.querySelectorAll(selector), (image) =>
+      pathOf(target(path, image.getAttribute('src')!)),
+    );
+  const comparison = pictures('.robot-finishes img');
+  for (const [key, url] of Object.entries(ROBOT_IMAGES)) {
+    const file = `/robots/${key}.avif`;
+    expect(comparison).toContain(file);
+    const artwork = readFileSync(`src/assets/${basename(url)}`);
+    expect(readFileSync(`site${file}`).equals(artwork), key).toBe(true);
+  }
+  for (const file of pictures('.robot-closeups img')) {
+    expect(comparison).toContain(file);
   }
 });
 

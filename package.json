@@ -39,6 +39,7 @@
     "docs:build": "uvx zensical@0.1.6 build --clean --strict && pnpm demo && pnpm docs:check",
     "docs:check": "vitest run --mode docs",
     "docs:urls": "DOCS_UPDATE_URLS=1 pnpm docs:build",
+    "screenshots": "pnpm demo && node scripts/screenshots/render.mjs",
     "demo": "vite build --mode demo",
     "demo:serve": "vite preview --outDir site --host 127.0.0.1 --port 8391 --strictPort",
     "demo:dev": "vite --mode demo",
