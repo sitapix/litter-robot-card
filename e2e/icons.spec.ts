@@ -5,6 +5,32 @@ import { checkIcons } from './icon-alignment';
 
 const robot = { device_id: ROBOT };
 
+test('the drawer and play symbols leave the same visible gap before their labels', async ({
+  page,
+}) => {
+  await mount(page, robot, { model: 'lr5' });
+  for (const width of [390, 480]) {
+    await page.locator('#column').evaluate((column, width) => {
+      column.style.width = `${width}px`;
+    }, width);
+    const gap = (symbol: string) =>
+      page
+        .locator(`.action [data-symbol="${symbol}"] path`)
+        .evaluate((path) => {
+          const label = path
+            .closest('.action-content')!
+            .querySelector('.action-label')!;
+          return (
+            label.getBoundingClientRect().left -
+            path.getBoundingClientRect().right
+          );
+        });
+    expect(Math.abs((await gap('drawer')) - (await gap('play')))).toBeLessThan(
+      1,
+    );
+  }
+});
+
 for (const layout of ['full', 'compact']) {
   for (const gauges of ['tanks', 'bars']) {
     test(`${layout} card centres status and ${gauges} signs on their text`, async ({

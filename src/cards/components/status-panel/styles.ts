@@ -48,7 +48,8 @@ export const statusPanelItemStyles = css`
     min-block-size: var(--_lr-target);
     padding: var(--_lr-space-hair) var(--_lr-space-group);
     --action-icon-size: 1.125rem;
-    --action-gap: var(--_lr-space-part);
+    --action-base-gap: var(--_lr-space-part);
+    --action-gap: var(--action-base-gap);
     --_lr-curve: 22px;
     --_lr-surface: var(--_lr-fill);
     --_lr-stroke: 0px;
@@ -67,6 +68,11 @@ export const statusPanelItemStyles = css`
     /* a hold opens more-info; the system callout must not open over it */
     -webkit-touch-callout: none;
     ${pressRelease}
+  }
+  :host([item-type='reset_waste_drawer']) .action {
+    /* The play symbol leaves 10 of its 56 viewBox units clear on each side.
+       The drawer fills its box, so reserve that space beside its label. */
+    --action-gap: calc(var(--action-base-gap) + var(--action-icon-size) * 10 / 56);
   }
   .action-content {
     position: absolute;
@@ -170,7 +176,7 @@ export const statusPanelItemStyles = css`
   @container (max-width: 26em) {
     .action {
       padding-inline: var(--_lr-space-part);
-      --action-gap: var(--_lr-space-pair);
+      --action-base-gap: var(--_lr-space-pair);
       --action-icon-size: 1rem;
     }
   }

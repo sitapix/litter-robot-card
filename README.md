@@ -63,7 +63,7 @@
   />
   <img
     src="docs/assets/card-variations.webp"
-    alt="Full and compact robot cards in light and dark mode, tank gauges, a custom accent, an LR3 drawer warning at 75% and a cat peeking over Ada and Bo’s visit history."
+    alt="Full and compact robot cards, tank gauges, an orange Start cycle button and an LR3 drawer warning at 75%. The pet card shows Ada and Bo’s photos and visit history."
   />
 </picture>
 
@@ -138,7 +138,9 @@ Set [`show_pets: false`](docs/configuration/OPTIONS.md#show_pets) on each robot 
 type: custom:litter-robot-pet-card
 ```
 
-<img src="docs/assets/pet-card.webp" width="440" alt="Miso, Olive and Pepper with their weights and visits today." />
+The card shows each cat’s Whisker profile photo when Home Assistant provides it. Otherwise, it shows the first letter of the cat’s name.
+
+<img src="docs/assets/pet-card.webp" width="440" alt="Profile photos, weights and today’s visits for Miso, Olive and Pepper." />
 
 To see the past week, add [`weight: { presentation: trend }`](docs/configuration/PET-CARD.md#weight) or [`visits: { presentation: trend }`](docs/configuration/PET-CARD.md#visits). The [pet card guide](docs/configuration/PET-CARD.md) covers individual cats and longer histories.
 
@@ -156,6 +158,8 @@ The [contributor guide](.github/CONTRIBUTING.md) covers the local demo, tests, t
 ## Acknowledgments
 
 [AG ZN on Pexels](https://www.pexels.com/photo/cute-funny-cat-behind-a-cartonbox-5233032/) photographed the cat peeking over the pet card.
+
+The examples use Unsplash photos for [Ada](https://unsplash.com/photos/a-gray-and-white-kitten-with-a-surprised-look-on-its-face-namHULmjEOk "Photo by Cindie Hansen"), [Bo](https://unsplash.com/photos/a-cute-orange-and-white-kitten-looks-at-the-camera-QRIV0RNqg1Y "Photo by Mohammad Rahimi"), [Miso](https://unsplash.com/photos/orange-tabby-cat-looking-at-the-camera-RJJXKODaGpA "Photo by AJ Festa"), [Olive](https://unsplash.com/photos/a-gray-and-white-cat-with-yellow-eyes-voJyMGY5nbE "Photo by Charly Seyler") and [Pepper](https://unsplash.com/photos/a-gray-and-white-kitten-looks-up-attentively-CS3WuMvmGfE "Photo by Eduardo Gorghetto").
 
 ## License
 

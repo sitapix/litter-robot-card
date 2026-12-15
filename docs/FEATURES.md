@@ -83,7 +83,7 @@ An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) 
 
 The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
-<img src="assets/details.webp" width="468" alt="The full card with today’s events, seven days of pet readings and robot stats." />
+<img src="assets/details.webp" width="468" alt="Ada and Bo’s photos appear beside today’s visits, current weights and seven days of weight and visit trends." />
 
 ## Pet graphs
 

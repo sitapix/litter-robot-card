@@ -48,7 +48,7 @@ device_id: YOUR_DEVICE_ID
 details: expanded
 ```
 
-<img src="../assets/details.webp" width="468" alt="Activity and details open on the card with pets, visits, a completed cycle, graphs and stats." />
+<img src="../assets/details.webp" width="468" alt="Activity and details expanded on the card, with cat photos beside visits and graphs, followed by robot stats." />
 
 ## Picture in Compact
 
