@@ -10,9 +10,14 @@ Check your Litter-Robot’s status and start a cycle from your Home Assistant da
 
 ## Quick start
 
-1. [Set up Whisker and install the cards](INSTALLATION.md#requirements). Before the first release, [build the ZIP](BUILD.md#build-for-home-assistant).
-2. Edit your dashboard and select **Add card → Litter-Robot Card**.
-3. Choose your robot. For YAML, use the [robot card](configuration/OPTIONS.md#litter-robot-card) below and replace `YOUR_DEVICE_ID` with [your robot’s device ID](INSTALLATION.md#add-a-card).
+[![Install Litter-Robot Card on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)][install]
+
+[install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=sitapix&repository=litter-robot-card&category=plugin
+1. [Set up Whisker](INSTALLATION.md#requirements). Click the button above to add the custom repository in [Marketplace or HACS](INSTALLATION.md#marketplace-or-hacs).
+2. Install **Litter-Robot Card** and reload your dashboard.
+3. Edit your dashboard, select **Add card → Litter-Robot Card** and choose your robot.
+
+For YAML, use the [robot card](configuration/OPTIONS.md#litter-robot-card) below and replace `YOUR_DEVICE_ID` with [your robot’s device ID](INSTALLATION.md#add-a-card).
 
 ```yaml
 type: custom:litter-robot-card

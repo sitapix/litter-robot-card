@@ -75,14 +75,11 @@ Use **Home Assistant 2024.11 or newer** with the [Whisker integration](https://w
 
 ## Installation
 
-> [!NOTE]
-> To try the redesign before the first release, [open the demo](https://sitapix.github.io/litter-robot-card/demo/) or [build the ZIP](docs/BUILD.md#build-for-home-assistant).
-
 ### Marketplace or HACS
 
 [![Install Litter-Robot Card on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)][install]
 
-After the first release, use the [Install on My Home Assistant][install] link to open Marketplace or HACS. Add the repository if prompted, install **Litter-Robot Card** and reload the dashboard.
+Click the button above to add the custom repository in Marketplace or HACS. Install **Litter-Robot Card** and reload your dashboard. Both cards are included.
 
 [install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=sitapix&repository=litter-robot-card&category=plugin
 
@@ -90,7 +87,7 @@ To [add the repository by hand](docs/INSTALLATION.md#add-the-repository-by-hand)
 
 ### Manual installation
 
-1. [Build **`litter-robot-card.zip`**](docs/BUILD.md#build-for-home-assistant) or download it from the [release assets](https://github.com/sitapix/litter-robot-card/releases) once published.
+1. Download **`litter-robot-card.zip`** from the [latest release](https://github.com/sitapix/litter-robot-card/releases/latest) under **Assets**.
 2. Extract the ZIP into `www/community/litter-robot-card/` under your Home Assistant configuration directory. Keep all files together.
 3. Under **Settings → Dashboards → Resources**, add only `/local/community/litter-robot-card/litter-robot-card.js` as a **JavaScript module**. Reload the dashboard.
 

@@ -1,16 +1,37 @@
 # Installation
 
-[Try the demo](demo/index.html) or install both cards from one ZIP.
+Install **Litter-Robot Card** once to get both the robot card and the pet card. [Try the demo](demo/index.html).
 
 ## Requirements
 
 Use Home Assistant **2024.11 or newer**. Set up the [Whisker integration](https://www.home-assistant.io/integrations/litterrobot/) and check for your robot under **Settings → Devices & services → Whisker**.
 
-Before the first release, [build the ZIP](BUILD.md#build-for-home-assistant) and [install it manually](#manual-installation). Once a release is available, you can also use [Marketplace or HACS](#marketplace-or-hacs).
+## Marketplace or HACS
+
+[![Install Litter-Robot Card on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)][install]
+
+1. Click the button above and confirm your Home Assistant address.
+2. Add the custom repository in Marketplace or HACS. Connect GitHub if prompted and choose **Dashboard** if asked for a type.
+3. Install **Litter-Robot Card**, reload your dashboard and [add a card](#add-a-card).
+
+[install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=sitapix&repository=litter-robot-card&category=plugin
+
+### Add the repository by hand
+
+If the button doesn’t open Marketplace or HACS, copy this repository URL.
+
+```text
+https://github.com/sitapix/litter-robot-card
+```
+
+- On **Home Assistant 2026.11 or newer**, sign in as an administrator and open **Settings → Marketplace → Add from link**. Paste the URL under **GitHub link** and select **Add**. See the [Marketplace guide](https://www.home-assistant.io/integrations/marketplace/#custom-repositories) for GitHub setup.
+- On **earlier versions with HACS**, open **HACS → ⋯ → Custom repositories**, paste the URL, choose **Dashboard** and select **Add**.
+
+Install **Litter-Robot Card**, reload your dashboard and skip to [Add a card](#add-a-card).
 
 ## Manual installation
 
-1. Use the [local build](BUILD.md#build-for-home-assistant) of `litter-robot-card.zip`. After publication, you can download the same file from the [release assets](https://github.com/sitapix/litter-robot-card/releases). GitHub’s **Source code** archives contain the development files.
+1. Download `litter-robot-card.zip` from the [latest release](https://github.com/sitapix/litter-robot-card/releases/latest) under **Assets**.
 2. Extract the ZIP into `www/community/litter-robot-card/` under your Home Assistant configuration directory. Keep the modules and robot pictures beside `litter-robot-card.js`.
 3. If you already manage resources in YAML, use the [YAML instructions](#yaml-resources) instead. Otherwise, open [**Settings → Dashboards → Resources**](https://my.home-assistant.io/redirect/lovelace_resources/). Register `litter-robot-card.js` as a **JavaScript module** using this URL. Leave the other files unregistered.
 
@@ -37,31 +58,6 @@ After editing the YAML list, choose **Reload resources** in the dashboard menu a
 ### Update a manual installation
 
 Replace all the files in the card folder with the new build and clear your browser cache. Mixing releases can [break the pictures, translations or editor](TROUBLESHOOTING.md#missing-picture-language-or-visual-editor).
-
-## Marketplace or HACS
-
-Use this route once the first release is available.
-
-[![Install Litter-Robot Card on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)][install]
-
-1. Use the [Install on My Home Assistant][install] link and confirm your Home Assistant address.
-2. If prompted, connect GitHub and add the repository. Choose **Dashboard** for the type.
-3. Install **Litter-Robot Card**, reload your dashboard and [add a card](#add-a-card).
-
-[install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=sitapix&repository=litter-robot-card&category=plugin
-
-### Add the repository by hand
-
-If the button doesn’t open the card, copy this repository URL.
-
-```text
-https://github.com/sitapix/litter-robot-card
-```
-
-- On **Home Assistant 2026.11 or newer**, sign in as an administrator and open **Settings → Marketplace → Add from link**. Paste the URL under **GitHub link** and select **Add**. See the [Marketplace guide](https://www.home-assistant.io/integrations/marketplace/#custom-repositories) for GitHub setup.
-- On **earlier versions with HACS**, open **HACS → ⋯ → Custom repositories**, paste the URL, choose **Dashboard** and select **Add**.
-
-Install **Litter-Robot Card**, reload your dashboard and skip to [Add a card](#add-a-card).
 
 ## Add a card
 
