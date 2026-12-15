@@ -21,12 +21,14 @@ describe('graph-config.ts', () => {
   const entities = ['sensor.cat_weight'];
 
   describe('graphPresentation', () => {
-    it('is off until the section asks for something', () => {
-      expect(graphPresentation(undefined)).to.equal('off');
-      expect(graphPresentation({})).to.equal('off');
+    it('defaults missing and partial sections to the seven-day trend', () => {
+      expect(graphPresentation(undefined)).to.equal('trend');
+      expect(graphPresentation({})).to.equal('trend');
+      expect(graphPresentation({ collapsed: true })).to.equal('trend');
     });
 
     it('is what the section asks for', () => {
+      expect(graphPresentation({ presentation: 'off' })).to.equal('off');
       expect(graphPresentation({ presentation: 'trend' })).to.equal('trend');
       expect(graphPresentation({ presentation: 'history' })).to.equal(
         'history',

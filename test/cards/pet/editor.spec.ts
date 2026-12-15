@@ -17,6 +17,7 @@ import {
 describe('pet/editor.ts', () => {
   let editor: LitterRobotPetCardEditor;
   let dispatchStub: MockInstance<HTMLElement['dispatchEvent']>;
+  const off = { presentation: 'off' } as const;
   const savedConfig = () =>
     (
       dispatchStub.mock.lastCall![0] as CustomEvent<
@@ -62,13 +63,27 @@ describe('pet/editor.ts', () => {
         ...editor.hass,
         ...household({}, [{ id: 'zoe', name: 'Zoe', weight: 'sensor.scale' }]),
       };
-      expect(await renderedSchema({})).to.deep.equal([
+      expect(await renderedSchema({ weight: off, visits: off })).to.deep.equal([
         'title',
         'pets',
         'weight',
         'presentation',
         'visits',
         'presentation',
+      ]);
+
+      expect(await renderedSchema({})).to.deep.equal([
+        'title',
+        'pets',
+        'show_pets',
+        'weight',
+        'presentation',
+        'entities',
+        'collapsed',
+        'visits',
+        'presentation',
+        'entities',
+        'collapsed',
       ]);
 
       const withGraphs = await renderedSchema({
@@ -128,15 +143,16 @@ describe('pet/editor.ts', () => {
         ]),
       };
       const visits = { presentation: 'trend' } as const;
-      expect(await renderedSchema({ pets: ['ada'], visits })).not.to.include(
-        'show_pets',
-      );
-      expect(await renderedSchema({ pets: ['bo'], visits })).to.include(
-        'show_pets',
-      );
+      expect(
+        await renderedSchema({ pets: ['ada'], weight: off, visits }),
+      ).not.to.include('show_pets');
+      expect(
+        await renderedSchema({ pets: ['bo'], weight: off, visits }),
+      ).to.include('show_pets');
       expect(
         await renderedSchema({
           pets: ['ada'],
+          weight: off,
           visits: { ...visits, entities: ['sensor.other'] },
         }),
       ).to.include('show_pets');
@@ -148,10 +164,9 @@ describe('pet/editor.ts', () => {
         return editor['_form']().data;
       };
       expect(data({}).show_pets).to.be.true;
-      expect(data({ show_pets: false }).show_pets).to.be.true;
-      expect(
-        data({ show_pets: false, visits: { presentation: 'trend' } }).show_pets,
-      ).to.be.false;
+      expect(data({ show_pets: false, weight: off, visits: off }).show_pets).to
+        .be.true;
+      expect(data({ show_pets: false }).show_pets).to.be.false;
     });
   });
 
@@ -203,15 +218,15 @@ describe('pet/editor.ts', () => {
           pets: [],
           show_pets: true,
           weight: { days_to_show: GRAPH_DEFAULTS.weight.days_to_show },
-          visits: { presentation: 'off' },
+          visits: { presentation: 'trend' },
         }),
       ).to.deep.equal({ title: 'The Cats' });
     });
 
     it('restores the pet list when the last graph is switched off', () => {
       expect(
-        emit({ show_pets: false, weight: { presentation: 'off' } }),
-      ).to.deep.equal({});
+        emit({ show_pets: false, weight: off, visits: off }),
+      ).to.deep.equal({ weight: off, visits: off });
     });
 
     it('should keep meaningful values', () => {
@@ -224,7 +239,6 @@ describe('pet/editor.ts', () => {
       ).to.deep.equal({
         pets: ['pet-1'],
         show_pets: false,
-        visits: { presentation: 'trend' },
       });
     });
   });

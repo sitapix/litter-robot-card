@@ -1,6 +1,5 @@
-import '@cards/components/collapsible-section';
-import { graphStyles as styles } from '@cards/components/graph-styles';
-import { HassElement } from '@cards/components/hass-element';
+import { CollapsibleSection } from '@cards/components/collapsible-section';
+import { graphStyles, nativeGraphStyles } from '@cards/components/graph-styles';
 import { localize } from '@common/localize';
 import {
   buildGraphConfig,
@@ -19,7 +18,7 @@ import {
 } from '@type/config';
 import equal from 'fast-deep-equal';
 import { html, nothing, type TemplateResult } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import './pet-trend';
 
 /**
@@ -53,6 +52,7 @@ export function renderPetHistory(
     .entities=${sensors.map(({ entity }) => entity)}
     .metric=${metric}
     .type=${presentation}
+    .collapsed=${!!section?.collapsed}
     .options=${section}
   ></litter-robot-pet-graph>`;
 }
@@ -63,11 +63,11 @@ export function renderPetHistory(
  * graph's defaults.
  */
 @customElement('litter-robot-pet-graph')
-export class LitterRobotPetGraph extends HassElement {
+export class LitterRobotPetGraph extends CollapsibleSection {
   /**
    * Returns the component's styles
    */
-  static override readonly styles = styles;
+  static override readonly styles = [graphStyles, nativeGraphStyles];
 
   /** What the graph plots, which names the section and picks its defaults. */
   @property({ attribute: false })
@@ -93,16 +93,6 @@ export class LitterRobotPetGraph extends HassElement {
     hasChanged: (now, before) => !equal(now, before),
   })
   options?: GraphSectionConfig;
-
-  /**
-   * Set once the viewer expands the section. While the section is collapsed,
-   * `ha-expansion-panel` does not render its slot, so a card created then
-   * initializes its chart with empty computed styles (black bars). We defer
-   * creating the card until the panel is first expanded; once revealed it
-   * stays mounted across later viewer collapses.
-   */
-  @state()
-  private _revealed = false;
 
   /** Home Assistant's graph card, and the config it was built from. */
   private _graph:
@@ -145,26 +135,11 @@ export class LitterRobotPetGraph extends HassElement {
       return nothing;
     }
 
-    // an initially-open section reveals immediately
-    const revealed = this._revealed || !this.options?.collapsed;
-
-    return html`<litter-robot-collapsible-section
-      .header=${localize(this.metric === 'weight' ? 'graph.weight' : 'graph.visits')}
-      .collapsed=${!!this.options?.collapsed}
-      @expanded-will-change=${this._onExpandedWillChange}
-    >
-      ${revealed ? html`<div class="graph">${this._card()}</div>` : nothing}
-    </litter-robot-collapsible-section>`;
-  }
-
-  /**
-   * `expanded-will-change` fires before the panel measures its content
-   * height, so revealing here lets the card render (Lit updates in a
-   * microtask) before the open animation is measured.
-   */
-  private _onExpandedWillChange(ev: CustomEvent<{ expanded: boolean }>): void {
-    if (ev.detail?.expanded) {
-      this._revealed = true;
-    }
+    // Create the chart only when visible so it can measure the card and
+    // read its theme. Keep it mounted across subsequent toggles.
+    return this.renderSection(
+      localize(this.metric === 'weight' ? 'graph.weight' : 'graph.visits'),
+      html`${this.open ? this._card() : this._graph?.card}`,
+    );
   }
 }

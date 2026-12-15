@@ -38,7 +38,18 @@ it('restores a shared demo and keeps each layout’s settings in its own link an
   choose('pets');
   expect(yaml()).toBe('type: custom:litter-robot-pet-card');
   expect(location.hash).not.toMatch(/title|gauges/);
+  const weight =
+    document.querySelector<HTMLInputElement>('input[name=weight]')!;
+  const visits =
+    document.querySelector<HTMLInputElement>('input[name=visits]')!;
+  expect(weight.checked && visits.checked).toBe(true);
+  weight.click();
+  expect(yaml()).toBe(
+    'type: custom:litter-robot-pet-card\nweight:\n  presentation: "off"',
+  );
+  expect(location.hash).toContain('weight=off');
   choose('full');
+  expect(weight.checked && visits.checked).toBe(true);
   expect(yaml()).toBe(
     'type: custom:litter-robot-card\ndevice_id: YOUR_DEVICE_ID',
   );

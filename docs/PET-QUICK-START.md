@@ -18,6 +18,6 @@ For YAML, use this [pet card](configuration/PET-CARD.md#litter-robot-pet-card).
 type: custom:litter-robot-pet-card
 ```
 
-Save the card. Under **Pets**, look for a row for each cat with its weight and visits today. Tap a reading to open its sensor.
+Save the card. Under **Pets**, look for a row for each cat with its weight and visits today. Tap a reading to open its sensor. Under **Weight history** and **Visit history**, tap a cat to see each of the last seven complete days.
 
-<img src="assets/pet-card.webp" width="440" alt="Profile photos, weights and today’s visits for Miso, Olive and Pepper." />
+<img src="assets/pet-card.webp" width="440" alt="Today’s readings and seven-day weight and visit trends for Miso, Olive and Pepper." />

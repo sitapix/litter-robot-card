@@ -38,6 +38,7 @@ export const GRAPH_PRESENTATIONS = [
   'statistics',
 ] as const;
 export type GraphPresentation = (typeof GRAPH_PRESENTATIONS)[number];
+export const DEFAULT_GRAPH_PRESENTATION: GraphPresentation = 'trend';
 
 /** The presentations that wrap one of Home Assistant's graph cards. */
 export type GraphType = Extract<GraphPresentation, 'history' | 'statistics'>;
@@ -73,7 +74,7 @@ export type ChartType = (typeof CHART_TYPES)[number];
  * Each one shown sits in a titled section that opens and closes.
  */
 export interface GraphSectionConfig {
-  /** How the section shows its metric. Defaults to `off`. */
+  /** How the section shows its metric. Defaults to the seven-day trend. */
   presentation?: GraphPresentation;
 
   /**

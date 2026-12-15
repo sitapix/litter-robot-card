@@ -48,7 +48,7 @@ Look for your cat’s weight sensor under [Tools → States](https://my.home-ass
 
 Add a profile for each cat in the Whisker app. Check for a `visits_today` sensor per cat under [Tools → States](https://my.home-assistant.io/redirect/tools_states/). Select those sensors under **Visit history** or list them in [`visits.entities`](configuration/GRAPHS.md#entities).
 
-Compare the [two kinds of graphs](FEATURES.md#pet-graphs). Use **History graph** for today’s counter readings or **Statistics graph** with [`stat_types: [change]`](configuration/GRAPHS.md#stat_types) for visits per period. For a new pet, check History while you wait for the first statistics.
+Compare the [graph displays](FEATURES.md#pet-graphs). Use **History graph** for today’s counter readings or **Statistics graph** with [`stat_types: [change]`](configuration/GRAPHS.md#stat_types) for visits per period. For a new pet, check History while you wait for the first statistics.
 
 ## Getting help
 

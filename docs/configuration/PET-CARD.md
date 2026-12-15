@@ -30,15 +30,15 @@ Shows the [pet list](../FEATURES.md#activity-and-pets). With `false`, a graph ca
 
 ### `weight`
 
-Mapping · Default hidden
+Mapping · Default `trend`
 
-Adds a [weight graph](../FEATURES.md#pet-graphs) for the selected cats. Open **Weight history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
+Shows the selected cats’ [daily average weights](../FEATURES.md#pet-graphs) over seven days. Open **Weight history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
 
 ### `visits`
 
-Mapping · Default hidden
+Mapping · Default `trend`
 
-Adds a [visit graph](../FEATURES.md#pet-graphs) for the selected cats. Open **Visit history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
+Shows the selected cats’ [daily visit counts](../FEATURES.md#pet-graphs) over seven days. Open **Visit history** to choose a display. Unknown [graph keys](GRAPHS.md) raise an error.
 
 ## Examples
 
@@ -87,14 +87,8 @@ visits:
 
 ### Seven days of weight and visits
 
-```yaml
-type: custom:litter-robot-pet-card
-weight:
-  presentation: trend
-visits:
-  presentation: trend
-```
+The [minimal card](../PET-QUICK-START.md#add-a-pet-card) shows both trends. Tap a cat under **Weight history** or **Visit history** to read each day.
 
 ## Using it with the robot card
 
-[Hide pets](LAYOUT.md#hide-pets) on each robot card and leave its graphs off. You can still check completed cycles on each robot.
+[Hide the pet list and both graphs](LAYOUT.md#hide-pets) on each robot card. You can still check completed cycles on each robot.

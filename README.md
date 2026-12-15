@@ -110,7 +110,7 @@ device_id: YOUR_DEVICE_ID
 | Clean the globe                              | Tap **Start cycle**.                                                                                                                                    |
 | Update the drawer reading                    | Empty the drawer, then tap **Mark drawer empty** on an LR3 or LR5. The LR4 checks during a cycle.                                                       |
 | Change the cycle delay, lights or panel lock | Open **⋯ → [Device controls](docs/configuration/INTERACTIONS.md#device-controls)**.                                                                     |
-| Check today’s visits and completed cycles    | Open **Activity & details**. Add [stats](docs/configuration/STATS.md) or graphs in the editor.                                                          |
+| Check today’s visits and completed cycles    | Open **Activity & details** for today’s events, seven-day trends and any [stats](docs/configuration/STATS.md) you choose.                               |
 
 [All options](docs/configuration/OPTIONS.md) · [Tap and hold](docs/configuration/INTERACTIONS.md) · [Cleaning reminders](docs/configuration/CLEANING-REMINDER.md) · [Optional sensors](docs/TROUBLESHOOTING.md#model-compatibility)
 
@@ -132,7 +132,7 @@ controls_style: popup
 
 ### One pet list for several robots
 
-Set [`show_pets: false`](docs/configuration/OPTIONS.md#show_pets) on each robot card. [Add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) once to see the weight and visits of each cat in your Whisker account.
+[Hide the pet list and graphs](docs/configuration/LAYOUT.md#hide-pets) on each robot card. [Add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) once to see the weight and visits of each cat in your Whisker account.
 
 ```yaml
 type: custom:litter-robot-pet-card
@@ -140,9 +140,9 @@ type: custom:litter-robot-pet-card
 
 The card shows each cat’s Whisker profile photo when Home Assistant provides it. Otherwise, it shows the first letter of the cat’s name.
 
-<img src="docs/assets/pet-card.webp" width="440" alt="Profile photos, weights and today’s visits for Miso, Olive and Pepper." />
+<img src="docs/assets/pet-card.webp" width="440" alt="Today’s readings and seven-day weight and visit trends for Miso, Olive and Pepper." />
 
-To see the past week, add [`weight: { presentation: trend }`](docs/configuration/PET-CARD.md#weight) or [`visits: { presentation: trend }`](docs/configuration/PET-CARD.md#visits). The [pet card guide](docs/configuration/PET-CARD.md) covers individual cats and longer histories.
+Both cards show seven-day trends by default. Tap a cat’s trend to see each day. To use Home Assistant’s history or statistics graphs, or hide a trend, change the [display](docs/configuration/GRAPHS.md#presentation) for weight or visits.
 
 ## Help and contributions
 

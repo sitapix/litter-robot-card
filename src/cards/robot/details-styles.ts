@@ -92,7 +92,7 @@ export const detailsStyles = css`
   ${disclosureChevron('.details-toggle svg', ".details-toggle:not([aria-haspopup])[aria-expanded='true'] svg")}
 
   .details-body {
-    --_lr-trend-heading-color: var(--_lr-label-secondary);
+    --_lr-graph-heading-color: var(--_lr-label-secondary);
     padding-block-end: var(--_lr-space-pair);
     transition: opacity var(--_lr-arrive) ease-out;
   }
@@ -120,10 +120,6 @@ export const detailsStyles = css`
   .graphs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  }
-
-  .graphs litter-robot-pet-graph {
-    min-inline-size: 0;
   }
 
   @container (min-width: 640px) {

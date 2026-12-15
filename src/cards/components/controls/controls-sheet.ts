@@ -15,8 +15,8 @@ import { customElement, property } from 'lit/decorators.js';
 
 /**
  * What a sheet holds: one element that fills it and scrolls its own rows.
- * The sheet measures the rows to size itself, and a pull on the rows moves
- * the sheet only once they are scrolled to the top.
+ * On a phone the sheet fills the screen. Elsewhere it measures the rows to
+ * size itself. A pull on the rows moves it once they are scrolled to the top.
  */
 export interface SheetContent {
   /** The part that scrolls */
@@ -107,6 +107,15 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     dialog[data-bottom]::backdrop {
       background: rgb(0 0 0 / 32%);
     }
+    dialog[data-fullscreen] {
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100dvh;
+      border-radius: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+    }
     ::slotted(*) {
       --_lr-controls-top: 12px;
       --_lr-controls-end: 12px;
@@ -166,16 +175,20 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     const dialog = this.renderRoot.querySelector('dialog');
     if (!dialog) return;
     this._dialog = dialog;
-    dialog.toggleAttribute(
-      'data-bottom',
-      this.mode === 'sheet' ||
-        (this.mode === 'popup' &&
-          isCompact(window.innerWidth, window.innerHeight)),
-    );
+    const phone = isCompact(window.innerWidth, window.innerHeight);
+    const sheet = this.mode === 'sheet' || (this.mode === 'popup' && phone);
+    dialog.toggleAttribute('data-bottom', sheet);
+    dialog.toggleAttribute('data-fullscreen', sheet && phone);
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
 
     dialog.addEventListener('click', this._afterPull, true);
+    // The viewport sizes a phone sheet through rotation and toolbar changes.
+    // Opening a group or loading history should never move its close button.
+    if (sheet && phone) {
+      this._arrive();
+      return;
+    }
     this._width = window.innerWidth;
     window.addEventListener('resize', this._resized);
     // a page scrolling on behind the popover takes its anchor with it

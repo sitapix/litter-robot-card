@@ -331,7 +331,7 @@ export class LitterRobotCard extends LocalizedElement {
    */
   private _renderPhoto(duty: DutyReport): TemplateResult {
     const { src } = robotPicture(duty, this._config, this._hopperFitted);
-    return html`<img src=${src} alt="" loading="lazy" />`;
+    return html`<img src=${src} alt="" loading="lazy" draggable="false" />`;
   }
 
   /**

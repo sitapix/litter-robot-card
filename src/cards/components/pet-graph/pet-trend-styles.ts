@@ -1,6 +1,5 @@
 import {
   buttonReset,
-  disclosureChevron,
   focusRing,
   pressDim,
   pressDimActive,
@@ -12,45 +11,24 @@ import { css } from 'lit';
 
 export const petTrendStyles = css`
   :host {
-    display: block;
-    min-inline-size: 0;
     container-type: inline-size;
-    padding: var(--_lr-space-hair) var(--_lr-inset) var(--_lr-space-item);
+    padding-inline: var(--_lr-inset);
+    padding-block-end: var(--_lr-space-item);
     box-sizing: border-box;
-    color: var(--primary-text-color);
-    /* its rows are list rows, the size of the pets and the visits above them */
-    font-size: var(--_lr-type-subhead);
   }
-  .heading,
   .retry {
     ${buttonReset}
-    color: inherit;
   }
-  .heading {
-    display: flex;
-    inline-size: 100%;
-    min-block-size: var(--_lr-target);
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--_lr-space-part);
-    text-align: start;
-    font-weight: var(--_lr-weight-semibold);
-    /* under other sections it is one more section title, in their colour */
-    color: var(--_lr-trend-heading-color, inherit);
-  }
-  .heading svg,
   summary > svg {
     color: var(--_lr-label-secondary);
     flex: none;
   }
-  ${disclosureChevron('.heading svg', ".heading[aria-expanded='true'] svg")}
   ${summaryChevron}
-  .heading,
   .retry,
   summary {
     ${pressDim}
   }
-  :is(.heading, .retry, summary):active {
+  :is(.retry, summary):active {
     ${pressDimActive}
   }
   .period,
@@ -205,7 +183,7 @@ export const petTrendStyles = css`
     text-decoration: underline;
     min-block-size: var(--_lr-target);
   }
-  :is(button, summary):focus-visible {
+  :is(.retry, summary):focus-visible {
     ${focusRing}
     outline-offset: -2px;
   }

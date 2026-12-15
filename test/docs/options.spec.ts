@@ -41,6 +41,7 @@ const yaml = (value: unknown) =>
     : value === 'off'
       ? "'off'"
       : String(value);
+const graphDefault = `Mapping · Default ${graphPresentation(undefined)}`;
 const choices = (values: readonly string[]) =>
   ` · Choices ${values.map(yaml).join(', ')}`;
 const defaults = (a: unknown, b: unknown, first: string, second: string) =>
@@ -56,8 +57,8 @@ it('documents each robot setting, choice and layout default', () => {
     title: 'String · Default robot’s name',
     cleaning_entity: 'String · Default none',
     stats: 'List of strings · Default []',
-    weight: 'Mapping · Default hidden',
-    visits: 'Mapping · Default hidden',
+    weight: graphDefault,
+    visits: graphDefault,
   } satisfies Record<Exclude<keyof Config, keyof typeof full>, string>;
   const expected: Record<string, string> = { ...other };
   for (const key of Object.keys(full) as (keyof typeof full)[]) {
@@ -75,8 +76,8 @@ it('documents the pet card settings separately', () => {
     title: `String · Default ${english['card.pets']}`,
     pets: 'List of strings · Default all cats',
     show_pets: `Boolean · Default ${CONFIG_SWITCHES.show_pets}`,
-    weight: 'Mapping · Default hidden',
-    visits: 'Mapping · Default hidden',
+    weight: graphDefault,
+    visits: graphDefault,
   } satisfies Record<keyof PetConfig, string>);
 });
 

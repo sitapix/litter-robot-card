@@ -1,5 +1,6 @@
 import {
   type Config,
+  DEFAULT_GRAPH_PRESENTATION,
   GRAPH_DEFAULTS,
   type GraphSectionConfig,
   PET_METRICS,
@@ -17,7 +18,7 @@ const dropGraphDefaults = (config: SavedConfig, metric: PetMetric): void => {
   const section = { ...config[metric] };
   const defaults: GraphSectionConfig = {
     ...GRAPH_DEFAULTS[metric],
-    presentation: 'off',
+    presentation: DEFAULT_GRAPH_PRESENTATION,
     collapsed: false,
     hide_names: false,
     whole_numbers: false,

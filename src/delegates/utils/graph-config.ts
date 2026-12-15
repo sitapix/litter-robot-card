@@ -3,6 +3,7 @@ import { deviceName } from '@common/pet-entities';
 import type { LovelaceCardConfig } from '@hass/data/lovelace/config/card';
 import type { HomeAssistant } from '@hass/types';
 import {
+  DEFAULT_GRAPH_PRESENTATION,
   type GraphDefaults,
   type GraphPresentation,
   type GraphSectionConfig,
@@ -11,10 +12,10 @@ import {
   WHOLE_NUMBER_AXIS_MIN_MAX,
 } from '@type/config';
 
-/** How a graph section shows its metric, `off` until it is asked to. */
+/** Both cards show a seven-day trend unless the viewer chooses another display. */
 export const graphPresentation = (
   section: GraphSectionConfig | undefined,
-): GraphPresentation => section?.presentation ?? 'off';
+): GraphPresentation => section?.presentation ?? DEFAULT_GRAPH_PRESENTATION;
 
 /**
  * The sensors a graph section plots: the ones it lists, else every pet's
@@ -26,7 +27,7 @@ export const graphPresentation = (
  */
 export const graphEntities = (
   section: GraphSectionConfig | undefined,
-  pets: PetReport[],
+  pets: readonly PetReport[],
   metric: PetMetric,
 ): string[] =>
   section?.entities?.length

@@ -304,8 +304,8 @@ describe('editor.ts', () => {
         show_timing: true,
         show_filter_reminder: true,
         stats: [],
-        weight: { presentation: 'off' },
-        visits: { presentation: 'off' },
+        weight: { presentation: 'trend' },
+        visits: { presentation: 'trend' },
       });
       expect(el.schema.map((entry) => entry.name)).to.deep.equal([
         'device_id',
@@ -366,8 +366,11 @@ describe('editor.ts', () => {
         },
       });
       for (const metric of ['weight', 'visits']) {
-        expect(sectionFields(el.schema, metric)).to.deep.equal([
-          presentationField,
+        const [display, ...options] = sectionFields(el.schema, metric);
+        expect(display).to.deep.equal(presentationField);
+        expect(options.map((option) => option.name)).to.deep.equal([
+          'entities',
+          'collapsed',
         ]);
       }
     });
@@ -537,9 +540,12 @@ describe('editor.ts', () => {
     });
 
     it('only offers the display choice while visit history is off', () => {
-      expect(graphFields({ device_id: 'lr-1' }, 'visits')).to.deep.equal([
-        'presentation',
-      ]);
+      expect(
+        graphFields(
+          { device_id: 'lr-1', visits: { presentation: 'off' } },
+          'visits',
+        ),
+      ).to.deep.equal(['presentation']);
     });
   });
 
@@ -570,7 +576,7 @@ describe('editor.ts', () => {
           details: 'expanded',
           show_pets: false,
           show_activity: false,
-          weight: { presentation: 'trend' },
+          weight: { presentation: 'off' },
         },
       ] as Config[]) {
         const el = form(structuredClone(config));
@@ -673,20 +679,21 @@ describe('editor.ts', () => {
       ).to.deep.equal({ device_id: 'r' });
     });
 
-    it('saves the enabled trend independently and drops the default Off choice', () => {
+    it('saves Off independently and drops the default trend', () => {
       editor.setConfig({ device_id: 'lr-1' });
       const saved = fireValueChanged({
         device_id: 'lr-1',
         weight: { presentation: 'trend' },
         visits: { presentation: 'off' },
       });
-      expect(saved.weight).to.deep.equal({ presentation: 'trend' });
-      expect(saved.visits).to.be.undefined;
-      const off = fireValueChanged({
-        ...saved,
-        weight: { presentation: 'off' },
-      });
-      expect(off.weight).to.be.undefined;
+      expect(saved.weight).to.be.undefined;
+      expect(saved.visits).to.deep.equal({ presentation: 'off' });
+      expect(
+        fireValueChanged({
+          ...saved,
+          visits: { presentation: 'trend' },
+        }),
+      ).to.deep.equal({ device_id: 'lr-1' });
     });
 
     it('should drop an empty weight object', () => {
@@ -703,13 +710,13 @@ describe('editor.ts', () => {
       const config = fireValueChanged({
         device_id: 'lr-1',
         weight: {
-          presentation: 'trend',
+          presentation: 'history',
           entities: ['sensor.pet_weight'],
           hours_to_show: GRAPH_DEFAULTS.weight.hours_to_show,
         },
       });
       expect(config.weight).to.deep.equal({
-        presentation: 'trend',
+        presentation: 'history',
         entities: ['sensor.pet_weight'],
       });
     });
@@ -813,7 +820,7 @@ describe('editor.ts', () => {
       const config = fireValueChanged({
         device_id: 'lr-1',
         visits: {
-          presentation: 'trend',
+          presentation: 'statistics',
           entities: ['sensor.ellie_visits_today'],
           days_to_show: 30,
           period: 'day',
@@ -822,7 +829,7 @@ describe('editor.ts', () => {
         },
       });
       expect(config.visits).to.deep.equal({
-        presentation: 'trend',
+        presentation: 'statistics',
         entities: ['sensor.ellie_visits_today'],
       });
     });

@@ -1,29 +1,49 @@
+import {
+  buttonReset,
+  disclosureChevron,
+  pressDim,
+  pressStates,
+} from '@cards/components/button-styles';
 import { css } from 'lit';
 
-/** Shared styles for the graph components (pet weight, pet visits). */
+/** Trends and Home Assistant graphs use the same disclosure row. */
 export const graphStyles = css`
   :host {
     display: block;
+    min-inline-size: 0;
+    color: var(--primary-text-color);
+    font-size: var(--_lr-type-subhead);
+    padding-block-start: var(--_lr-space-hair);
   }
-
-  /**
-   * The wrapped HA graph card renders asynchronously, so it can have zero
-   * height when ha-expansion-panel measures scrollHeight for its open
-   * animation. A 0px -> 0px height "transition" never fires transitionend —
-   * the only thing that unlocks the panel's container to height: auto — and
-   * the chart then spills out of a zero-height container. A nonzero
-   * min-height guarantees the transition always runs.
-   */
-  .graph {
-    min-block-size: 48px;
+  .heading {
+    ${buttonReset}
+    display: flex;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--_lr-target);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--_lr-space-part);
+    text-align: start;
+    font-weight: var(--_lr-weight-semibold);
+    color: var(--_lr-graph-heading-color, inherit);
+    ${pressDim}
   }
+  .heading svg {
+    color: var(--_lr-label-secondary);
+    flex: none;
+  }
+  ${disclosureChevron('.heading svg', ".heading[aria-expanded='true'] svg")}
+  ${pressStates(['.heading'], true)}
+`;
 
-  /**
-   * Flatten the embedded graph card. These ha-card custom properties inherit
-   * through the card's shadow DOM into its internal <ha-card>.
-   */
-  .graph hui-history-graph-card,
-  .graph hui-statistics-graph-card {
+/** Home Assistant's graphs supply their own inset below the heading. */
+export const nativeGraphStyles = css`
+  .heading {
+    padding-inline: var(--_lr-inset);
+  }
+  hui-history-graph-card,
+  hui-statistics-graph-card {
     --ha-card-background: transparent;
     --ha-card-box-shadow: none;
     --ha-card-border-width: 0;

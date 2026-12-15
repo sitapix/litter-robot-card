@@ -3,8 +3,7 @@ import { type Accent, themeOf } from './theme';
 
 const dialog = document.querySelector<HTMLDialogElement>('#yaml-dialog')!;
 
-// Only the title is free text. Double quotes keep it a string even when
-// it looks like a number, a boolean, or another YAML key.
+// Quote free text and 'off', which Home Assistant can read as a boolean.
 const yamlOf = (value: unknown, indent = ''): string =>
   Object.entries(value as Record<string, unknown>)
     .map(([key, item]) => {
@@ -15,7 +14,7 @@ const yamlOf = (value: unknown, indent = ''): string =>
       if (typeof item === 'object' && item !== null) {
         return `${indent}${key}:\n${yamlOf(item, `${indent}  `)}`;
       }
-      return `${indent}${key}: ${key === 'title' ? JSON.stringify(item) : String(item)}`;
+      return `${indent}${key}: ${key === 'title' || item === 'off' ? JSON.stringify(item) : String(item)}`;
     })
     .join('\n');
 

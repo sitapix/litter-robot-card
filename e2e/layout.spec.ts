@@ -6,7 +6,7 @@ import { mount } from './card';
 const checkWidths = async (page: Page, minimum: number) => {
   const column = page.locator('#column');
   const readings = column.locator(
-    'ha-card, .card-title, .chip-label, .meter, .pet-name, .pet-stat',
+    'ha-card, .card-title, .chip-label, .meter, .pet-name, .pet-stat, .period, summary, .reading',
   );
   await expect(column.locator('ha-card')).toBeVisible();
   for (const width of [minimum, 290, 335.5, 336, 390, 679.5, 680, 1280]) {
@@ -68,8 +68,9 @@ test('pet names and readings fit with larger text', async ({ page }) => {
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '125%';
   });
-  await expect(
-    page.getByText('Clementine Rose', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText('Clementine Rose', { exact: true })).toHaveCount(
+    3,
+  );
+  await expect(page.locator('litter-robot-pet-trend summary')).toHaveCount(4);
   await checkWidths(page, 240);
 });

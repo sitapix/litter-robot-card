@@ -196,14 +196,19 @@ describe('card-snapshot.ts', () => {
     it('leaves the pets out where the card has no room for them', () => {
       expect(robotSnapshot(hass(), card({ layout: 'compact' })).pets).to.be
         .empty;
-      expect(robotSnapshot(hass(), card({ show_pets: false })).pets).to.be
-        .empty;
-      // a graph still needs them, for its sensors and avatars
       expect(
         robotSnapshot(
           hass(),
-          card({ show_pets: false, visits: { presentation: 'trend' } }),
+          card({
+            show_pets: false,
+            weight: { presentation: 'off' },
+            visits: { presentation: 'off' },
+          }),
         ).pets,
+      ).to.be.empty;
+      // a graph still needs them, for its sensors and avatars
+      expect(
+        robotSnapshot(hass(), card({ show_pets: false })).pets,
       ).to.have.length(2);
     });
 

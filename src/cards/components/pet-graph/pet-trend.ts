@@ -1,5 +1,6 @@
+import { CollapsibleSection } from '@cards/components/collapsible-section';
 import { controlSymbol } from '@cards/components/control-symbol';
-import { HassElement } from '@cards/components/hass-element';
+import { graphStyles } from '@cards/components/graph-styles';
 import {
   petAvatar,
   petAvatarStyles,
@@ -13,8 +14,8 @@ import type { PetTrend } from '@delegates/utils/pet-trend';
 import { PET_WEEK } from '@delegates/utils/recorder-views';
 import type { HomeAssistant } from '@hass/types';
 import type { PetMetric } from '@type/config';
-import { html, nothing, type PropertyValues, svg } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { html, nothing, svg } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { petTrendStyles } from './pet-trend-styles';
 
@@ -76,19 +77,13 @@ const formatsFor = (locale: string | undefined, metric: PetMetric) =>
   }));
 
 @customElement('litter-robot-pet-trend')
-export class LitterRobotPetTrend extends HassElement {
+export class LitterRobotPetTrend extends CollapsibleSection {
   /**
    * The sensors it plots, each with the pet it is drawn as, so a row wears
    * the avatar its pet has in the card's other lists.
    */
   @property({ attribute: false }) sensors: PlottedSensor[] = [];
   @property() metric: PetMetric = 'weight';
-  @property({ type: Boolean }) collapsed = false;
-  @state() private _expanded: boolean | undefined;
-
-  private get open() {
-    return this._expanded ?? !this.collapsed;
-  }
 
   /** Its sensors (their units) and its pets' photos. */
   protected override get watched() {
@@ -101,10 +96,6 @@ export class LitterRobotPetTrend extends HassElement {
    */
   protected override hassChanged(previous: HomeAssistant): boolean {
     return super.hassChanged(previous) || this._week.hassChanged(previous);
-  }
-
-  protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('collapsed')) this._expanded = undefined;
   }
 
   /** The week, read while the trend is open. */
@@ -227,23 +218,21 @@ export class LitterRobotPetTrend extends HassElement {
 
   override render() {
     if (!this.sensors.length) return nothing;
-    return html`<button
-        class="heading"
-        type="button"
-        aria-controls="week"
-        aria-expanded=${this.open}
-        @click=${() => {
-          this._expanded = !this.open;
-        }}
-      >
-        ${localize(this.metric === 'weight' ? 'trend.weight_history' : 'trend.visit_history')}${controlSymbol('chevron', 13)}
-      </button>
-      <div id="week" ?hidden=${!this.open}>
-        ${this.open ? this._renderWeek() : nothing}
-      </div>`;
+    return this.renderSection(
+      localize(
+        this.metric === 'weight'
+          ? 'trend.weight_history'
+          : 'trend.visit_history',
+      ),
+      this.open ? this._renderWeek() : nothing,
+    );
   }
 
-  static override readonly styles = [petAvatarStyles, petTrendStyles];
+  static override readonly styles = [
+    graphStyles,
+    petAvatarStyles,
+    petTrendStyles,
+  ];
 }
 
 declare global {

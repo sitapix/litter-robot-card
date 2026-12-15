@@ -143,7 +143,19 @@ export const mount = async (
           calls.services.push(call);
           return Promise.resolve();
         },
-        callWS: () => Promise.resolve({}),
+        callWS: async ({
+          statistic_ids = [],
+        }: {
+          statistic_ids?: string[];
+        }) => {
+          const today = new Date().setUTCHours(0, 0, 0, 0);
+          return Object.fromEntries(
+            statistic_ids.map((id) => [
+              id,
+              [{ start: today - 86_400_000, mean: 10.5, change: 2 }],
+            ]),
+          );
+        },
       };
       const element =
         type === cardType

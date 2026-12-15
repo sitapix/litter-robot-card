@@ -132,9 +132,9 @@ Sets where [Device controls](../FEATURES.md#actions-and-device-controls) opens.
 | Value     | Where to find the controls                                       |
 | --------- | ---------------------------------------------------------------- |
 | `card`    | Inside the card at its current height. Scroll for more settings. |
-| `popup`   | In a sheet on phones or a popover on larger screens.             |
+| `popup`   | Full screen on phones or in a popover on larger screens.         |
 | `popover` | Beside **⋯** if there’s room, or at the bottom of the screen.    |
-| `sheet`   | In a sheet at the bottom of the screen.                          |
+| `sheet`   | Full screen on phones or in a bottom sheet on larger screens.    |
 
 ```yaml
 type: custom:litter-robot-card
@@ -162,19 +162,19 @@ These settings apply to Full. For cleaning and sleep times on either layout, see
 
 String · Default `sheet` · Choices `sheet`, `collapsed`, `expanded`
 
-Opens the [activity panel](../FEATURES.md#activity-panel) in a sheet or inline. Inline panels can start closed or [open](LAYOUT.md#start-with-details-open).
+By default the [activity panel](../FEATURES.md#activity-panel) opens in a sheet that fills the screen on phones. Choose `collapsed` to make the card grow when you tap the heading, or [`expanded`](LAYOUT.md#start-with-details-open) to start with the panel open on the card.
 
 ### `show_activity`
 
 Boolean · Default `true`
 
-Includes [today’s events](../FEATURES.md#activity-panel). To remove the panel, also turn off `show_pets` and leave out graphs and stats.
+Includes [today’s events](../FEATURES.md#activity-panel). To remove the panel, also turn off [the pet list and both graphs](LAYOUT.md#hide-pets) and leave out stats.
 
 ### `show_pets`
 
 Boolean · Default `true`
 
-Includes the [household’s pets](../FEATURES.md#activity-and-pets) and their individual visits. [Hiding pets](LAYOUT.md#hide-pets) keeps completed cycles and configured graphs. The [pet card](PET-CARD.md#show_pets) handles an empty panel differently.
+Includes the [household’s pets](../FEATURES.md#activity-and-pets) and their individual visits. [Hiding pets](LAYOUT.md#hide-pets) keeps completed cycles. The weight and visit graphs have their own display settings. The [pet card](PET-CARD.md#show_pets) handles an empty panel differently.
 
 ### `stats`
 
@@ -192,15 +192,15 @@ Lists [robot stats](../FEATURES.md#robot-stats) in display order. Unknown [stat 
 
 ### `weight`
 
-Mapping · Default hidden
+Mapping · Default `trend`
 
-Adds a [weight graph](../FEATURES.md#pet-graphs). Use [graph settings](GRAPHS.md) to select the display and sensors. Unknown keys raise an error.
+Shows a [seven-day trend](../FEATURES.md#pet-graphs) of each cat’s daily average weight. Use [graph settings](GRAPHS.md) to select the display and sensors. Unknown keys raise an error.
 
 ### `visits`
 
-Mapping · Default hidden
+Mapping · Default `trend`
 
-Adds a [visit graph](../FEATURES.md#pet-graphs). Use [graph settings](GRAPHS.md) to select the display and sensors. Unknown keys raise an error.
+Shows a [seven-day trend](../FEATURES.md#pet-graphs) of each cat’s daily visit counts. Use [graph settings](GRAPHS.md) to select the display and sensors. Unknown keys raise an error.
 
 ## Graph settings
 

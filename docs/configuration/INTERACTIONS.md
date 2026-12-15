@@ -21,7 +21,9 @@ Tap a [litter or waste gauge](../FEATURES.md#litter-and-waste-levels) to open it
 
 ## Device controls
 
-Tap **⋯** and scroll inside the card to reach the settings. The heading stays in place as you expand a group. Tap the close button or press Escape to return to the robot. You can also tap outside a popover. To close a sheet, flick the title down or pull it past halfway. Pull from the list once you’ve scrolled to the top.
+Tap **⋯** and scroll inside the card to reach the settings. Tap the close button or press Escape to return to the robot. You can also tap outside a popover.
+
+On phones, sheets for **Device controls** and **Activity & details** fill the screen. The close button stays in place as you scroll or expand a group. To dismiss a sheet, flick the title down or pull it past halfway. You can also pull from the list once you’ve scrolled to the top.
 
 For more room, [open the controls over the dashboard](OPTIONS.md#controls_style). If you hide the [action buttons](LAYOUT.md#action-buttons) and keep **⋯**, you’ll find the actions at the top of **Device controls**.
 

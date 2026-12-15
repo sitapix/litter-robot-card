@@ -2,7 +2,11 @@ import { choiceOptions } from '../src/cards/editors/choice-fields';
 import { localizedOptions } from '../src/cards/editors/select-options';
 import { TRANSLATED_LANGUAGES } from '../src/common/localize';
 import { DEFAULT_MODEL, MODEL_LABELS } from '../src/common/robot-model';
-import { STAT_ITEMS } from '../src/types/config';
+import {
+  DEFAULT_GRAPH_PRESENTATION,
+  PET_METRICS,
+  STAT_ITEMS,
+} from '../src/types/config';
 import { canFitHopper, type Model } from './house';
 import { addSwatches } from './theme';
 
@@ -150,6 +154,7 @@ export const hopperChoices = (previous = read('hopper')): void => {
 };
 
 write('model', DEFAULT_MODEL);
+for (const metric of PET_METRICS) write(metric, DEFAULT_GRAPH_PRESENTATION);
 
 // the visitor's own theme, unless the address says otherwise
 write(

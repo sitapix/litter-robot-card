@@ -168,6 +168,21 @@ describe('view.ts', () => {
       ] as const)
         expect(bare.has(key), key).to.be.false;
       const pets = [{ id: 'ada', name: 'Ada', visits: 'sensor.ada' }];
+      const graphsOnly = {
+        device_id: 'r',
+        show_pets: false,
+        show_activity: false,
+      };
+      expect(offeredSettings(graphsOnly, picture, robot, pets).has('details'))
+        .to.be.true;
+      expect(
+        offeredSettings(
+          { ...graphsOnly, weight: { entities: ['sensor.scale'] } },
+          picture,
+          robot,
+          [],
+        ).has('details'),
+      ).to.be.true;
       expect(
         offeredSettings({ device_id: 'r' }, picture, robot, pets).has(
           'show_activity',

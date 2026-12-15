@@ -30,12 +30,14 @@ picture: none
 
 ## Hide pets
 
-To keep the [household’s pets](../FEATURES.md#activity-and-pets) on one [pet card](../PET-QUICK-START.md), set [`show_pets: false`](OPTIONS.md#show_pets) on each robot. Check the [activity panel](../FEATURES.md#activity-panel) for completed cycles.
+To keep the [household’s pets](../FEATURES.md#activity-and-pets) on one [pet card](../PET-QUICK-START.md), turn off [the pet list](OPTIONS.md#show_pets) and [both graphs](GRAPHS.md#presentation) on each robot. Check the [activity panel](../FEATURES.md#activity-panel) for completed cycles.
 
 ```yaml
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 show_pets: false
+weight: { presentation: 'off' }
+visits: { presentation: 'off' }
 ```
 
 ## Start with details open

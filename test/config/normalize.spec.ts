@@ -48,6 +48,7 @@ describe('dropDefaults', () => {
     dropDefaults(saved);
     const expected = {
       weight: { presentation: 'statistics', days_to_show: 7 },
+      visits: { presentation: 'off' },
     };
     expect(saved).toEqual(expected);
     expect(weight.entities).toEqual([]);

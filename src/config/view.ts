@@ -1,5 +1,6 @@
 import { resolveStatSlots, statChoices } from '@common/stat-slots';
 import {
+  graphEntities,
   graphPresentation,
   type PlottedSensor,
 } from '@delegates/utils/graph-config';
@@ -166,7 +167,11 @@ export const offeredSettings = (
     (duty
       ? resolveStatSlots(config, duty).length > 0
       : !!config?.stats?.length) ||
-    PET_METRICS.some((metric) => graphPresentation(config?.[metric]) !== 'off');
+    PET_METRICS.some(
+      (metric) =>
+        graphPresentation(config?.[metric]) !== 'off' &&
+        (!pets || graphEntities(config?.[metric], pets, metric).length > 0),
+    );
   const rules: [keyof Config, boolean][] = [
     ['device_id', true],
     ['title', true],

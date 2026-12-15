@@ -1,124 +1,41 @@
-import { LitterRobotCollapsibleSection } from '@cards/components/collapsible-section';
+import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
+import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import type { TemplateResult } from 'lit';
-import { describe, expect, it } from 'vitest';
+import type { LitElement, TemplateResult } from 'lit';
+import { describe, expect, it, vi } from 'vitest';
 
-describe('collapsible-section.ts (LitterRobotCollapsibleSection)', () => {
-  it('renders an ha-expansion-panel with the given header', async () => {
-    const el = new LitterRobotCollapsibleSection();
-    el.header = 'Pet visits';
+describe('graph headings', () => {
+  for (const presentation of ['trend', 'history', 'statistics'] as const) {
+    it(`keeps the viewer's choice for ${presentation} until collapsed changes`, async () => {
+      const hass = {
+        callWS: vi.fn().mockResolvedValue({}),
+      } as unknown as HomeAssistant;
+      const graph = await fixture<LitElement & { collapsed: boolean }>(
+        renderPetHistory(hass, 'weight', { presentation, collapsed: true }, [
+          {
+            entity: 'sensor.weight',
+            pet: { id: 'ada', name: 'Ada' },
+            place: 0,
+          },
+        ]) as TemplateResult,
+      );
+      const root = graph.shadowRoot!;
+      const button = root.querySelector('button')!;
+      const body = root.getElementById(button.getAttribute('aria-controls')!)!;
+      expect(body.hidden).to.be.true;
+      button.click();
+      await graph.updateComplete;
+      graph.requestUpdate();
+      await graph.updateComplete;
+      expect(button.getAttribute('aria-expanded')).to.equal('true');
+      expect(body.hidden).to.be.false;
 
-    const rendered = await fixture(el.render() as TemplateResult);
-    const panel = rendered.matches('ha-expansion-panel')
-      ? rendered
-      : rendered.querySelector('ha-expansion-panel');
-
-    expect(panel).to.not.be.null;
-    expect((panel as HTMLElement & { header?: string }).header).to.equal(
-      'Pet visits',
-    );
-  });
-
-  it('starts closed when collapsed is true', async () => {
-    const el = new LitterRobotCollapsibleSection();
-    el.header = 'Pet weight';
-    el.collapsed = true;
-
-    const rendered = await fixture(el.render() as TemplateResult);
-    const panel = rendered.matches('ha-expansion-panel')
-      ? rendered
-      : rendered.querySelector('ha-expansion-panel');
-
-    expect((panel as HTMLElement & { expanded?: boolean }).expanded).to.equal(
-      false,
-    );
-  });
-
-  it('starts open when collapsed is false', async () => {
-    const el = new LitterRobotCollapsibleSection();
-    el.header = 'Pet weight';
-
-    const rendered = await fixture(el.render() as TemplateResult);
-    const panel = rendered.matches('ha-expansion-panel')
-      ? rendered
-      : rendered.querySelector('ha-expansion-panel');
-
-    expect((panel as HTMLElement & { expanded?: boolean }).expanded).to.equal(
-      true,
-    );
-  });
-
-  it('keeps a viewer toggle across re-renders', async () => {
-    const el = document.createElement(
-      'litter-robot-collapsible-section',
-    ) as LitterRobotCollapsibleSection;
-    el.header = 'Pet weight';
-    el.collapsed = true;
-    document.body.appendChild(el);
-    await el.updateComplete;
-
-    (
-      el as unknown as {
-        _onExpandedChanged: (ev: CustomEvent<{ expanded: boolean }>) => void;
-      }
-    )._onExpandedChanged(
-      new CustomEvent('expanded-changed', { detail: { expanded: true } }),
-    );
-    await el.updateComplete;
-
-    // force a re-render without changing collapsed — viewer choice must stick
-    el.header = 'Pet weight updated';
-    await el.updateComplete;
-
-    expect(
-      (
-        el.shadowRoot!.querySelector('ha-expansion-panel') as HTMLElement & {
-          expanded?: boolean;
-        }
-      ).expanded,
-    ).to.equal(true);
-
-    el.remove();
-  });
-
-  it('re-seeds from collapsed when that config changes', async () => {
-    const el = document.createElement(
-      'litter-robot-collapsible-section',
-    ) as LitterRobotCollapsibleSection;
-    el.header = 'Pet weight';
-    el.collapsed = true;
-    document.body.appendChild(el);
-    await el.updateComplete;
-
-    (
-      el as unknown as {
-        _onExpandedChanged: (ev: CustomEvent<{ expanded: boolean }>) => void;
-      }
-    )._onExpandedChanged(
-      new CustomEvent('expanded-changed', { detail: { expanded: true } }),
-    );
-    await el.updateComplete;
-
-    el.collapsed = false;
-    await el.updateComplete;
-    expect(
-      (
-        el.shadowRoot!.querySelector('ha-expansion-panel') as HTMLElement & {
-          expanded?: boolean;
-        }
-      ).expanded,
-    ).to.equal(true);
-
-    el.collapsed = true;
-    await el.updateComplete;
-    expect(
-      (
-        el.shadowRoot!.querySelector('ha-expansion-panel') as HTMLElement & {
-          expanded?: boolean;
-        }
-      ).expanded,
-    ).to.equal(false);
-
-    el.remove();
-  });
+      graph.collapsed = false;
+      await graph.updateComplete;
+      graph.collapsed = true;
+      await graph.updateComplete;
+      expect(button.getAttribute('aria-expanded')).to.equal('false');
+      expect(body.hidden).to.be.true;
+    });
+  }
 });

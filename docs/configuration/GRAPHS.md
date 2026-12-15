@@ -6,9 +6,17 @@ Both cards accept these keys inside `weight` and `visits`. Each section must be 
 
 ### `presentation`
 
-String · Default `'off'` · Choices `'off'`, `trend`, `history`, `statistics`
+String · Default `trend` · Choices `'off'`, `trend`, `history`, `statistics`
 
-Selects the [kind of graph](../FEATURES.md#pet-graphs). Omit the section to hide the graph or quote `'off'` in YAML. Home Assistant can read bare `off` as a boolean, which the card rejects.
+Both cards show a [seven-day trend](../FEATURES.md#pet-graphs) for each metric with sensors. Choose `history` or `statistics` for Home Assistant’s own graphs. An explicit choice stays in effect until you change it. Remove `presentation` to return to the trend.
+
+To hide a graph, set its display to `'off'`. Keep the quotes so Home Assistant reads it as text. This example shows just the weight trend below the pet list.
+
+```yaml
+type: custom:litter-robot-pet-card
+visits:
+  presentation: 'off'
+```
 
 ### `entities`
 

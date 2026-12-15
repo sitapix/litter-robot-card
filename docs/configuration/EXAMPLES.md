@@ -253,7 +253,7 @@ weight:
     - mean
 ```
 
-To hide the graph, omit [`weight`](OPTIONS.md#weight) or set its [display](GRAPHS.md#presentation) to `'off'`.
+To hide the [weight graph](OPTIONS.md#weight), set its [display](GRAPHS.md#presentation) to `'off'`.
 
 ```yaml
 type: custom:litter-robot-card
@@ -278,7 +278,7 @@ visits:
   chart_type: bar
 ```
 
-For a [seven-day trend](../FEATURES.md#pet-graphs), choose [`presentation: trend`](GRAPHS.md#presentation).
+To return to the default [seven-day trend](../FEATURES.md#pet-graphs), choose [`presentation: trend`](GRAPHS.md#presentation).
 
 ```yaml
 type: custom:litter-robot-card
@@ -297,7 +297,7 @@ visits:
   hours_to_show: 48
 ```
 
-To hide the graph, omit [`visits`](OPTIONS.md#visits) or set its [display](GRAPHS.md#presentation) to `'off'`.
+To hide the [visit graph](OPTIONS.md#visits), set its [display](GRAPHS.md#presentation) to `'off'`.
 
 ```yaml
 type: custom:litter-robot-card
@@ -314,10 +314,8 @@ Set [`collapsed: true`](GRAPHS.md#collapsed) for both graphs. Tap a heading to o
 type: custom:litter-robot-card
 device_id: YOUR_DEVICE_ID
 weight:
-  presentation: statistics
   collapsed: true
 visits:
-  presentation: statistics
   collapsed: true
 ```
 

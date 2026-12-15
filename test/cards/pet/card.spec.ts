@@ -101,18 +101,26 @@ describe('pet/card.ts', () => {
         card.shadowRoot!.querySelectorAll('litter-robot-pet-trend');
       const visits = graphs()[1]!;
       expect(visits.metric).to.equal('visits');
-      card.setConfig({ visits: trend });
+      card.setConfig({ weight: { presentation: 'off' }, visits: trend });
       await card.updateComplete;
       expect(graphs()).to.have.length(1);
       expect(graphs()[0]).to.equal(visits);
     });
 
-    it('should list the pets, without graphs, by default', async () => {
+    it('lists the pets and both seven-day trends by default', async () => {
       const el = await fixture(card.render() as TemplateResult);
 
       expect(el.tagName.toLowerCase()).to.equal('ha-card');
       expect(el.querySelector('.card-title')?.textContent).to.equal('Pets');
       expect(el.querySelector('litter-robot-pet-states')).to.not.be.null;
+      const trends = el.querySelectorAll('litter-robot-pet-trend');
+      expect(Array.from(trends, (trend) => trend.metric)).to.deep.equal([
+        'weight',
+        'visits',
+      ]);
+      expect(trends[1]!.sensors.map(({ pet }) => pet.name)).to.deep.equal([
+        'Ziggy',
+      ]);
       expect(
         el.querySelectorAll<LitterRobotPetGraph>('litter-robot-pet-graph'),
       ).to.have.length(0);
@@ -123,6 +131,7 @@ describe('pet/card.ts', () => {
         title: 'The Cats',
         show_pets: false,
         weight: { presentation: 'off' },
+        visits: { presentation: 'off' },
       });
       const el = await fixture(card.render() as TemplateResult);
       expect(el.querySelector('.card-title')?.textContent).to.equal('The Cats');
@@ -134,7 +143,7 @@ describe('pet/card.ts', () => {
       card.setConfig({
         pets: ['pet-2'],
         show_pets: false,
-        visits: { presentation: 'trend' },
+        weight: { presentation: 'off' },
       });
       const el = await fixture(card.render() as TemplateResult);
       expect(el.querySelector('litter-robot-pet-states')).to.exist;

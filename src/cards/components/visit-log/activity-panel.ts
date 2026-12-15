@@ -39,6 +39,12 @@ export class LitterRobotActivityPanel
   @property({ attribute: false })
   heading = '';
 
+  protected override firstUpdated(): void {
+    this.renderRoot
+      .querySelector<HTMLButtonElement>('.panel-close')
+      ?.focus({ preventScroll: true });
+  }
+
   get scroller(): HTMLElement | null {
     return this.renderRoot.querySelector('.controls-rows');
   }

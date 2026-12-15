@@ -29,7 +29,7 @@ const views = [
     'model=lr4&title=Litter-Robot+4&picture_side=end&color=black&button_style=filled&accent=orange&litter=93&waste=32',
     336,
   ],
-  ['pets', 'Pet card', 'card=pets&theme=dark&visits=trend', 312],
+  ['pets', 'Pet card', 'card=pets&theme=dark&weight=off', 312],
   [
     'single',
     'Single gauge',
@@ -112,6 +112,8 @@ async function showPets(frame, pets) {
         entity_picture: `/photos/${id}.jpg`,
       });
     }
+    // The demo's recorder uses the current weight as the centre of the week.
+    Object.assign(hass.states, states);
     card.hass = { ...hass, devices, entities, states };
   }, pets);
   await expect(
@@ -173,6 +175,7 @@ async function petList(page) {
     ['Olive', 13, 2],
     ['Pepper', 7.6, 1],
   ]);
+  await expect(frame.locator('.plot svg')).toHaveCount(6);
   await frame.evaluate((el) => {
     el.style.cssText +=
       ';box-sizing:content-box;padding:28px;background:var(--bg);--ha-card-border-width:0px';
@@ -210,7 +213,6 @@ async function editor(page) {
     const config = {
       device_id: 'robot-device',
       color: 'black',
-      visits: { presentation: 'trend' },
     };
     const card = el.querySelector('litter-robot-card');
     card.setConfig(config);

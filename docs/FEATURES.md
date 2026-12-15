@@ -81,15 +81,15 @@ An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) 
 
 The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
-[Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&weight=trend&visits=trend&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details** and you can still see the pets, trends and cycle count.
+[Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details** and you can still see the pets, trends and cycle count.
 
 ## Pet graphs
+
+Both cards start with a **7-day trend** for weight and visits. Each cat has its own row showing the last seven complete days. The weight line shows daily averages, with the latest average beside it. Visit bars show daily counts, with the week’s total beside them. Tap a row to read each day. A dash in the daily list means there’s no reading for that day.
 
 For one reading at a time, a **history graph** draws sensor values as Home Assistant recorded them. Each cat’s visit counter climbs through the day and resets at midnight.
 
 A **statistics graph** groups readings into periods. Daily averages smooth out weight changes. The change in a visit counter gives visits per period. Home Assistant needs to record statistics for the sensors you choose.
-
-A **7-day trend** summarizes the last seven complete days. It shows daily average weights or daily visit counts. A gap means a day has no reading. A short dash on the visit trend means zero visits. Tap a cat for the individual days.
 
 You can choose a [display](configuration/GRAPHS.md#presentation) for each graph on either card and [select the sensors](configuration/GRAPHS.md#entities) it uses.
 

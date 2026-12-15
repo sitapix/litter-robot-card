@@ -4,6 +4,18 @@ import { calls, mount } from './card';
 
 const robot = { device_id: ROBOT };
 
+test('the robot picture ignores presses and dragging in both layouts', async ({
+  page,
+}) => {
+  for (const config of [{}, { layout: 'compact', picture: 'small' }]) {
+    await mount(page, { ...robot, ...config }, {}, 360);
+    const picture = page.locator('.robot-photo img, .compact-image img');
+    await expect(picture).toBeVisible();
+    await expect(picture).toHaveCSS('pointer-events', 'none');
+    await expect(picture).toHaveJSProperty('draggable', false);
+  }
+});
+
 test('shows the robot and starts a cycle from its face', async ({ page }) => {
   await mount(page, robot);
   await expect(page.getByRole('heading', { name: ROBOT_NAME })).toBeVisible();
@@ -41,8 +53,76 @@ test('the activity sheet leaves the card in place and returns focus', async ({
   const panel = page.locator('litter-robot-activity-panel');
   await expect(panel.locator('.panel-close')).toBeInViewport();
   await expect(panel.locator('litter-robot-pet-states')).toContainText('Ada');
+  await expect(panel.locator('litter-robot-pet-trend')).toHaveCount(2);
   expect(await card.boundingBox()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();
+});
+
+test('phone sheets fill the screen and keep Close in the same place', async ({
+  page,
+}) => {
+  const portrait = { width: 390, height: 844 };
+  const landscape = { width: 844, height: 390 };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(portrait);
+  await mount(page, { ...robot, controls_style: 'popup' }, {}, 358);
+  const dialog = page.getByRole('dialog');
+  const close = page.locator('.panel-close');
+  const controls = page.locator('.controls-menu-trigger');
+  await controls.click();
+  await expect(close).toBeFocused();
+  await expect(close).toBeInViewport();
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...portrait });
+  const position = await close.boundingBox();
+  await close.click();
+  await expect(controls).toBeFocused();
+
+  await page.locator('.details-toggle').click();
+  await expect(close).toBeFocused();
+  await expect(close).toBeInViewport();
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...portrait });
+  expect(await close.boundingBox()).toEqual(position);
+  await page.setViewportSize(landscape);
+  await expect(close).toBeInViewport();
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...landscape });
+  const rotated = await close.boundingBox();
+  const scrolled = await page.locator('.controls-rows').evaluate((rows) => {
+    rows.scrollTop = rows.scrollHeight;
+    return rows.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  expect(await close.boundingBox()).toEqual(rotated);
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  expect((await calls(page)).services).toEqual([]);
+});
+
+test('graph headings respond to clicks and keyboard focus without a filled background', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    { ...robot, details: 'expanded', weight: { presentation: 'statistics' } },
+    { dark: true },
+  );
+  const weight = page.getByRole('button', { name: 'Pet weight', exact: true });
+  const visits = page.getByRole('button', {
+    name: 'Visit history',
+    exact: true,
+  });
+  await weight.click();
+  await expect(weight).toHaveAttribute('aria-expanded', 'false');
+  await expect(weight).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Tab');
+  await expect(visits).toBeFocused();
+  await expect(visits).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(visits).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Space');
+  await expect(visits).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    page.locator('litter-robot-pet-trend summary').first(),
+  ).toBeVisible();
 });

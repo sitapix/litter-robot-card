@@ -171,75 +171,38 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     });
   });
 
-  it('always wraps the graph in a collapsible section', async () => {
-    const el = mountWeight();
-    el.options = { collapsed: true };
-    el.entities = ['sensor.cat_weight'];
+  it('creates the native chart on first open and keeps it mounted when closed', async () => {
+    const graph = mountWeight();
+    graph.collapsed = true;
+    graph.entities = ['sensor.cat_weight'];
+    const host = await fixture('<div></div>');
+    host.append(graph);
+    await graph.updateComplete;
 
-    const rendered = await fixture(el.render() as TemplateResult);
-    const section = rendered.matches('litter-robot-collapsible-section')
-      ? rendered
-      : rendered.querySelector('litter-robot-collapsible-section');
-
-    expect(section).to.not.be.null;
-    expect(
-      (section as HTMLElement & { collapsed?: boolean }).collapsed,
-    ).to.equal(true);
-  });
-
-  it('defers creating the card while the section starts collapsed', () => {
-    const el = mountWeight();
-    el.options = { collapsed: true };
-    el.entities = ['sensor.cat_weight'];
-
-    el.render();
-
-    // a card created inside an unrendered slot bakes in empty computed
-    // styles (black chart), so nothing may be created until first expand
-    expect(mockCreateCardElement).not.toHaveBeenCalled();
-  });
-
-  it('creates the card once the collapsed section is expanded', () => {
-    const el = mountWeight();
-    el.options = { collapsed: true };
-    el.entities = ['sensor.cat_weight'];
-
-    el.render();
+    const root = graph.shadowRoot!;
+    const heading = root.querySelector('button')!;
+    const content = root.getElementById(
+      heading.getAttribute('aria-controls')!,
+    )!;
+    expect(heading.textContent.trim()).to.equal('Pet weight');
+    expect(heading.getAttribute('aria-expanded')).to.equal('false');
+    expect(content.hidden).to.be.true;
     expect(mockCreateCardElement).not.toHaveBeenCalled();
 
-    (
-      el as unknown as {
-        _onExpandedWillChange: (ev: CustomEvent<{ expanded: boolean }>) => void;
-      }
-    )._onExpandedWillChange(
-      new CustomEvent('expanded-will-change', { detail: { expanded: true } }),
-    );
-    el.render();
+    heading.click();
+    await graph.updateComplete;
+    const chart = mockCreateCardElement.mock.results[0]!.value;
+    expect(content.hidden).to.be.false;
+    expect(content.firstElementChild).to.equal(chart);
 
-    expect(mockCreateCardElement).toHaveBeenCalledOnce();
-  });
+    heading.click();
+    await graph.updateComplete;
+    expect(content.hidden).to.be.true;
+    expect(content.firstElementChild).to.equal(chart);
 
-  it('keeps the card mounted after a viewer collapse', () => {
-    const el = mountWeight();
-    el.options = { collapsed: true };
-    el.entities = ['sensor.cat_weight'];
-
-    const reveal = (expanded: boolean) =>
-      (
-        el as unknown as {
-          _onExpandedWillChange: (
-            ev: CustomEvent<{ expanded: boolean }>,
-          ) => void;
-        }
-      )._onExpandedWillChange(
-        new CustomEvent('expanded-will-change', { detail: { expanded } }),
-      );
-
-    reveal(true);
-    el.render();
-    reveal(false);
-    el.render();
-
+    heading.click();
+    await graph.updateComplete;
+    expect(content.firstElementChild).to.equal(chart);
     expect(mockCreateCardElement).toHaveBeenCalledOnce();
   });
 
@@ -270,32 +233,15 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     expect(mockCreateCardElement).toHaveBeenCalledTimes(2);
   });
 
-  it('starts the section expanded when collapsed is not set', async () => {
-    const el = mountVisits();
-    el.entities = ['sensor.ellie_visits_today'];
-
-    const rendered = await fixture(el.render() as TemplateResult);
-    const section = rendered.matches('litter-robot-collapsible-section')
-      ? rendered
-      : rendered.querySelector('litter-robot-collapsible-section');
-
-    expect(section).to.not.be.null;
-    expect((section as HTMLElement & { collapsed?: boolean }).collapsed).to.not
-      .be.true;
-  });
-
-  it('names the section after its metric', async () => {
-    const el = mountVisits();
-    el.entities = ['sensor.ellie_visits_today'];
-
-    const rendered = await fixture(el.render() as TemplateResult);
-    const section = rendered.matches('litter-robot-collapsible-section')
-      ? rendered
-      : rendered.querySelector('litter-robot-collapsible-section');
-
-    expect((section as HTMLElement & { header?: string }).header).to.equal(
-      'Pet visits',
-    );
+  it('opens the visits chart by default with the same heading as the other sections', async () => {
+    const graph = mountVisits();
+    graph.entities = ['sensor.ellie_visits_today'];
+    const host = await fixture('<div></div>');
+    host.append(graph);
+    await graph.updateComplete;
+    const heading = graph.shadowRoot!.querySelector('button')!;
+    expect(heading.textContent.trim()).to.equal('Pet visits');
+    expect(heading.getAttribute('aria-expanded')).to.equal('true');
   });
 
   it('reads its settings from the options prop', () => {
@@ -320,9 +266,6 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     ];
 
     it('renders nothing while the section is off', () => {
-      expect(renderPetHistory(mockHass, 'weight', undefined, sensors)).to.equal(
-        nothing,
-      );
       expect(
         renderPetHistory(mockHass, 'weight', { presentation: 'off' }, sensors),
       ).to.equal(nothing);
@@ -351,7 +294,11 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
     });
 
     it("wraps Home Assistant's graph the section names", async () => {
-      const section = { presentation: 'history', hours_to_show: 48 } as const;
+      const section = {
+        presentation: 'history',
+        hours_to_show: 48,
+        collapsed: true,
+      } as const;
       const rendered = (await fixture(
         renderPetHistory(
           mockHass,
@@ -366,6 +313,7 @@ describe('pet-graph.ts (LitterRobotPetGraph)', () => {
       expect(rendered.metric).to.equal('weight');
       expect(rendered.entities).to.deep.equal(['sensor.cat_weight']);
       expect(rendered.options).to.equal(section);
+      expect(rendered.collapsed).to.be.true;
     });
 
     it('does not build the graph again for the same sensors in a new list', async () => {

@@ -204,6 +204,10 @@ export const styles = css`
     );
     position: relative;
     inset-inline-start: var(--_lr-picture-offset);
+    /* A long press on the robot should not open the phone's image preview. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .robot-image-stack img,
   .compact-image img {
@@ -211,6 +215,7 @@ export const styles = css`
     inline-size: 100%;
     aspect-ratio: 4 / 5;
     object-fit: contain;
+    pointer-events: none;
   }
 
   /* In a narrow column a stack of warnings needs the width of the photo

@@ -199,6 +199,7 @@ describe('card.ts', () => {
       expect(el.querySelector('litter-robot-status-panel')).to.be.null;
       expect(el.querySelector('litter-robot-controls-entity')).to.be.null;
       expect(el.querySelector('litter-robot-pet-graph')).to.be.null;
+      expect(el.querySelector('litter-robot-pet-trend')).to.be.null;
       expect(el.querySelector('litter-robot-stats')).to.be.null;
     });
 
@@ -294,17 +295,16 @@ describe('card.ts', () => {
       );
     });
 
-    it('opts in to each seven-day trend independently', async () => {
+    it('shows both seven-day trends by default and turns them off independently', async () => {
       const hass = registered({}, [cat]);
-      for (const metrics of [
+      for (const hidden of [
         [],
         ['weight'],
         ['visits'],
         ['weight', 'visits'],
       ] as const) {
         const config = { ...mockConfig };
-        for (const metric of metrics)
-          config[metric] = { presentation: 'trend' };
+        for (const metric of hidden) config[metric] = { presentation: 'off' };
         card.setConfig(config);
         card.hass = hass;
         const el = await fixture(card.render() as TemplateResult);
@@ -312,7 +312,11 @@ describe('card.ts', () => {
           el.querySelectorAll('litter-robot-pet-trend'),
           (el) => (el as HTMLElement & { metric: string }).metric,
         );
-        expect(trends).to.deep.equal(metrics);
+        expect(trends).to.deep.equal(
+          ['weight', 'visits'].filter(
+            (metric) => !hidden.some((name) => name === metric),
+          ),
+        );
         expect(el.querySelector('litter-robot-pet-graph')).to.be.null;
       }
     });
@@ -348,14 +352,16 @@ describe('card.ts', () => {
       expect(el.querySelector('litter-robot-visit-log')).to.exist;
     });
 
-    it('should skip pets entirely without show_pets', async () => {
+    it('can hide the pet list while the default trends still follow the pets', async () => {
       card.setConfig({ ...mockConfig, show_pets: false });
       card.hass = registered({}, [
         { id: 'pet-1', name: 'Cat', weight: 'sensor.cat_weight' },
       ]);
 
       const el = await fixture(card.render() as TemplateResult);
-      expect(card['_snapshot'].pets).to.deep.equal([]);
+      expect(el.querySelector('litter-robot-pet-trend')?.metric).to.equal(
+        'weight',
+      );
       expect(el.querySelector('litter-robot-pet-states')).to.be.null;
       expect(el.querySelector('litter-robot-visit-log')).to.exist;
     });
@@ -439,6 +445,7 @@ describe('card.ts', () => {
         device_id: 'lr-1',
         details: 'expanded',
         show_activity: false,
+        visits: { presentation: 'off' },
       };
       card.setConfig(config);
       const host = await fixture('<div></div>');
