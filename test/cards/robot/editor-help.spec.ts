@@ -1,7 +1,7 @@
 import { LitterRobotCardEditor } from '@cards/robot/editor';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
-import type { Config } from '@type/config';
+import type { Config, SingleConfig } from '@type/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { entityOf, house, type Model, ROBOT } from '../../../demo/house';
 
@@ -19,7 +19,7 @@ describe('robot editor field help', () => {
     return help?.textContent;
   };
 
-  const show = async (model: Model, config: Partial<Config> = {}) => {
+  const show = async (model: Model, config: Partial<SingleConfig> = {}) => {
     editor.hass = house({ model, hopper: true }) as unknown as HomeAssistant;
     editor.setConfig({ device_id: ROBOT, ...config });
     await editor.updateComplete;

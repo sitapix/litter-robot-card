@@ -2,7 +2,12 @@
 
 import { type RobotDevice, robotPicture } from '@cards/robot/picture';
 import { MODELS } from '@common/robot-model';
-import { type Config, MODEL_KEYS, ROBOT_COLORS } from '@type/config';
+import {
+  type Config,
+  MODEL_KEYS,
+  ROBOT_COLORS,
+  type SingleConfig,
+} from '@type/config';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -19,7 +24,7 @@ describe('picture.ts', () => {
     model: 'Litter-Robot 5 Pro',
     serial_number: 'LR5-02-40',
   };
-  const card = (config: Partial<Config> = {}): Config => ({
+  const card = (config: Partial<SingleConfig> = {}): Config => ({
     device_id: 'lr-1',
     ...config,
   });

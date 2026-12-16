@@ -93,6 +93,7 @@ export type Activity =
   | (Visit & { kind: 'visit' })
   | {
       kind: 'cycle';
+      status: string;
 
       /** When the cycle finished, in milliseconds since the epoch */
       time: number;
@@ -129,26 +130,26 @@ export const cyclesFromHistory = (
 
 /**
  * Reads the activity from a midnight until now from the recorder: each pet's
- * visits and, when the robot's status sensor is given, the clean cycles that
- * finished. The counters and the status come back from one request.
+ * visits and the clean cycles each selected robot finished.
+ * All counters and statuses come back from one request.
  *
  * @param {HomeAssistant} hass - The Home Assistant instance
  * @param {readonly Pick<PetReport, 'visits'>[]} pets - The listed pets' visit counters, in list order
- * @param {string | undefined} status - The robot's status code sensor
+ * @param {readonly string[]} statuses - Each selected robot's status code sensor
  * @param {number} since - The midnight to read from (ms since epoch)
  * @returns {Promise<Activity[]>} The activity, most recent first
  */
 export const readActivity = async (
   hass: HomeAssistant,
   pets: readonly Pick<PetReport, 'visits'>[],
-  status: string | undefined,
+  statuses: readonly string[],
   since: number,
 ): Promise<Activity[]> => {
   const history = await hass.callWS<HistoryResult>({
     type: 'history/history_during_period',
     start_time: new Date(since).toISOString(),
     end_time: new Date().toISOString(),
-    entity_ids: [...visitSensors(pets), ...(status ? [status] : [])],
+    entity_ids: [...visitSensors(pets), ...statuses],
     minimal_response: true,
     no_attributes: true,
     significant_changes_only: false,
@@ -157,9 +158,10 @@ export const readActivity = async (
   const visits = visitsFromHistory(history, pets, since).map(
     (visit): Activity => ({ ...visit, kind: 'visit' }),
   );
-  const cycles = cyclesFromHistory(
-    status ? history[status] : undefined,
-    since,
-  ).map((time): Activity => ({ kind: 'cycle', time }));
+  const cycles = statuses.flatMap((status) =>
+    cyclesFromHistory(history[status], since).map(
+      (time): Activity => ({ kind: 'cycle', time, status }),
+    ),
+  );
   return [...visits, ...cycles].sort((a, b) => b.time - a.time);
 };

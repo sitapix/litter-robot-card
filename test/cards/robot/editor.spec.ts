@@ -5,7 +5,12 @@ import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import { mountEditor } from '@test/helpers/editor';
 import { household } from '@test/helpers/registries';
-import { type Config, GRAPH_DEFAULTS, STAT_ITEMS } from '@type/config';
+import {
+  type Config,
+  GRAPH_DEFAULTS,
+  type SingleConfig,
+  STAT_ITEMS,
+} from '@type/config';
 import { nothing, type TemplateResult } from 'lit';
 import {
   beforeEach,
@@ -15,7 +20,7 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { house, ROBOT } from '../../../demo/house';
+import { HALL, house, OFFICE, ROBOT } from '../../../demo/house';
 
 type Schema = EditorForm<Config>['schema'];
 
@@ -90,6 +95,284 @@ describe('editor.ts', () => {
     editor = new LitterRobotCardEditor();
     dispatchStub = vi.spyOn(editor, 'dispatchEvent').mockReturnValue(true);
     editor.hass = hass;
+  });
+
+  it('uses one ordered picker for a multi-robot household and keeps per-device settings', async () => {
+    const config = {
+      device_id: ROBOT,
+      title: 'Utility room',
+      details: 'expanded' as const,
+    };
+    editor.hass = { ...hass, ...house() } as unknown as HomeAssistant;
+    expect(names(config)).not.toContain('robots');
+    editor.hass = {
+      ...hass,
+      ...house({ count: 2 }),
+    } as unknown as HomeAssistant;
+    expect(names(config)).toContain('robots');
+    expect(names(config)).not.toContain('device_id');
+    const change = await mountEditor(editor);
+    await change('robots', [ROBOT, HALL]);
+    const first = { device_id: ROBOT, title: 'Utility room' };
+    expect(savedConfig()).toEqual({
+      details: 'expanded',
+      robots: [first, { device_id: HALL }],
+    });
+    await change('color', 'black', `robot_${HALL}`);
+    await change('title', 'Downstairs', `robot_${HALL}`);
+    await change(
+      'cleaning_entity',
+      'input_boolean.clean_hall',
+      `robot_${HALL}`,
+    );
+    const hall = {
+      device_id: HALL,
+      color: 'black',
+      title: 'Downstairs',
+      cleaning_entity: 'input_boolean.clean_hall',
+    };
+    await change('layout', 'compact');
+    await change('robots', [HALL, ROBOT]);
+    expect(savedConfig()).toEqual({
+      layout: 'compact',
+      details: 'expanded',
+      robots: [hall, first],
+    });
+    await change('layout', 'full');
+    editor.hass = { ...hass, ...house() } as unknown as HomeAssistant;
+    await editor.updateComplete;
+    await change('robots', [ROBOT]);
+    expect(savedConfig()).toEqual(config);
+    expect(
+      editor.shadowRoot!.querySelector('[data-field="robots"]'),
+    ).toBeNull();
+  });
+
+  it.each([
+    { picture: 'small', controls_style: 'popup', show_actions: false },
+    {
+      layout: 'compact',
+      picture: 'small',
+      gauges: 'bars',
+      show_controls: true,
+      controls_style: 'popup',
+    },
+    { picture: 'medium', picture_side: 'end', show_actions: false },
+  ] as const)(
+    'keeps explicit choices after adding a robot, reopening, and returning to one with %o',
+    async (choices) => {
+      const first = {
+        device_id: ROBOT,
+        title: 'Laundry',
+        color: 'black' as const,
+        artwork: 'lr5' as const,
+        hopper_artwork: 'installed' as const,
+        cleaning_entity: 'input_boolean.clean_laundry',
+      };
+      const shared = {
+        type: 'custom:litter-robot-card',
+        ...choices,
+        stats: ['waste_drawer' as const, 'status' as const],
+        weight: { presentation: 'history' as const, hours_to_show: 36 },
+        visits: { presentation: 'off' as const },
+        grid_options: { columns: 8 },
+      };
+      const original = { ...shared, ...first };
+      editor.hass = {
+        ...hass,
+        ...house({ count: 2 }),
+      } as unknown as HomeAssistant;
+      editor.setConfig(original);
+      const change = await mountEditor(editor);
+      await change('robots', [ROBOT, HALL]);
+      expect(savedConfig()).toEqual({
+        ...shared,
+        robots: [first, { device_id: HALL }],
+      });
+      editor.setConfig(structuredClone(savedConfig()));
+      await editor.updateComplete;
+      await change('title', 'Upstairs', `robot_${HALL}`);
+      await change('robots', [HALL, ROBOT]);
+      await change('robots', [ROBOT]);
+      expect(savedConfig()).toEqual(original);
+    },
+  );
+
+  it('carries a shared choice back into a group and lets the user reset it', async () => {
+    editor.hass = {
+      ...hass,
+      ...house({ count: 2 }),
+    } as unknown as HomeAssistant;
+    const robots = [{ device_id: ROBOT }, { device_id: HALL }];
+    editor.setConfig({ robots, show_actions: true });
+    const change = await mountEditor(editor);
+    await change('robots', [ROBOT]);
+    await change('title', 'Laundry');
+    await change('robots', [ROBOT, HALL]);
+    expect(savedConfig().show_actions).toBe(true);
+    await change('show_actions', false);
+    expect(savedConfig()).not.toHaveProperty('show_actions');
+    await change('robots', [ROBOT]);
+    expect(savedConfig()).toEqual({ device_id: ROBOT, title: 'Laundry' });
+  });
+
+  it('assigns a missing device in place and preserves hidden settings across edits and moves', async () => {
+    editor.hass = {
+      ...hass,
+      ...house({ count: 3 }),
+    } as unknown as HomeAssistant;
+    const first = {
+      device_id: ROBOT,
+      title: 'Laundry',
+      color: 'black' as const,
+    };
+    const missing = {
+      device_id: 'YOUR_DEVICE_ID_2',
+      title: 'West hall',
+      artwork: 'lr5-pro' as const,
+      hopper_artwork: 'installed' as const,
+      cleaning_entity: 'input_boolean.clean_west',
+    };
+    const other = { device_id: OFFICE, title: 'Office' };
+    const shared = {
+      type: 'custom:litter-robot-card',
+      picture: 'none' as const,
+      show_controls: false,
+      controls_style: 'sheet' as const,
+      button_style: 'filled' as const,
+      details: 'expanded' as const,
+      stats: ['litter_level' as const, 'waste_drawer' as const],
+      weight: {
+        presentation: 'history' as const,
+        hours_to_show: 36,
+        entities: ['sensor.bo_weight'],
+      },
+      visits: { presentation: 'off' as const, collapsed: true },
+      grid_options: { columns: 8 },
+      visibility: [{ condition: 'user', users: ['someone'] }],
+    };
+    const original = { ...shared, robots: [first, missing, other] };
+    const section = `robot_${missing.device_id}`;
+    const schema = form(original).schema;
+    const fields = sectionFields(schema, section);
+    expect(fields.map((field) => field.name)).not.toContain('color');
+    expect(fields[0]).toMatchObject({
+      name: 'device_id',
+      selector: {
+        select: { options: [{ value: missing.device_id }, { value: HALL }] },
+      },
+    });
+    const change = await mountEditor(editor);
+    await change('device_id', HALL, section);
+    const hall = { ...missing, device_id: HALL };
+    expect(savedConfig()).toEqual({ ...shared, robots: [first, hall, other] });
+    await change('layout', 'compact');
+    await change('robots', [OFFICE, HALL, ROBOT]);
+    await change('title', 'Hall', `robot_${HALL}`);
+    await change('layout', 'full');
+    expect(savedConfig()).toEqual({
+      ...shared,
+      robots: [other, { ...hall, title: 'Hall' }, first],
+    });
+    expect(original.robots[1]).toEqual(missing);
+  });
+
+  it('identifies matching devices in the picker and their settings', () => {
+    const robot = { name: 'Robot', model: 'Litter-Robot 5' };
+    editor.hass = {
+      ...hass,
+      ...household({
+        hall: { ...robot, litter_box: 'vacuum.hall' },
+        office: { ...robot, litter_box: 'vacuum.office' },
+      }),
+    };
+    const { schema } = form({
+      robots: [{ device_id: 'hall' }, { device_id: 'office', title: 'Desk' }],
+    });
+    expect(schema[0]).toMatchObject({
+      selector: {
+        select: {
+          options: [
+            { value: 'hall', label: 'Robot · Litter-Robot 5 · vacuum.hall' },
+            {
+              value: 'office',
+              label: 'Robot · Litter-Robot 5 · vacuum.office',
+            },
+          ],
+        },
+      },
+    });
+    expect(schema[1]).toMatchObject({
+      label: 'Robot',
+      summary: 'Litter-Robot 5 · vacuum.hall',
+    });
+    expect(schema[2]).toMatchObject({
+      label: 'Desk',
+      summary: 'Robot · Litter-Robot 5 · vacuum.office',
+    });
+  });
+
+  it('offers a robot whose vacuum entity is disabled and drops a blank row title', async () => {
+    const robot = { name: 'Robot', model: 'Litter-Robot 5' };
+    editor.hass = {
+      ...hass,
+      ...household(
+        {
+          hall: { ...robot, litter_box: 'vacuum.hall' },
+          office: { ...robot, name: 'Office', status: 'sensor.office_status' },
+        },
+        [{ id: 'ada', name: 'Ada', visits: 'sensor.ada_visits' }],
+      ),
+    };
+    const robots = [{ device_id: 'hall' }, { device_id: 'office' }];
+    const { schema } = form({ robots });
+    expect(schema[0]).toMatchObject({
+      selector: {
+        select: {
+          options: [
+            { value: 'hall', label: 'Robot · Litter-Robot 5' },
+            { value: 'office', label: 'Office · Litter-Robot 5' },
+          ],
+        },
+      },
+    });
+    expect(schema[2]).toMatchObject({
+      label: 'Office',
+      summary: 'Litter-Robot 5',
+    });
+    const change = await mountEditor(editor);
+    await change('title', 'Desk', 'robot_office');
+    expect(savedConfig().robots?.[1]).toEqual({
+      device_id: 'office',
+      title: 'Desk',
+    });
+    await change('title', '  ', 'robot_office');
+    expect(savedConfig()).toEqual({ robots });
+  });
+
+  it('returns to the standard single card even when removing the first robot', async () => {
+    editor.hass = {
+      ...hass,
+      ...house({ count: 2 }),
+    } as unknown as HomeAssistant;
+    const hall = { device_id: HALL, color: 'black' as const, title: 'Hallway' };
+    const shared = {
+      type: 'custom:litter-robot-card',
+      grid_options: { columns: 6 },
+      visibility: [],
+      stats: ['status' as const],
+    };
+    editor.setConfig({
+      ...shared,
+      robots: [{ device_id: ROBOT, title: 'Laundry' }, hall],
+    });
+    const change = await mountEditor(editor);
+    await change('robots', [HALL]);
+    expect(savedConfig()).toEqual({ ...shared, ...hall });
+    await change('robots', []);
+    expect(savedConfig()).toEqual({ ...shared, device_id: '' });
+    await change('robots', [ROBOT]);
+    expect(savedConfig()).toEqual({ ...shared, device_id: ROBOT });
   });
 
   describe('setConfig', () => {
@@ -186,7 +469,10 @@ describe('editor.ts', () => {
     });
 
     it('offers the hopper artwork in Picture for compatible, visible artwork', () => {
-      const offersHopper = (model: string, config: Partial<Config> = {}) => {
+      const offersHopper = (
+        model: string,
+        config: Partial<SingleConfig> = {},
+      ) => {
         robotModel(model);
         const el = form({ device_id: 'robot', ...config });
         const fields = sectionFields(el.schema, 'picture_settings');
@@ -241,7 +527,7 @@ describe('editor.ts', () => {
     });
 
     it('offers the main button style with the action buttons, and where the controls open with the ⋯ button', () => {
-      const offered = (config: Partial<Config>) => {
+      const offered = (config: Partial<SingleConfig>) => {
         const shown = names({ device_id: 'lr-1', ...config });
         expect(shown).to.include.members(['show_actions', 'show_controls']);
         return ['button_style', 'controls_style'].filter((name) =>
@@ -264,7 +550,7 @@ describe('editor.ts', () => {
     });
 
     it('offers compact the thumbnail but never the large picture', () => {
-      const options = (config: Partial<Config>) => {
+      const options = (config: Partial<SingleConfig>) => {
         const el = form({ device_id: 'lr-1', ...config });
         const picture = sectionFields(el.schema, 'picture_settings').find(
           (entry) => entry.name === 'picture',
@@ -378,7 +664,7 @@ describe('editor.ts', () => {
 
     it('explains where to find actions that are hidden on the card', () => {
       editor.hass = { ...hass, ...house({ model: 'lr4' }) } as HomeAssistant;
-      const deviceHint = (config: Partial<Config>) => {
+      const deviceHint = (config: Partial<SingleConfig>) => {
         const { schema } = form({ device_id: ROBOT, ...config });
         const device = schema[0]!;
         return 'selector' in device ? device.hint : undefined;
@@ -488,6 +774,12 @@ describe('editor.ts', () => {
       expect(await change('days_to_show', {})).to.deep.equal(config);
       const history = await change('hours_to_show', { hours_to_show: 48 });
       expect(history.weight?.hours_to_show).to.equal(48);
+      // A typed value outside the box's range would fail validation on save.
+      const low = await change('hours_to_show', { hours_to_show: 0 });
+      expect(low.weight?.hours_to_show).to.equal(1);
+      const high = await change('hours_to_show', { hours_to_show: 9999 });
+      expect(high.weight?.hours_to_show).to.equal(720);
+      expect(() => editor.setConfig(high)).not.to.throw();
       const reset = await change('hours_to_show', { hours_to_show: undefined });
       expect(reset.weight).not.to.have.property('hours_to_show');
       expect(reset).to.deep.equal(config);
@@ -729,7 +1021,7 @@ describe('editor.ts', () => {
         { layout: 'compact' },
         // compact draws a large picture as the thumbnail
         { layout: 'compact', picture: 'large' },
-      ] as Partial<Config>[]) {
+      ] as Partial<SingleConfig>[]) {
         const shown = names({ device_id: 'lr-1', ...config });
         expect(shown).to.include('picture');
         expect(shown).to.not.include('picture_side');
@@ -737,7 +1029,7 @@ describe('editor.ts', () => {
     });
 
     it('offers the levels choice for compact bars without a picture, and leaves out stacked', async () => {
-      const offered = (config: Partial<Config>) => {
+      const offered = (config: Partial<SingleConfig>) => {
         const el = form({ device_id: 'lr-1', ...config });
         return sectionFields(el.schema, 'status').some(
           (entry) => entry.name === 'levels',

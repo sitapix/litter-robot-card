@@ -194,11 +194,15 @@ describe('visit-log.ts', () => {
       await readActivity(
         { callWS } as unknown as HomeAssistant,
         pets,
-        'sensor.robot_status',
+        ['sensor.robot_status'],
         start * 1000,
       ),
     ).to.deep.equal([
-      { kind: 'cycle', time: (start + 3) * 1000 },
+      {
+        kind: 'cycle',
+        status: 'sensor.robot_status',
+        time: (start + 3) * 1000,
+      },
       { kind: 'visit', time: (start + 1) * 1000, petIndex: 0 },
     ]);
     expect(callWS).toHaveBeenCalledOnce();

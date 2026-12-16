@@ -3,7 +3,7 @@ import { css } from 'lit';
 
 /** Compact keeps the gauges below the heading until they can share a row. */
 export const compactStyles = css`
-  ha-card.compact {
+  .compact {
     --_lr-status-size: var(--_lr-type-footnote);
   }
   .compact > .card-face {

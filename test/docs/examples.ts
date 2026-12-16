@@ -58,12 +58,12 @@ export function checkExamples(pages: Map<string, Document>) {
   const cards = JSON.parse(output) as Record<string, { type: string }>;
   const source = [
     "import type { Config, PetConfig, GraphSectionConfig } from '@type/config';",
-    "type Signature<T> = T extends boolean ? 'Boolean' : T extends string ? 'String' : T extends number ? 'Positive number' : T extends string[] ? 'List of strings' : 'Mapping';",
+    "type Signature<T> = T extends boolean ? 'Boolean' : T extends string ? 'String' : T extends number ? 'Positive number' : T extends string[] ? 'List of strings' : T extends Config['robots'] ? 'List of robots' : 'Mapping';",
   ];
   // Read the rendered signatures too. An added or removed optional property
   // must fail even when none of the examples happens to use it.
   for (const [page, type] of Object.entries({
-    OPTIONS: 'Config',
+    OPTIONS: 'Pick<Config, keyof Config>',
     'PET-CARD': 'PetConfig',
     GRAPHS: 'GraphSectionConfig',
   })) {

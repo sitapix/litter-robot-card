@@ -1,18 +1,18 @@
 # Features
 
-Why does the same cat appear on two robot cards, even when only one robot finished a cycle?
+How do visits and cycles work when your cats share several robots?
 
 ## Activity and pets
 
-A [robot card](configuration/OPTIONS.md#litter-robot-card) follows one robot. Home Assistant records a completed cycle for the robot that cleaned the globe.
+Choose the [robots to show together](configuration/OPTIONS.md#robots) in the editor. Each row shows its own status and levels. Open **⋯** on the row you want to control. On Full, one **Activity & details** panel names the robot that completed each cycle and groups [stats](configuration/OPTIONS.md#stats) by robot.
 
-Home Assistant registers each cat as a separate Whisker device. Its weight and daily visit count belong to the cat across the household. If Miso visits the upstairs robot, both cards can show Miso’s visit. Counting it twice would overstate the day’s total.
+Home Assistant registers each cat as a separate Whisker device. Its weight and daily visit count belong to the cat across the household. When Miso visits either robot, the shared panel counts the visit once. The counter doesn’t identify which robot Miso used, so the visit shows Miso’s name alone.
 
-[Add a pet card](PET-QUICK-START.md) to see the household’s pets in one place. Each row shows one cat’s readings. Tap a reading to open the sensor behind it.
+[Add a pet card](PET-QUICK-START.md) to see the household’s pets on their own. Each row shows one cat’s readings. Tap a reading to open the sensor behind it.
 
 ## Layouts
 
-For a quick check from a wall tablet, **Compact** shows the robot’s name and the readings you can see at a glance. **Full** leaves room for more information and for running the robot. Both [layouts](configuration/OPTIONS.md#layout) follow the same robot. Switching back to Full brings back your settings for the extra sections.
+For a quick check from a wall tablet, **Compact** shows the robot’s name and the readings you can see at a glance. **Full** leaves room for more information and for running the robot. Both [layouts](configuration/OPTIONS.md#layout) keep your selection of robots. Switching back to Full brings back your settings for the extra sections.
 
 ## Robot status
 

@@ -2,15 +2,40 @@
 
 ## `litter-robot-card`
 
-Use `type: custom:litter-robot-card` for [one robot](../FEATURES.md#activity-and-pets). The [robot quick start](../index.md#quick-start) shows the smallest complete card. For cats alone, use the [pet card](PET-CARD.md#litter-robot-pet-card).
+Use `type: custom:litter-robot-card` for [one or more robots](../FEATURES.md#activity-and-pets). The [robot quick start](../index.md#quick-start) shows the smallest complete card. For cats alone, use the [pet card](PET-CARD.md#litter-robot-pet-card).
 
 The card reports a configuration error if a setting has the wrong type or a value outside its choices. Use `true` and `false` for booleans. Home Assistant can add its own top-level keys. Check for typos there if a setting seems to have no effect.
 
 ### `device_id`
 
-String · Required
+String · Required unless `robots` is set
 
-Selects the [robot](../FEATURES.md#activity-and-pets). Copy its [device ID](../INSTALLATION.md#add-a-card). A missing ID raises an error. An empty string leaves the card waiting for a selection.
+Selects the [robot](../FEATURES.md#activity-and-pets). Copy its [device ID](../INSTALLATION.md#add-a-card). An empty string leaves the card waiting for a selection. For several robots, move this setting into the first entry under [`robots`](#robots).
+
+### `robots`
+
+List of robots · Required unless `device_id` is set
+
+List **every robot** on the card in display order. The models can differ. Each entry needs a unique [`device_id`](#device_id). The card finds the model, picture, sensors and controls through Home Assistant.
+
+```yaml
+type: custom:litter-robot-card
+robots:
+  - device_id: YOUR_LR4_DEVICE_ID
+    title: Hall
+    color: black
+  - device_id: YOUR_LR5_DEVICE_ID
+    title: Laundry room
+  - device_id: YOUR_LR5_PRO_DEVICE_ID
+    title: Office
+details: sheet
+```
+
+Set `title`, `color`, `artwork`, `hopper_artwork` and `cleaning_entity` inside the entry for the robot they describe. Keep the layout, actions, activity, stats and graph settings at the top level. A list with one entry uses the single-robot layout. The editor saves that selection as a top-level `device_id`.
+
+[Try this combination in the demo](../demo/index.html#card=group&count=3). A group starts with thumbnails, side-by-side bars and a **⋯** menu on each row. Set `show_actions: true` to show action buttons on the rows. Controls open in a popup by default, including when `controls_style` is `card`. You can also choose `sheet` or `popover`.
+
+Full includes one [activity panel](../FEATURES.md#activity-and-pets) with the household’s pets and visits. Each completed cycle names the robot that ran it. Each robot shows the selected stats it supports. Compact leaves the panel out.
 
 ### `title`
 

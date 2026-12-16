@@ -1,6 +1,24 @@
-import { choiceOf, switchOf } from '@/config/choice';
-import { dropDefaults } from '@/config/normalize';
-import { offeredSettings, type RobotView, viewOf } from '@/config/view';
+import {
+  choiceOf,
+  grouped,
+  robotChoices,
+  settingsOf,
+  switchOf,
+} from '@/config/choice';
+import {
+  dropDefaults,
+  robotsOf,
+  singleRobot,
+  withRobots,
+} from '@/config/normalize';
+import { assertConfig } from '@/config/validate';
+import {
+  controlsStyleOf,
+  offeredRobotSettings,
+  offeredSettings,
+  type RobotView,
+  viewOf,
+} from '@/config/view';
 import { LocalizedElement } from '@cards/components/localized-element';
 import { choiceSchema } from '@cards/editors/choice-fields';
 import {
@@ -10,12 +28,17 @@ import {
   type EditorSection,
   renderEditor,
   titleField,
+  withField,
 } from '@cards/editors/editor-form';
 import {
   graphFormData,
   graphSectionSchemas,
 } from '@cards/editors/graph-section';
-import { booleanSchema, localizedOptions } from '@cards/editors/select-options';
+import {
+  booleanSchema,
+  localizedOptions,
+  selectSchema,
+} from '@cards/editors/select-options';
 import { editorStyles } from '@cards/editors/styles';
 import { faceActions } from '@common/action-reading';
 import { viewerLanguage } from '@common/frontend-hass';
@@ -29,17 +52,20 @@ import {
 import { statChoices } from '@common/stat-slots';
 import { editorHassChanged } from '@delegates/utils/card-snapshot';
 import { herdKitties } from '@delegates/utils/herd-kitties';
-import { scoopDroppings } from '@delegates/utils/scoop-droppings';
+import {
+  robotDevices,
+  robotNames,
+  scoopDroppings,
+} from '@delegates/utils/scoop-droppings';
 import { fireEvent } from '@hass/common/dom/fire_event';
 import { getDevice } from '@hass/delegates/retrievers/device';
 import '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import {
-  type ChoiceKey,
-  CONFIG_CHOICES,
   CONFIG_SWITCHES,
   type Config,
   type PetMetric,
+  type RobotConfig,
   type StatItem,
   type SwitchKey,
 } from '@type/config';
@@ -72,7 +98,7 @@ const SECTION_OF = {
   show_pets: 'details_settings',
   stats: 'details_settings',
 } as const satisfies Record<
-  Exclude<keyof Config, 'device_id' | PetMetric>,
+  Exclude<keyof Config, 'device_id' | 'robots' | PetMetric>,
   string
 >;
 
@@ -216,7 +242,11 @@ const fieldHelpers = (
   }
   return {
     device_id: device,
-    layout: viewOf(data).compact ? localize('editor.compact_hint') : '',
+    layout: grouped(data)
+      ? localize('editor.shared_activity')
+      : viewOf(data).compact
+        ? localize('editor.compact_hint')
+        : '',
     cleaning_entity: localize('editor.cleaning_hint'),
     artwork: localize('editor.help.artwork'),
     hopper_status: hopperHint(data, duty),
@@ -226,20 +256,11 @@ const fieldHelpers = (
 /** The form shows the effective values, including each layout's own defaults. */
 const formData = (config: Config, stats: StatItem[]): Config => ({
   ...graphFormData(config),
-  ...Object.fromEntries(
-    (Object.keys(CONFIG_CHOICES) as ChoiceKey[]).map((key) => [
-      key,
-      choiceOf(config, key),
-    ]),
-  ),
-  ...Object.fromEntries(
-    (Object.keys(CONFIG_SWITCHES) as SwitchKey[]).map((key) => [
-      key,
-      switchOf(config, key),
-    ]),
-  ),
+  // typed loosely: a grouped form also holds each robot setting's default
+  ...(settingsOf(config) as object),
   stats: config.stats?.filter((key) => stats.includes(key)) ?? [],
   picture: viewOf(config).picture,
+  controls_style: controlsStyleOf(config),
 });
 
 const dutyFor = (
@@ -258,7 +279,9 @@ const summaries = (
   model: string,
 ): Record<Section, string> => ({
   picture_settings:
-    view.picture === 'none' ? localize('editor.picture.none') : model,
+    view.picture === 'none' || grouped(config)
+      ? localize(`editor.picture.${view.picture}`)
+      : model,
   status: offered.has('gauges')
     ? localize(`editor.gauges.${choiceOf(config, 'gauges')}`)
     : '',
@@ -271,7 +294,7 @@ const summaries = (
   reminders: pair(
     offered.has('show_filter_reminder') &&
       switchOf(config, 'show_filter_reminder'),
-    !!config.cleaning_entity,
+    !grouped(config) && !!config.cleaning_entity,
     'editor.filter',
     'editor.cleaning',
   ),
@@ -280,35 +303,174 @@ const summaries = (
     : localize('editor.presentation.off'),
 });
 
+/** Use the standard device selector for a one-robot household. Otherwise the
+ * same ordered picker handles adding, removing and moving any row. */
+const robotPicker = (
+  hass: HomeAssistant,
+  config: Config,
+  selected: RobotConfig[],
+  reports: (DutyReport | undefined)[],
+  data: Config,
+) => {
+  const choices = new Set(robotDevices(hass));
+  const multiple =
+    !!config.robots ||
+    (choices.size > 1 && (!config.device_id || choices.has(config.device_id)));
+  const ids = [
+    ...new Set([...choices, ...selected.map((row) => row.device_id)]),
+  ];
+  const names = robotNames(
+    hass,
+    ids.map((device_id) => ({ device_id })),
+    true,
+  );
+  const options = [...names].map(([value, { full: name }]) => ({
+    value,
+    label: choices.has(value)
+      ? name
+      : localize('editor.robot_missing', { name }),
+  }));
+  const assigned = new Set(selected.map((row) => row.device_id));
+  const available = options.filter(
+    ({ value }) => choices.has(value) && !assigned.has(value),
+  );
+  const needsDevice =
+    available.length > 0 && selected.some((row) => !choices.has(row.device_id));
+  const device: EditorField = multiple
+    ? {
+        name: 'robots',
+        label: localize('editor.robots'),
+        required: true,
+        selector: {
+          select: { options, multiple: true, mode: 'dropdown', reorder: true },
+        },
+        hint: localize(
+          needsDevice ? 'editor.assign_hint' : 'editor.robot_order',
+        ),
+      }
+    : {
+        name: 'device_id',
+        label: localize('editor.device'),
+        required: true,
+        selector: {
+          device: {
+            filter: { integration: LITTERROBOT_PLATFORM },
+            entity: { domain: 'vacuum' },
+          },
+        },
+      };
+  const sections: EditorSection[] = [];
+  const bySection = new Map<string, RobotConfig>();
+  for (const [index, robot] of (config.robots ?? []).entries()) {
+    const id = robot.device_id;
+    const name = `robot_${id}`;
+    bySection.set(name, { ...robot, ...robotChoices(robot) });
+    const registered = getDevice(hass, id);
+    const photo = robotPicture(registered, robot);
+    const perRobot = fieldHelpers(data, photo.model, reports[index]);
+    const { name: label, detail, full } = names.get(id)!;
+    const title = robot.title?.trim() || label;
+    const schema: EditorField[] = [];
+    // Assign a placeholder or a missing device in place. Removing the row
+    // and adding a fresh one would discard its title, artwork and reminder.
+    if (!choices.has(id) && available.length) {
+      schema.unshift(
+        selectSchema('device_id', localize('editor.assign_device'), [
+          {
+            value: id,
+            label: localize('editor.robot_missing', { name: label }),
+          },
+          ...available,
+        ]),
+      );
+    }
+    for (const key of offeredRobotSettings(config, photo.offers)) {
+      schema.push(
+        key === 'title'
+          ? {
+              ...titleField(label),
+              label: localize('editor.robot_title'),
+              // what this robot's buttons do, where a single card says it
+              // under the device
+              hint: perRobot.device_id ?? '',
+            }
+          : { ...field(key, robot, [], label), hint: perRobot[key] ?? '' },
+      );
+    }
+    sections.push({
+      name,
+      label: title,
+      summary: !choices.has(id)
+        ? localize('editor.robot_missing', { name: label })
+        : title === label
+          ? detail
+          : full,
+      icon: 'mdi:tune-variant',
+      nested: true,
+      schema,
+    });
+  }
+  const bind: NonNullable<EditorForm<Config>['bind']> = (key, section) => {
+    if (key === 'robots')
+      return {
+        value: selected.map((r) => r.device_id),
+        edit: (value) => (current) => {
+          const ids = Array.isArray(value) ? (value as string[]) : [];
+          const saved = new Map(
+            robotsOf(current).map((row) => [row.device_id, row]),
+          );
+          return withRobots(
+            current,
+            [...new Set(ids)].map(
+              (device_id) => saved.get(device_id) ?? { device_id },
+            ),
+          );
+        },
+      };
+    const robot = section ? bySection.get(section) : undefined;
+    if (!robot) return undefined;
+    return {
+      value: robot[key as keyof RobotConfig],
+      edit: (value) => (current) =>
+        withRobots(
+          current,
+          robotsOf(current).map((item) => {
+            if (item.device_id !== robot.device_id) return item;
+            return withField(item, key, value);
+          }),
+        ),
+    };
+  };
+  return { device, sections, bind };
+};
+
 export const robotForm = (
   hass: HomeAssistant,
   config: Config,
 ): EditorForm<Config> => {
-  const device: EditorField = {
-    name: 'device_id',
-    label: localize('editor.device'),
-    required: true,
-    selector: {
-      device: {
-        filter: { integration: LITTERROBOT_PLATFORM },
-        entity: { domain: 'vacuum' },
-      },
-    },
-  };
-  // The picker has no robot yet. Avoid suggesting a model or controls
-  // before there is a device to read them from.
-  if (!config.device_id) return { data: config, schema: [device] };
-  const duty = dutyFor(hass, config);
-  const { options } = statChoices(duty);
-  const picture = robotPicture(getDevice(hass, config.device_id), config);
+  const selected = robotsOf(config);
+  const reports = selected.map((robot) => dutyFor(hass, robot));
+  const duty = config.robots ? undefined : reports[0];
+  const available = reports.filter((report) => report !== undefined);
+  const { options } = statChoices(...available);
+  const picture = robotPicture(
+    config.device_id ? getDevice(hass, config.device_id) : undefined,
+    config,
+  );
   const pets = herdKitties(hass);
   const offered = offeredSettings(
     config,
     picture.offers,
-    duty,
-    duty ? pets : undefined,
+    available,
+    available.length ? pets : undefined,
   );
   const data = formData(config, options);
+  const {
+    device,
+    sections: robots,
+    bind,
+  } = robotPicker(hass, config, selected, reports, data);
+  if (!selected.length) return { data: config, bind, schema: [device] };
   const helpers = fieldHelpers(data, picture.model, duty);
   const summary = summaries(
     config,
@@ -317,7 +479,7 @@ export const robotForm = (
     MODEL_LABELS[picture.model],
   );
   const fields: Record<Section | 'top', EditorField[]> = {
-    top: [{ ...device, hint: helpers.device_id ?? '' }],
+    top: [],
     picture_settings: [],
     status: [],
     controls: [],
@@ -351,7 +513,13 @@ export const robotForm = (
   );
   return {
     data,
+    bind,
     schema: [
+      {
+        ...device,
+        hint: [device.hint, helpers.device_id].filter(Boolean).join('\n'),
+      },
+      ...robots,
       ...fields.top,
       ...sections,
       ...(offered.has('weight') ? graphSectionSchemas(config, pets) : []),
@@ -379,20 +547,21 @@ export class LitterRobotCardEditor extends LocalizedElement {
   }
 
   setConfig(config: Config) {
-    this._config = config;
+    assertConfig(config);
+    this._config = singleRobot(config);
   }
 
   private _save = (edit: EditorEdit<Config>) => {
     const config = edit(this._config);
     // Clearing the device keeps the picker and preview usable.
-    config.device_id ??= '';
-    if (
-      config.picture !== undefined &&
-      choiceOf(config, 'layout') !== choiceOf(this._config, 'layout')
-    ) {
+    if (!config.robots) config.device_id ??= '';
+    const layoutChanged =
+      !grouped(config) &&
+      choiceOf(config, 'layout') !== choiceOf(this._config, 'layout');
+    if (layoutChanged && config.picture !== undefined) {
       config.picture = viewOf(config).picture;
     }
-    dropDefaults(config);
+    dropDefaults(config, layoutChanged ? undefined : this._config);
     this._config = config;
     fireEvent(this, 'config-changed', { config });
   };

@@ -39,4 +39,4 @@ Save the card. Look for your robot’s name, its [status](FEATURES.md#robot-stat
 
 ## Activity and pets
 
-Open the [activity panel](FEATURES.md#activity-panel) to check today’s completed cycles and visits. To list the [household’s pets](FEATURES.md#activity-and-pets) once across several robots, [add a pet card](PET-QUICK-START.md) and [hide pets on each robot](configuration/LAYOUT.md#hide-pets).
+Open the [activity panel](FEATURES.md#activity-panel) to check today’s completed cycles and visits. With several robots, [add them to the same card](configuration/OPTIONS.md#robots) to share one pet list and activity panel. [Try three different models in the demo](demo/index.html#card=group&count=3).

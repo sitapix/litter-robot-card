@@ -11,7 +11,11 @@ import { robotPicture } from '@cards/robot/picture';
 import { faceActions } from '@common/action-reading';
 import { deviceControls } from '@common/device-controls';
 import { statChoices } from '@common/stat-slots';
-import { petSnapshot, robotSnapshot } from '@delegates/utils/card-snapshot';
+import {
+  petSnapshot,
+  type RobotReading,
+  robotSnapshot,
+} from '@delegates/utils/card-snapshot';
 import type { HomeAssistant } from '@hass/types';
 import {
   CONFIG_CHOICES,
@@ -55,7 +59,9 @@ describe('combinations of card settings', () => {
           hopper,
           diagnostics: true,
         }) as unknown as HomeAssistant;
-        const { duty, stats } = robotSnapshot(hass, { device_id: ROBOT });
+        const [{ duty, stats }] = robotSnapshot(hass, {
+          device_id: ROBOT,
+        }).robots as [RobotReading];
         const robot = duty!;
         const fitted = hopper && ['lr4', 'lr5', 'lr5-pro'].includes(model);
         expect(!!robot.hopper_status).to.equal(fitted);
@@ -75,7 +81,7 @@ describe('combinations of card settings', () => {
         for (const config of layouts()) {
           const view = viewOf(config);
           const { offers } = robotPicture(robot, config, fitted);
-          const shown = offeredSettings(config, offers, robot);
+          const shown = offeredSettings(config, offers, [robot]);
           const saved = { ...config };
           dropDefaults(saved);
           assertConfig(saved);

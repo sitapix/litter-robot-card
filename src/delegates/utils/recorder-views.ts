@@ -1,4 +1,5 @@
 import type { PetReport } from '@/types/types';
+import type { HistoryLength } from '@common/day';
 import { calendarDay, startOfDay } from '@common/day';
 import { stateIn } from '@common/duty-entities';
 import { recorderTimeZone } from '@common/frontend-hass';
@@ -6,11 +7,7 @@ import {
   isLitterRobotCleaning,
   isLitterRobotSettled,
 } from '@common/litterrobot-status';
-import {
-  type HistoryLength,
-  type PetTrend,
-  readPetTrend,
-} from '@delegates/utils/pet-trend';
+import { type PetTrend, readPetTrend } from '@delegates/utils/pet-trend';
 import {
   type Activity,
   readActivity,
@@ -90,8 +87,8 @@ export interface ActivityAsked {
   /** The pets it lists, in order */
   pets: readonly PetReport[];
 
-  /** The robot's status code sensor; finished cycles are read from it */
-  status?: string | null;
+  /** Each robot's status code sensor; finished cycles are read from it */
+  statuses?: readonly string[];
 }
 
 /** What today's activity depends on. */
@@ -102,8 +99,8 @@ interface ActivityQuestion {
   /** Each listed pet's visit counter: a visit names its pet by its place */
   pets: Pick<PetReport, 'visits'>[];
 
-  /** The robot's status code sensor */
-  status: string | undefined;
+  /** Each robot's status code sensor */
+  statuses: readonly string[];
 }
 
 /**
@@ -118,31 +115,34 @@ export const ACTIVITY_TODAY: RecorderView<
   Activity[]
 > = {
   name: 'activity',
-  question: (hass, { pets, status }) =>
-    status || visitSensors(pets).length
+  question: (hass, { pets, statuses = [] }) =>
+    statuses.length || visitSensors(pets).length
       ? {
           since: startOfDay(Date.now(), recorderTimeZone(hass)),
           pets: pets.map(({ visits }) =>
             visits === undefined ? {} : { visits },
           ),
-          status: status ?? undefined,
+          statuses,
         }
       : undefined,
   // shared only while on its way: the next visit wants a read of its own
   keepMs: 0,
-  read: (hass, { since, pets, status }) =>
-    readActivity(hass, pets, status, since),
-  sensors: ({ pets, status }) => [...visitSensors(pets), status],
+  read: (hass, { since, pets, statuses }) =>
+    readActivity(hass, pets, statuses, since),
+  sensors: ({ pets, statuses = [] }) => [...visitSensors(pets), ...statuses],
   news: {
-    heard: (before, after, { pets, status }) =>
+    heard: (before, after, { pets, statuses = [] }) =>
       // a counter moving is a visit, or the midnight reset
       visitSensors(pets).some(
         (id) => stateIn(before.states, id) !== stateIn(after.states, id),
       ) ||
       // a robot that cleaned and has settled finished a cycle; settling from
       // anything else (a pause, coming back online) adds no row
-      (isLitterRobotCleaning(stateIn(before.states, status)) &&
-        isLitterRobotSettled(stateIn(after.states, status))),
+      statuses.some(
+        (status) =>
+          isLitterRobotCleaning(stateIn(before.states, status)) &&
+          isLitterRobotSettled(stateIn(after.states, status)),
+      ),
     settleMs: 150,
     // longer than the recorder takes to write a change (5 s by default)
     confirmMs: 8000,

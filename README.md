@@ -67,7 +67,7 @@
   />
 </picture>
 
-Check the litter level and waste drawer or start a cycle from your dashboard. If you have several robots, [add a card](#add-a-card) for each one and a [single pet card](#one-pet-list-for-several-robots) for your cats.
+Check the litter level and waste drawer or start a cycle from your dashboard. If you have several robots, [show them together](#one-pet-list-for-several-robots) with one pet list and activity panel.
 
 Use **Home Assistant 2024.11 or newer** with the [Whisker integration](https://www.home-assistant.io/integrations/litterrobot/). You can choose a **Litter-Robot 3 Connect, 4, 5, 5 Pro or Evo**. Check the [model comparison](docs/INSTALLATION.md#compatibility) for available sensors and controls. I test on a Litter-Robot 5.
 
@@ -132,7 +132,9 @@ controls_style: popup
 
 ### One pet list for several robots
 
-[Hide the pet list and graphs](docs/configuration/LAYOUT.md#hide-pets) on each robot card. [Add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) once to see the weight and visits of each cat in your Whisker account.
+Under **Litter-Robots**, select **Add** for each robot you want on the card. Drag the robots into display order. [Each robot gets its own row](docs/configuration/OPTIONS.md#robots) with status, levels and a **⋯** menu for its controls. On Full, open **Activity & details** to see which robot completed each cycle. Each cat’s visits and weight appear once for the household.
+
+To keep your cats on a separate dashboard, [add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) and [hide the pet list and graphs](docs/configuration/LAYOUT.md#hide-pets) on the robot card.
 
 ```yaml
 type: custom:litter-robot-pet-card

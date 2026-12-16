@@ -5,13 +5,18 @@ import {
   WEEKDAYS,
   type Weekday,
 } from '@/types/types';
+import { dutyEntityIds } from '@common/duty-entities';
 import { localize } from '@common/localize';
-import { deviceName, litterRobotEntities } from '@common/pet-entities';
+import {
+  deviceName,
+  litterRobotEntities,
+  robotVacuums,
+} from '@common/pet-entities';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import type { EntityRegistryDisplayEntry } from '@hass/data/entity/entity_registry';
 import { getDevice } from '@hass/delegates/retrievers/device';
 import type { HomeAssistant } from '@hass/types';
-import type { Config } from '@type/config';
+import type { Config, RobotConfig } from '@type/config';
 
 /** The duty report's field for each of the integration's translation keys. */
 const FIELD_BY_KEY = {
@@ -109,6 +114,7 @@ export const scoopDroppings = (
   hass: HomeAssistant,
   config: Config,
 ): DutyReport | undefined => {
+  if (!config.device_id) return undefined;
   const device = getDevice(hass, config.device_id);
   if (!device) return undefined;
 
@@ -123,4 +129,60 @@ export const scoopDroppings = (
   }
 
   return report;
+};
+
+/**
+ * The household's robots: each device with a robot's entities. A pet's
+ * device has none, and a robot stays one with its vacuum entity disabled.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @returns {string[]} The robots' device ids, in registry order
+ */
+export const robotDevices = (hass: HomeAssistant): string[] => {
+  const ids = new Set<string>();
+  for (const { device_id } of litterRobotEntities(hass)) {
+    if (device_id) ids.add(device_id);
+  }
+  return [...ids].filter((device_id) => {
+    const report = scoopDroppings(hass, { device_id });
+    return !!report && dutyEntityIds(report).length > 0;
+  });
+};
+
+/** Keep names distinct on the face, the controls and the activity log. For
+ * matching models with the same name, the vacuum entity identifies the row
+ * even after reordering. The picker always shows the registered model. */
+export const robotNames = (
+  hass: HomeAssistant,
+  robots: readonly RobotConfig[],
+  showModel = false,
+) => {
+  const names = robots.map(
+    ({ device_id, title }) =>
+      title?.trim() || deviceName(hass, device_id) || device_id,
+  );
+  const labels = robots.map(({ device_id }, index) => {
+    const name = names[index]!;
+    const model = getDevice(hass, device_id)?.model;
+    const sameName = names.indexOf(name) !== names.lastIndexOf(name);
+    const detail =
+      (showModel || sameName) && model && !name.includes(model) ? model : '';
+    return { name, detail, full: detail ? `${name} · ${detail}` : name };
+  });
+  const fullNames = labels.map((label) => label.full);
+  return new Map(
+    robots.map(({ device_id }, index) => {
+      const label = labels[index]!;
+      if (fullNames.indexOf(label.full) === fullNames.lastIndexOf(label.full))
+        return [device_id, label];
+      const id = robotVacuums(hass).get(device_id) ?? device_id;
+      return [
+        device_id,
+        {
+          name: label.name,
+          detail: label.detail ? `${label.detail} · ${id}` : id,
+          full: `${label.full} · ${id}`,
+        },
+      ];
+    }),
+  );
 };

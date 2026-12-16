@@ -2,12 +2,18 @@ import { faceActions } from '../src/common/action-reading';
 import { localizeIn } from '../src/common/localize';
 import { MODEL_LABELS } from '../src/common/robot-model';
 import { statChoices } from '../src/common/stat-slots';
-import { offeredChoices, viewOf } from '../src/config/view';
-import { type Config, type ControlsStyle, PICTURES } from '../src/types/config';
+import type { ControlsStyle } from '../src/types/config';
 import type { DutyReport } from '../src/types/types';
-import { controls, form, read, write } from './form';
-import { canFitHopper, type Model, ROBOT, ROBOT_NAME } from './house';
-import { type CardKind, type DemoSettings, settingsFor } from './settings';
+import {
+  type DemoDraft,
+  held,
+  kindOf,
+  offeredSizes,
+  previewRobots,
+} from './draft';
+import { controls, form } from './form';
+import { type Model, ROBOT_NAME } from './house';
+import { type DemoSettings, settingsFor } from './settings';
 
 const CONTROL_HINTS: Record<ControlsStyle, string> = {
   card: 'Settings cover the card. Scroll inside it to reach every setting.',
@@ -17,33 +23,37 @@ const CONTROL_HINTS: Record<ControlsStyle, string> = {
   sheet: 'Settings slide up from the bottom of the screen.',
 };
 
-export const labels = (): void => {
+/**
+ * Writes each level beside its slider and fills the slider's track.
+ * @param {DemoDraft} draft - The demo draft
+ */
+export const labels = (draft: DemoDraft): void => {
   for (const name of ['litter', 'waste']) {
+    const level = held(draft, name);
     const output = form.elements.namedItem(
       `${name}-value`,
     ) as HTMLOutputElement;
-    output.value = `${read(name)}%`;
+    output.value = `${level}%`;
     // the slider's track is filled as far as its thumb
     controls(name)[0]!.style.setProperty(
       '--share',
-      String(Number(read(name)) / 100),
+      String(Number(level) / 100),
     );
   }
 };
 
 /** Only the sensors this device has can be changed in the preview. */
-const deviceFields = (model: Model, duty: DutyReport): void => {
-  const fields = {
-    hopper: canFitHopper(model),
-    litter: !!duty.litter_level,
-    filter_due: !!duty.next_filter_replacement,
-    power_warning: !!duty.power_status,
-    laser_dirty: !!duty.laser_dirty,
-  };
-  for (const [key, available] of Object.entries(fields)) {
+const deviceFields = (model: Model, absent: ReadonlySet<string>): void => {
+  for (const key of [
+    'hopper',
+    'litter',
+    'filter_due',
+    'power_warning',
+    'laser_dirty',
+  ]) {
     const input = controls(key)[0]!;
-    input.disabled = !available;
-    input.closest<HTMLElement>('.row')!.hidden = !available;
+    input.disabled = absent.has(key);
+    input.closest<HTMLElement>('.row')!.hidden = input.disabled;
   }
   for (const input of controls('status')) {
     if (input.value !== 'df1' && input.value !== 'df2') continue;
@@ -60,6 +70,7 @@ const deviceFields = (model: Model, duty: DutyReport): void => {
 
 /** Describe the same actions the card found, even when the picture shows another robot. */
 const modelHint = (
+  shown: string,
   duty: DutyReport,
   model: Model,
   picture: Model,
@@ -82,7 +93,7 @@ const modelHint = (
   const hint = document.querySelector('#model-actions')!;
   const override = document.querySelector<HTMLElement>('#picture-override')!;
   const difference =
-    read('picture') !== 'none' && picture !== model
+    shown !== 'none' && picture !== model
       ? localizeIn('en', 'editor.help.override', {
           robot: MODEL_LABELS[model],
           picture: MODEL_LABELS[picture],
@@ -97,7 +108,7 @@ const modelHint = (
 };
 
 /** Finishes follow the picture even when it differs from the preview model. */
-const pictureFields = (model: Model): void => {
+const pictureFields = (model: Model, shown: string): void => {
   const lr3 = model === 'lr3';
   for (const input of controls('color')) {
     const dark = input.value === 'black';
@@ -111,7 +122,7 @@ const pictureFields = (model: Model): void => {
   }
   const hint = document.querySelector<HTMLElement>('#picture-hint')!;
   hint.textContent =
-    read('picture') === 'none'
+    shown === 'none'
       ? 'Choose a picture size to set the artwork and color.'
       : lr3
         ? 'In YAML, white means Beige and black means Grey.'
@@ -128,47 +139,41 @@ const switchHint = (name: string, id: string, show: boolean): void => {
   else input.removeAttribute('aria-describedby');
 };
 
-const statFields = (kind: CardKind, duty: DutyReport): string[] => {
-  const { options } = statChoices(duty);
-  const selected: string[] = [];
+const statFields = (draft: DemoDraft, robots: DutyReport[]): void => {
+  const kind = kindOf(draft);
+  const { options } = statChoices(...robots);
   for (const box of controls('stats')) {
     box.disabled = !options.some((key) => key === box.value);
     box.closest('label')!.hidden = box.disabled;
-    if (!box.disabled && box instanceof HTMLInputElement && box.checked)
-      selected.push(box.value);
   }
-  const optional = selected.filter(
-    (key) => key === 'total_cycles' || key === 'hopper_connected',
-  );
+  const optional = held(draft, 'stats')
+    .split(',')
+    .filter(
+      (key) =>
+        (key === 'total_cycles' || key === 'hopper_connected') &&
+        options.includes(key),
+    );
   const statsHint = document.querySelector<HTMLElement>('#stats-hint')!;
-  statsHint.hidden = kind !== 'full' || !optional.length;
+  statsHint.hidden = (kind !== 'full' && kind !== 'group') || !optional.length;
   statsHint.textContent = `Enable ${optional.map((key) => (key === 'total_cycles' ? 'Total cycles' : 'Hopper connected')).join(' and ')} on your robot in Home Assistant to see ${optional.length === 1 ? 'this stat' : 'these stats'}.`;
-  return selected;
 };
 
-const pictureSizes = (kind: CardKind): void => {
-  // a layout offers the pictures it has room for; one it has none for gives
-  // way to the one the card would draw in its place
-  const selected = read('picture');
-  const picture = PICTURES.find((value) => value === selected);
-  const sized: Config = {
-    device_id: ROBOT,
-    layout: kind === 'pets' ? 'full' : kind,
-    ...(picture && { picture }),
-  };
-  const pictures: readonly string[] = offeredChoices(sized, 'picture');
+/** A layout offers the pictures and settings styles it has room for. */
+const pictureSizes = (draft: DemoDraft): void => {
+  const { pictures, styles } = offeredSizes(draft);
+  const style = controls('controls_style')[0] as HTMLSelectElement;
+  for (const option of style.options)
+    option.disabled = !styles.includes(option.value);
   for (const input of controls('picture')) {
     input.disabled = !pictures.includes(input.value);
   }
-  if (!pictures.includes(selected)) {
-    write('picture', viewOf(sized).picture);
-  }
 };
 
-const showSettings = ({ kind, offered, listOnly }: DemoSettings): void => {
-  // the compact card has no details
-  if (kind === 'compact' && read('tab') === 'details') write('tab', 'layout');
-  const tab = read('tab');
+const showSettings = (
+  draft: DemoDraft,
+  { kind, offered, listOnly }: DemoSettings,
+): void => {
+  const tab = held(draft, 'tab');
   document.querySelector<HTMLElement>('#tabs')!.hidden = kind === 'pets';
   // a part shows only for the cards it changes, under its tab, and, for one
   // of the card's settings, while the card offers it. The pet card has no
@@ -176,12 +181,11 @@ const showSettings = ({ kind, offered, listOnly }: DemoSettings): void => {
   switchHint(
     'hopper_status',
     'hopper-status-hint',
-    offered.has('hopper_status') && read('hopper_status') === 'attention',
+    offered.has('hopper_status') &&
+      held(draft, 'hopper_status') === 'attention',
   );
   // The standalone card needs the list when it has no trend to show.
-  controls('show_pets')[0]!.disabled = listOnly;
-  if (listOnly) write('show_pets', 'true');
-  switchHint('show_pets', 'pet-list-hint', listOnly);
+  document.querySelector<HTMLElement>('#pet-list-hint')!.hidden = !listOnly;
   for (const part of form.querySelectorAll<HTMLElement>(
     '[data-for], [data-tab], [data-setting]',
   )) {
@@ -189,26 +193,37 @@ const showSettings = ({ kind, offered, listOnly }: DemoSettings): void => {
     part.hidden =
       (!!cards && !cards.split(' ').includes(kind)) ||
       (!!under && kind !== 'pets' && !under.split(' ').includes(tab)) ||
+      (listOnly && setting === 'show_pets') ||
       (!!setting && !offered.has(setting));
   }
   (controls('title')[0] as HTMLInputElement).placeholder =
     kind === 'pets' ? 'Pets' : ROBOT_NAME;
 };
 
-/** Settle the available choices before reading the card's settings. */
-export const updateFields = (model: Model, duty: DutyReport): DemoSettings => {
-  const kind = read('card') as CardKind;
-  deviceFields(model, duty);
-  const stats = statFields(kind, duty);
-  pictureSizes(kind);
-  const settings = settingsFor(kind, model, duty, stats);
-  showSettings(settings);
+/**
+ * Shows a settled draft's choices, visibility and hints in the form.
+ * @param {DemoDraft} draft - The demo draft, already settled
+ * @param {DutyReport[]} robots - The duty report of each robot the preview shows
+ * @returns {DemoSettings} The demo settings the draft comes to
+ */
+export const updateFields = (
+  draft: DemoDraft,
+  robots: DutyReport[],
+): DemoSettings => {
+  const model = held(draft, 'model') as Model;
+  const duty = robots[previewRobots(draft).findIndex((row) => row.editing)]!;
+  const settings = settingsFor(draft, robots);
+  deviceFields(model, settings.absent);
+  statFields(draft, robots);
+  pictureSizes(draft);
+  showSettings(draft, settings);
   const { picture, offered } = settings;
   if (picture) {
+    const shown = held(draft, 'picture');
     const menu = offered.has('controls_style');
     const actions = offered.has('button_style');
-    modelHint(duty, model, picture, actions, menu);
-    pictureFields(picture);
+    modelHint(shown, duty, model, picture, actions, menu);
+    pictureFields(picture, shown);
     document.querySelector<HTMLElement>('#controls-hint')!.hidden =
       !menu && actions;
     document.querySelector('#actions-hint')!.textContent =
@@ -216,7 +231,7 @@ export const updateFields = (model: Model, duty: DutyReport): DemoSettings => {
         ? 'Turn on the settings button to reach actions from ⋯ without showing them on the card.'
         : '';
     document.querySelector('#style-hint')!.textContent = menu
-      ? CONTROL_HINTS[read('controls_style') as ControlsStyle]
+      ? CONTROL_HINTS[held(draft, 'controls_style') as ControlsStyle]
       : '';
   }
   return settings;

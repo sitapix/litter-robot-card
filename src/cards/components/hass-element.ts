@@ -16,6 +16,16 @@ import { LocalizedElement } from './localized-element';
 export class HassElement extends LocalizedElement {
   @property({ attribute: false }) hass!: HomeAssistant;
 
+  /** A controller or the part itself asked to draw, naming no property. */
+  private _asked = false;
+
+  override requestUpdate(
+    ...args: Parameters<LocalizedElement['requestUpdate']>
+  ): void {
+    if (args[0] === undefined) this._asked = true;
+    super.requestUpdate(...args);
+  }
+
   /** The entities this part draws from. */
   protected get watched(): readonly (string | null | undefined)[] {
     return [];
@@ -42,7 +52,10 @@ export class HassElement extends LocalizedElement {
   }
 
   protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    // A new `hass` in the same update must not swallow that request.
+    const asked = this._asked;
+    this._asked = false;
     const previous = soleHassChange(changed);
-    return !previous || !this.hass || this.hassChanged(previous);
+    return asked || !previous || !this.hass || this.hassChanged(previous);
   }
 }

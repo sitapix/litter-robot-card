@@ -122,6 +122,36 @@ dialog.yaml[open]::backdrop {
   stroke-width: 2.4;
   stroke-linecap: round;
 }
+#yaml-robots {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+#yaml-robots dt {
+  font:
+    0.8125rem ui-monospace,
+    monospace;
+  color: var(--muted);
+}
+#yaml-robots dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#yaml-robots dd span::before {
+  content: ' · ';
+}
+@media (max-width: 520px) {
+  #yaml-robots dd span {
+    display: block;
+    color: var(--muted);
+  }
+  #yaml-robots dd span::before {
+    content: none;
+  }
+}
 pre {
   margin: 0;
   padding: 14px 16px;

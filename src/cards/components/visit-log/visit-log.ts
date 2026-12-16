@@ -12,6 +12,7 @@ import { petName } from '@common/pet-entities';
 import { ACTIVITY_TODAY } from '@delegates/utils/recorder-views';
 import { visitSensors } from '@delegates/utils/visit-log';
 import type { HomeAssistant } from '@hass/types';
+import equal from 'fast-deep-equal';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -24,7 +25,7 @@ export const VISITS_SHOWN = 5;
  * Today at the litter box, most recent first: which pet visited and when, and
  * when a clean cycle finished. A busy day folds to the latest few so the list
  * never buries what follows it. Read from the recorder's history of each
- * pet's visit counter and the robot's status, and read again whenever one of
+ * pet's visit counter and each robot's status, and read again whenever one of
  * them changes.
  */
 @customElement('litter-robot-visit-log')
@@ -35,9 +36,11 @@ export class LitterRobotVisitLog extends HassElement {
   @property({ attribute: false })
   pets: PetReport[] = [];
 
-  /** The robot's status code sensor; finished cycles are read from it. */
-  @property({ attribute: false })
-  statusEntity?: string | null;
+  /** The robots' status sensors and their display names on grouped cards. */
+  @property({ attribute: false, hasChanged: (next, old) => !equal(next, old) })
+  statuses: string[] = [];
+  @property({ attribute: false, hasChanged: (next, old) => !equal(next, old) })
+  names: Record<string, string> = {};
 
   /**
    * Today's activity, read again when a visit is counted, a cycle finishes
@@ -46,7 +49,7 @@ export class LitterRobotVisitLog extends HassElement {
    */
   private readonly _day = new RecorderRead(this, ACTIVITY_TODAY, () => ({
     pets: this.pets,
-    status: this.statusEntity ?? null,
+    statuses: this.statuses,
   }));
 
   /** Whether the viewer asked for the whole day's visits. */
@@ -63,7 +66,10 @@ export class LitterRobotVisitLog extends HassElement {
   }
 
   override render(): TemplateResult | typeof nothing {
-    if (!this.hass || (!this.statusEntity && !visitSensors(this.pets).length)) {
+    if (
+      !this.hass ||
+      (!this.statuses.length && !visitSensors(this.pets).length)
+    ) {
       return nothing;
     }
     const count = this._day.value?.filter(
@@ -113,6 +119,8 @@ export class LitterRobotVisitLog extends HassElement {
             const pet =
               visit.kind === 'visit' ? this.pets[visit.petIndex] : undefined;
             if (visit.kind === 'visit' && !pet) return nothing;
+            const robot =
+              visit.kind === 'cycle' ? this.names[visit.status] : undefined;
 
             return html`
               <li class="visit">
@@ -130,7 +138,7 @@ export class LitterRobotVisitLog extends HassElement {
                 }
                 <div class="visit-entry">
                   <span class="visit-name"
-                    >${pet ? petName(pet) : localize('log.cycle')}</span
+                    >${pet ? petName(pet) : robot ? localize('log.robot_cycle', { name: robot }) : localize('log.cycle')}</span
                   >
                   <span class="visit-time"
                     >${formatTime(this.hass, visit.time)}</span

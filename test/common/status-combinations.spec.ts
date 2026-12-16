@@ -20,7 +20,9 @@ describe('simultaneous warnings', () => {
       const home = house({ model, diagnostics: true, hopper: true });
       const hass = home as unknown as HomeAssistant;
       const duty = scoopDroppings(hass, { device_id: ROBOT })!;
-      const supported = hardware.map(entityOf).filter((id) => home.states[id]);
+      const supported = hardware
+        .map((key) => entityOf(key))
+        .filter((id) => home.states[id]);
       const filter = duty.next_filter_replacement;
       const hopper = duty.hopper_status;
       const sensors = [...supported, ...(filter ? [filter] : []), cleaning];

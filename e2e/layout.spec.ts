@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ROBOT } from '../demo/house';
+import { HALL, ROBOT } from '../demo/house';
 import { mount } from './card';
 
 // Sample a narrow column, a phone, both sides of the layout changes and a wide dashboard.
@@ -41,6 +41,27 @@ test('the full card fits a drawer warning and expanded activity', async ({
   );
   await expect(page.locator('.meter')).toHaveCount(2);
   await expect(page.locator('litter-robot-pet-states')).toBeVisible();
+  await checkWidths(page, 200);
+});
+
+test('grouped robots fit on one card with their own gauges and optional buttons', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    {
+      robots: [
+        { device_id: ROBOT },
+        { device_id: HALL, title: 'Downstairs laundry room' },
+      ],
+      show_actions: true,
+      details: 'expanded',
+      stats: ['waste_drawer'],
+    },
+    { count: 2, states: { status_code: 'dfs', waste_drawer: '100' } },
+  );
+  await expect(page.locator('litter-robot-row')).toHaveCount(2);
+  await expect(page.locator('litter-robot-status-panel')).toHaveCount(2);
   await checkWidths(page, 200);
 });
 

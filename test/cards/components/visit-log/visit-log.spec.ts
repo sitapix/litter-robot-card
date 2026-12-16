@@ -37,7 +37,7 @@ describe('visit-log.ts (LitterRobotVisitLog)', () => {
       html`<litter-robot-visit-log
         .hass=${hass(status ? { 'sensor.status': status } : {})}
         .pets=${list}
-        .statusEntity=${status ? 'sensor.status' : null}
+        .statuses=${status ? ['sensor.status'] : []}
       ></litter-robot-visit-log>`,
     );
     // let the history request settle and the result render

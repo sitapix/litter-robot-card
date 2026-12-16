@@ -19,10 +19,20 @@ export const styles = css`
    * The card is its own query container, so the hero adapts to the column it
    * is placed in: a phone-width stack column or a full-width panel.
    */
-  ha-card {
+  ha-card, .compact {
     --_lr-controls-top: 6px;
     position: relative;
     container: lr-card / inline-size;
+  }
+
+  ha-card.grouped {
+    overflow: clip;
+  }
+  litter-robot-row + litter-robot-row {
+    border-block-start: var(--_lr-divider);
+  }
+  .missing p {
+    overflow-wrap: anywhere;
   }
 
   /*
@@ -63,7 +73,7 @@ export const styles = css`
   }
 
   /* tinted, as it is unless told otherwise, the primary button is a grey one with its label in the accent */
-  ha-card[data-buttons='tinted'] {
+  [data-buttons='tinted'] {
     --_lr-primary-fill: var(--_lr-fill);
     --_lr-primary-label: var(--_lr-tint);
   }

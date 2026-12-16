@@ -309,7 +309,16 @@ export type ChoiceValue<K extends ChoiceKey> =
 
 type ChoiceValues = { [K in ChoiceKey]: ChoiceValue<K> };
 
-export interface Config extends Partial<ChoiceValues> {
+/** The choices each robot makes for its own picture. */
+export const ROBOT_CHOICES = [
+  'artwork',
+  'color',
+  'hopper_artwork',
+] as const satisfies readonly ChoiceKey[];
+
+/** Settings that belong to one robot, even when several share a card. */
+export interface RobotConfig
+  extends Partial<Pick<ChoiceValues, (typeof ROBOT_CHOICES)[number]>> {
   /** Unique identifier for the device */
   device_id: string;
 
@@ -321,7 +330,45 @@ export interface Config extends Partial<ChoiceValues> {
    * means the unit needs cleaning. Shows a header badge.
    */
   cleaning_entity?: string;
+}
 
+/** The text each robot has of its own: its name and its cleaning reminder's entity. */
+export const ROBOT_TEXTS = ['title', 'cleaning_entity'] as const;
+
+/**
+ * The settings a robot owns besides its device, in the editor's order. They
+ * stay with their device when a robot moves to another row.
+ */
+export const ROBOT_SETTINGS = [
+  'title',
+  ...ROBOT_CHOICES,
+  'cleaning_entity',
+] as const satisfies readonly (keyof RobotConfig)[];
+
+/** A setting one robot owns. */
+export type RobotSetting = (typeof ROBOT_SETTINGS)[number];
+
+// A setting added to `RobotConfig` fails here until it is in a table above.
+type Listed<Missing extends never = never> = Missing;
+export type AllRobotSettingsListed = Listed<
+  Exclude<
+    keyof RobotConfig,
+    'device_id' | (typeof ROBOT_TEXTS)[number] | (typeof ROBOT_CHOICES)[number]
+  >
+>;
+
+/** Everything on one robot's row: its device and the settings it owns. */
+export const ROBOT_FIELDS = ['device_id', ...ROBOT_SETTINGS] as const;
+
+/** A single robot can be written directly on the card. All rows in a group are peers. */
+export type SingleConfig = SharedConfig & RobotConfig & { robots?: never };
+export type Config =
+  | SingleConfig
+  | (SharedConfig & { robots: RobotConfig[] } & Partial<
+        Record<keyof RobotConfig, never>
+      >);
+
+interface SharedConfig extends Partial<Omit<ChoiceValues, keyof RobotConfig>> {
   /**
    * Show the action buttons on the card's face. Left unset they show on the
    * full card and not on compact.
@@ -392,7 +439,7 @@ export const CONFIG_SWITCHES = {
   show_filter_reminder: true,
   show_activity: true,
   show_pets: true,
-} as const satisfies SwitchDefaults<Config> & SwitchDefaults<PetConfig>;
+} as const satisfies SwitchDefaults<SharedConfig> & SwitchDefaults<PetConfig>;
 
 /** An on/off setting. */
 export type SwitchKey = keyof typeof CONFIG_SWITCHES;
@@ -407,4 +454,11 @@ export const COMPACT_DEFAULTS = {
   gauges: 'tanks',
   show_actions: false,
   show_controls: false,
+} as const satisfies Partial<Pick<Config, ChoiceKey | SwitchKey>>;
+
+/** Shared activity sits under short rows. Actions start in each robot’s menu. */
+export const GROUP_DEFAULTS = {
+  picture: 'small',
+  controls_style: 'popup',
+  show_actions: false,
 } as const satisfies Partial<Pick<Config, ChoiceKey | SwitchKey>>;

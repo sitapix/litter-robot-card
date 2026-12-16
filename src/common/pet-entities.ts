@@ -40,6 +40,25 @@ export const litterRobotEntities = (
   return entities;
 };
 
+/**
+ * Each robot's vacuum entity. The integration registers one for every robot
+ * and none for a pet, so its devices are the robots.
+ * @param {HomeAssistant} hass - The Home Assistant instance
+ * @returns {Map<string, string>} The vacuum entity id by device id
+ */
+export const robotVacuums = (hass: HomeAssistant): Map<string, string> => {
+  const vacuums = new Map<string, string>();
+  for (const { entity_id, device_id } of litterRobotEntities(hass)) {
+    if (
+      device_id &&
+      !vacuums.has(device_id) &&
+      computeDomain(entity_id) === 'vacuum'
+    )
+      vacuums.set(device_id, entity_id);
+  }
+  return vacuums;
+};
+
 /** Sensor device class for pet weight entities. */
 const WEIGHT_DEVICE_CLASS = 'weight';
 

@@ -1,4 +1,5 @@
-import { DAY, pageEnd, readPetTrend } from '@delegates/utils/pet-trend';
+import { DAY, pageEnd } from '@common/day';
+import { readPetTrend } from '@delegates/utils/pet-trend';
 import type { HomeAssistant } from '@hass/types';
 import { describe, expect, it, vi } from 'vitest';
 

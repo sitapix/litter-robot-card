@@ -11,9 +11,10 @@ export type StatSlot = {
 const statEntity = (item: StatItem, duty: DutyReport) =>
   duty[item === 'status_changed' ? 'status' : item];
 
-/** The stat picker follows the selected robot. Until then offer every stat. */
-export const statChoices = (duty?: DutyReport) => {
-  const available = (item: StatItem) => !duty || !!statEntity(item, duty);
+/** Offer what any selected robot can report. Before selection offer every stat. */
+export const statChoices = (...reports: DutyReport[]) => {
+  const available = (item: StatItem) =>
+    !reports.length || reports.some((duty) => !!statEntity(item, duty));
   return {
     options: STAT_ITEMS.filter(available),
   };

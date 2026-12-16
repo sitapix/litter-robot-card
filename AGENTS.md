@@ -52,12 +52,12 @@ Declare packages in `package.json` before importing them. Review any new depende
 Home Assistant hands a card a new `hass` object whenever anything in the house changes, and a new config whenever its YAML does. Each card passes both straight to its `CardReader` (`src/cards/components/card-reader.ts`) and draws from `reader.snapshot`. The reader:
 
 1. Sets the language from the viewer's (`setLanguage()`).
-2. Works out the card snapshot again when the config changed, or when `makeupChanged()` says the registries did: `robotSnapshot()` / `petSnapshot()` in `src/delegates/utils/card-snapshot.ts`. A snapshot holds the duty report (`scoopDroppings()`), the pets (`herdKitties()`), each graph's plotted sensors, the stats, and `watched`, every entity any part of the card reads. Each part that did not change keeps its identity, so nothing redraws for it.
+2. Works out the card snapshot again when the config changed, or when `makeupChanged()` says the registries did: `robotSnapshot()` / `petSnapshot()` in `src/delegates/utils/card-snapshot.ts`. A robot card's snapshot holds a robot reading for each of its robots (the duty report from `scoopDroppings()`, the robot's name, settings and stats), the pets (`herdKitties()`), each graph's plotted sensors, and `watched`, every entity any part of the card reads. A card of one robot has one reading. Each part that did not change keeps its identity, so nothing redraws for it.
 3. Asks the card to redraw only for news: a new snapshot, a new language, or a change to one of the `watched` entities (`entitiesChanged()`).
 
 Handing a card the same `hass` object again does not rebuild anything. A test that swaps a stub must hand the card a `hass` whose registries changed, as Home Assistant does.
 
-Sub-components extend `HassElement` (`src/cards/components/hass-element.ts`). Each names its own entities in `watched` and skips updates that touch none of them. A part receives a new `hass` only when its card redraws, so any entity a part reads must also be in the snapshot's `watched`. Leave one out and the part goes stale.
+Sub-components extend `HassElement` (`src/cards/components/hass-element.ts`). Each names its own entities in `watched` and skips updates that touch none of them. A draw that a controller asks for with a bare `requestUpdate()` is never skipped. A part receives a new `hass` only when its card redraws, so any entity a part reads must also be in the snapshot's `watched`. Leave one out and the part goes stale.
 
 The duty report holds entity ids, never states. Parts read live states from `hass`.
 
@@ -65,17 +65,19 @@ The duty report holds entity ids, never states. Parts read live states from `has
 
 Decisions are pure functions. Components draw what those functions return and decide nothing themselves. To make the card say or do something new, change the function, not the component:
 
-| Question                                                                | Decided in                                               |
-| ----------------------------------------------------------------------- | -------------------------------------------------------- |
-| What each `status_code` means: severity, wording, advice, can it cycle  | `src/common/litterrobot-status.ts`, one row per code     |
-| Which chips sit under the title (alerts, status, hopper, reminder)      | `statusLine()` in `src/common/status-line.ts`            |
-| What an action button says, whether a tap runs, which button leads      | `actionReading()` in `src/common/action-reading.ts`      |
-| What a level gauge shows                                                | `levelReading()` in `src/common/level-reading.ts`        |
-| Which settings the ⋯ controls panel lists                               | `deviceControls()` in `src/common/device-controls.ts`    |
-| Which model a device is                                                 | `src/common/robot-model.ts`                              |
-| Whether a LitterHopper is fitted, through a reading that drops out      | `hopperFitted()` in `src/common/hopper-status.ts`        |
-| Which photo a robot gets                                                | `robotPicture()` in `src/cards/robot/picture.ts`         |
-| What a config comes to for its layout; which settings the editor offers | `viewOf()` / `offeredSettings()` in `src/config/view.ts` |
+| Question                                                                | Decided in                                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| What each `status_code` means: severity, wording, advice, can it cycle  | `src/common/litterrobot-status.ts`, one row per code             |
+| Which chips sit under the title (alerts, status, hopper, reminder)      | `statusLine()` in `src/common/status-line.ts`                    |
+| What an action button says, whether a tap runs, which button leads      | `actionReading()` in `src/common/action-reading.ts`              |
+| What a level gauge shows                                                | `levelReading()` in `src/common/level-reading.ts`                |
+| Which settings the ⋯ controls panel lists                               | `deviceControls()` in `src/common/device-controls.ts`            |
+| Which model a device is                                                 | `src/common/robot-model.ts`                                      |
+| Whether a LitterHopper is fitted, through a reading that drops out      | `hopperFitted()` in `src/common/hopper-status.ts`                |
+| Which photo a robot gets                                                | `robotPicture()` in `src/cards/robot/picture.ts`                 |
+| What a config comes to for its layout; which settings the editor offers | `viewOf()` / `offeredSettings()` in `src/config/view.ts`         |
+| Which settings each robot of a grouped card is offered                  | `offeredRobotSettings()` in `src/config/view.ts`                 |
+| What the activity panel holds, its heading and how it opens             | `activityReading()` in `src/delegates/utils/activity-reading.ts` |
 
 Components never compare status codes or pick colours on their own.
 
@@ -117,7 +119,7 @@ Every string the viewer reads is a key in `src/translations/en.json`, read with 
 
 - Unit tests use Vitest and mirror `src/` under `test/`. Component tests use `@open-wc/testing-helpers` with jsdom.
 - The picture tests load the real AVIF URLs from `src/cards/robot/assets.ts` and check that every model, colour and supported hopper combination has a distinct file.
-- `demo/house.ts` is the robot and pets as data. The snapshot tests, the browser tests and the demo all build from `house()`. Use it before you write a new fixture.
+- `demo/house.ts` is the robots and pets as data. The snapshot tests, the browser tests and the demo all build from `house()`. Use it before you write a new fixture: `house({ count: 2 })` for the sample robots, or `house({ robots: [{}, { states: { status_code: 'ccp' } }] })` to set one robot's states by translation key.
 - `test/docs/options.spec.ts` checks the Reference headings, choices and defaults for both cards, graphs, stats and themes. `pnpm docs:build` also checks the rendered pages. Use `pnpm docs:urls` to record new URLs and keep old heading IDs as aliases. `test/common/localize.spec.ts` checks every translation file for unknown keys, lost `{holes}` and blank strings.
 - Browser tests in `e2e/` load the modules extracted into `dist/release/` on a stand-in Home Assistant (`e2e/card.ts`). Keep them focused on loading the package, clicks, keyboard focus and representative widths for the full, compact and pet cards. See the [layout rules](./src/cards/AGENTS.md#layout-rules-at-every-width).
 
@@ -125,13 +127,17 @@ Every string the viewer reads is a key in `src/translations/en.json`, read with 
 
 `demo/` is the live demo, published with the docs at `/demo/`. It runs the card from `src/` against a Home Assistant that exists only in the page:
 
-- `home.ts` updates the household’s states, answers recorder requests and simulates services such as starting a cycle.
+- `house.ts` is the household as data: `housePets()`, one `houseRobot()` per robot, and `house()`, which puts them together. Its `robots` option lists the robots, each with its own number, model, hopper and states.
+- `home.ts` makes that household live. `Home` owns the pets, the recorder answers and the one `hass` that holds every robot’s devices, entities and states. Each robot has a `RobotSimulator` for its cycle steps, timers and services such as starting a cycle. No robot is special: `home.device(id)` finds any of them.
 - `elements.ts` stands in for `ha-card`, `ha-icon` and `state-display`.
-- `main.ts` connects page events to the preview. `form.ts` builds and reads the controls, and `fields.ts` updates their choices, visibility and hints.
-- `settings.ts` works out the settings and config once per edit. `preview.ts` applies them to the simulated household and the card.
-- `links.ts` restores shared links and keeps a draft for each layout. `yaml.ts` exports the preview config and `theme.ts` supplies the accent colors.
+- `draft.ts` is the demo draft: one plain value holding the card shown, what every preview shares, each card's own settings and each preview robot's values. Its pure functions apply an edit (`edit()`), add, move, remove or select a robot row, settle the draft (`settle()`), describe the household (`houseOptions()`) and turn the draft into a shared link and back (`linkOf()`, `fromLink()`). `FIELDS` lists every field of the form with its choices and starting value. Nothing in it touches the page, so test it without mounting one.
+- `main.ts` connects page events to the draft and the preview. `form.ts` builds the controls, shows the current draft in them (`show()`) and reports each edit to it (`report()`). `fields.ts` updates the controls' choices, visibility and hints.
+- `settings.ts` works out a draft's demo settings and config once per edit. `preview.ts` applies them to the simulated household and the card.
+- `links.ts` puts the draft's shared link in the address and restores the draft from it. `robot-list.ts` draws the grouped card's robot rows. `yaml.ts` exports the preview config and `theme.ts` supplies the accent colors.
 
-An option appears in the demo once `demo/index.html` has a control named after its key, valued as the YAML has it. `offeredSettings()` decides when the demo shows it. `pnpm demo:dev` serves the page, and `pnpm demo` builds it into `site/demo/`, which the docs workflow publishes alongside the guides. `pnpm docs:build` uses `uvx` to run [Zensical](zensical.toml) on `docs/` before building the demo. The [contributor guide](.github/CONTRIBUTING.md#documentation) covers setup.
+Read a value with `held(draft, name)` and never from an input. It gives the selected robot row's value on a grouped card, the shown card's own value for a setting and the shared value otherwise.
+
+An option appears in the demo once `demo/index.html` has a control named after its key, valued as the YAML has it, and `FIELDS` in `demo/draft.ts` lists it (with `SETTINGS` for a card setting). `test/demo/form.spec.ts` fails until the two agree. `offeredSettings()` decides when the demo shows it. `pnpm demo:dev` serves the page, and `pnpm demo` builds it into `site/demo/`, which the docs workflow publishes alongside the guides. `pnpm docs:build` uses `uvx` to run [Zensical](zensical.toml) on `docs/` before building the demo. The [contributor guide](.github/CONTRIBUTING.md#documentation) covers setup.
 
 ## Rules that are easy to miss
 

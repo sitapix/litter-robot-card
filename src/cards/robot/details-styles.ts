@@ -105,6 +105,7 @@ export const detailsStyles = css`
 
   /* a list section header: small, quiet, sentence case */
   .section-title {
+    overflow-wrap: anywhere;
     margin: 0;
     padding: var(--_lr-space-group) var(--_lr-inset) var(--_lr-space-pair);
     color: var(--_lr-label-secondary);

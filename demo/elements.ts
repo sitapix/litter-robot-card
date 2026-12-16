@@ -22,7 +22,6 @@ import {
 import { litterRobotPlainLabel } from '../src/common/litterrobot-status';
 import { capitalizeFirstLetter } from '../src/hass/common/string/capitalize-first-letter';
 import type { HassEntity } from '../src/hass/ws/types';
-import { entityOf } from './house';
 
 /**
  * The elements the card takes from Home Assistant's own frontend, as
@@ -155,8 +154,6 @@ const WORDS: Record<string, Record<string, string>> = {
   },
 };
 
-const STATUS_ENTITY = entityOf('status_code');
-
 /** The languages Home Assistant writes "72 %" in, with a space before the sign. */
 const BLANK_BEFORE_PERCENT = ['cs', 'de', 'fi', 'fr', 'sk', 'sv'];
 
@@ -213,7 +210,7 @@ export const say = (
     const blank = unit !== '%' || BLANK_BEFORE_PERCENT.includes(language);
     return `${value}${blank ? ' ' : ''}${unit}`;
   }
-  if (entity.entity_id === STATUS_ENTITY) {
+  if (entity.entity_id.endsWith('_status_code')) {
     const label = litterRobotPlainLabel(state, language);
     if (label) return label;
   }

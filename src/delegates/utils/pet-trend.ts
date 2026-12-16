@@ -1,20 +1,10 @@
-import { calendarDay } from '@common/day';
+import { calendarDay, DAY, type HistoryLength } from '@common/day';
 import type { HomeAssistant } from '@hass/types';
 import type { PetMetric } from '@type/config';
 
 export interface PetTrend {
   days: number[];
   readings: Record<string, (number | null)[]>;
-}
-
-// Calendar labels are UTC midnights, even across 23- and 25-hour local days.
-export const DAY = 86_400_000;
-export type HistoryLength = 7 | 30;
-
-/** Exclusive end of the rolling page containing a particular completed day. */
-export function pageEnd(today: number, length: HistoryLength, day: number) {
-  const pages = Math.max(0, Math.floor((today - DAY - day) / (length * DAY)));
-  return today - pages * length * DAY;
 }
 
 interface DailyStatistic {

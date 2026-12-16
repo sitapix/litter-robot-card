@@ -130,7 +130,7 @@ describe('recorder-read.ts', () => {
     it('reads the day at once, the pets and the robot in one request', async () => {
       show(house({ 'sensor.status': 'rdy' }), {
         pets,
-        status: 'sensor.status',
+        statuses: ['sensor.status'],
       });
       expect(callWS).toHaveBeenCalledTimes(1);
       expect(callWS.mock.calls[0]![0]).to.deep.include({
@@ -195,10 +195,26 @@ describe('recorder-read.ts', () => {
       expect(read.value).toBeUndefined();
     });
 
+    it('refreshes the shared log when the second robot finishes a cycle', async () => {
+      const { host } = show(house({ 'sensor.a': 'rdy', 'sensor.b': 'ccp' }), {
+        pets,
+        statuses: ['sensor.a', 'sensor.b'],
+      });
+      host.set(house({ 'sensor.a': 'rdy', 'sensor.b': 'rdy' }));
+      await vi.advanceTimersByTimeAsync(150);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(callWS.mock.calls[1]![0].entity_ids).toEqual([
+        'sensor.ada_visits',
+        'sensor.bo_visits',
+        'sensor.a',
+        'sensor.b',
+      ]);
+    });
+
     it('reads again only when a clean cycle finishes', async () => {
       const { host } = show(house({ 'sensor.status': 'offline' }), {
         pets,
-        status: 'sensor.status',
+        statuses: ['sensor.status'],
       });
       const report = async (status: string) => {
         host.set(house({ 'sensor.status': status }));
@@ -235,11 +251,11 @@ describe('recorder-read.ts', () => {
           { s: 'rdy', lu: now },
         ],
       });
-      const question = { pets: [], status: 'sensor.first' };
+      const question = { pets: [], statuses: ['sensor.first'] };
       const { host, read } = show(house(), question);
       await answered();
       expect(read.value).to.have.length(1);
-      question.status = 'sensor.second';
+      question.statuses = ['sensor.second'];
       host.set(house());
       expect(read.value).to.be.undefined;
       expect(read.pending).to.be.true;

@@ -94,6 +94,14 @@
               ><input
                 type="radio"
                 name="card"
+                value="group"
+                form="controls"
+              /><span>Multiple</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="card"
                 value="pets"
                 form="controls"
               /><span>Pets</span></label
@@ -160,7 +168,8 @@
 
       <form class="controls" id="controls" aria-label="Preview settings">
         <div class="tabs" id="tabs">
-          <label class="preview-model">
+          <div data-for="group" id="robot-list" hidden></div>
+          <label class="preview-model" data-for="full compact">
             <span>Preview model</span>
             <select name="model" aria-describedby="model-hint"></select>
           </label>
@@ -189,7 +198,7 @@
                 >Layout</span
               ></label
             >
-            <label data-for="full"
+            <label data-for="full group"
               ><input type="radio" name="tab" value="details" /><span
                 >Details</span
               ></label
@@ -197,11 +206,11 @@
           </div>
         </div>
 
-        <p class="scope" data-tab="status" data-for="full compact">
+        <p class="scope" data-tab="status" data-for="full compact group">
           <b>Preview only</b>
           Try a status or simulate a visit.
         </p>
-        <p class="scope" data-tab="device" data-for="full compact">
+        <p class="scope" data-tab="device" data-for="full compact group">
           <b>Preview only</b>
           Try different readings and alerts.
         </p>
@@ -210,7 +219,8 @@
           Default settings are omitted.
         </p>
 
-        <section data-tab="status" data-for="full compact">
+        <p class="hint" data-for="group" id="robot-scope"></p>
+        <section data-tab="status" data-for="full compact group">
           <div class="group pad">
             <div class="tiles" role="radiogroup" aria-label="Robot status">
               <label
@@ -291,7 +301,7 @@
           <p class="hint">The demo shortens the wait before cleaning.</p>
         </section>
 
-        <section data-tab="status" data-for="full compact">
+        <section data-tab="status" data-for="full compact group">
           <p class="scope yaml status-settings">
             <b>In your YAML</b> Status settings
           </p>
@@ -321,7 +331,7 @@
           </div>
         </section>
 
-        <section data-tab="device" data-for="full compact">
+        <section data-tab="device" data-for="full compact group">
           <div class="group">
             <label class="row">
               <span>LitterHopper</span>
@@ -393,7 +403,7 @@
           holds a setting's value when on and its data-off value when off.
           A row shows while the card offers its setting (data-setting).
         -->
-        <section data-tab="picture" data-for="full compact">
+        <section data-tab="picture" data-for="full compact group">
           <div class="group">
             <div class="row" data-setting="picture">
               <span>Picture</span>
@@ -449,7 +459,7 @@
                 aria-describedby="artwork-hint"
               ></select>
               <p class="hint" id="artwork-hint">
-                Artwork changes only the picture. Use Preview model to change
+                Artwork changes only the picture. Choose a model above to change
                 the buttons and readings.
               </p>
             </div>
@@ -481,7 +491,11 @@
 
         <section data-tab="layout">
           <div class="group">
-            <label class="row" data-setting="title">
+            <label
+              class="row"
+              data-setting="title"
+              data-for="full compact pets"
+            >
               <span>Title</span>
               <input
                 type="text"
@@ -580,7 +594,7 @@
               </select>
             </label>
           </div>
-          <p class="hint" data-for="full compact" id="controls-hint">
+          <p class="hint" data-for="full compact group" id="controls-hint">
             <span id="actions-hint"></span>
             <span id="style-hint"></span>
           </p>
@@ -636,12 +650,16 @@
             </label>
           </div>
           <p class="hint" id="pet-list-hint" hidden>
-            Turn on a trend to hide the pet list.
+            With both trends off, the list stays visible. Turn on a trend to use
+            your saved list setting.
           </p>
 
           <h2 data-setting="stats">Stats</h2>
           <div class="group pad" data-setting="stats">
             <div class="chips" id="stats" role="group" aria-label="Stats"></div>
+            <p class="hint">
+              Choose stats in the order you want them to appear.
+            </p>
           </div>
           <p class="hint" id="stats-hint" hidden></p>
         </section>
@@ -679,6 +697,7 @@
         </div>
         <div class="sheet-content">
           <p id="yaml-note"></p>
+          <dl id="yaml-robots" hidden></dl>
           <pre tabindex="0" aria-label="Card YAML"><code id="yaml"></code></pre>
           <div class="part" id="theme-part" hidden>
             <div class="part-head">

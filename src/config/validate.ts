@@ -7,6 +7,9 @@ import {
   type GraphSectionConfig,
   PET_METRICS,
   type PetConfig,
+  ROBOT_CHOICES,
+  ROBOT_FIELDS,
+  ROBOT_TEXTS,
   STAT_ITEMS,
   STATISTIC_PERIODS,
   STATISTIC_TYPES,
@@ -25,10 +28,10 @@ const settings = (config: unknown, card: string): Settings => {
   return config as Settings;
 };
 
-const text = (config: Settings, key: string): void => {
+const text = (config: Settings, key: string, within = ''): void => {
   const value = config[key];
   if (value !== undefined && typeof value !== 'string') {
-    throw new Error(`The setting ${key} must be text.`);
+    throw new Error(`The setting ${within}${key} must be text.`);
   }
 };
 
@@ -137,8 +140,7 @@ const shared = (card: Settings): void => {
  * A card's top level also holds keys that are Home Assistant's (`type`,
  * `grid_options`, `visibility`) or another card's (`view_layout`, `card_mod`),
  * and Home Assistant adds more over time, so keys the card does not know are
- * left alone there. Only the graph sections, which are the card's own, refuse
- * them.
+ * left alone there. The card owns the keys inside graph sections and robot rows, so it checks those.
  */
 
 /**
@@ -148,15 +150,53 @@ const shared = (card: Settings): void => {
  */
 export function assertConfig(config: unknown): asserts config is Config {
   const card = settings(config, 'Litter-Robot Card');
-  // an empty device is the picker's card before a robot is chosen: the card
-  // says so itself, where an error would hide the editor's preview
-  if (typeof card['device_id'] !== 'string') {
-    throw new Error(
-      'Choose a Litter-Robot: set device_id to the robot’s device.',
-    );
+  const robots = card['robots'];
+  if (robots === undefined) {
+    // An empty device lets the picker open before the first selection.
+    if (typeof card['device_id'] !== 'string')
+      throw new Error(
+        'Choose a Litter-Robot with device_id or list the devices under robots.',
+      );
+    for (const key of ROBOT_TEXTS) text(card, key);
+  } else {
+    if (!Array.isArray(robots) || !robots.length)
+      throw new Error(
+        'The setting robots must be a nonempty list. Give each entry a device_id.',
+      );
+    const misplaced = ROBOT_FIELDS.find((key) => card[key] !== undefined);
+    if (misplaced)
+      throw new Error(`Move ${misplaced} inside the matching entry in robots.`);
+    const ids = new Set<string>();
+    for (const [index, item] of robots.entries()) {
+      const path = `robots[${index}]`;
+      const robot = settings(item, path);
+      const id = robot['device_id'];
+      if (typeof id !== 'string' || !id.trim() || id !== id.trim())
+        throw new Error(`Choose a device_id for ${path}.`);
+      if (ids.has(id))
+        throw new Error(
+          `Choose each Litter-Robot only once. Check ${path}.device_id.`,
+        );
+      ids.add(id);
+      for (const key of Object.keys(robot)) {
+        if (key === 'device_id') continue;
+        const own = ROBOT_CHOICES.find((name) => name === key);
+        if (ROBOT_TEXTS.some((name) => name === key))
+          text(robot, key, `${path}.`);
+        else if (own) choice(robot, own, CONFIG_CHOICES[own], `${path}.`);
+        else if (
+          Object.hasOwn(CONFIG_CHOICES, key) ||
+          Object.hasOwn(CONFIG_SWITCHES, key) ||
+          key === 'stats' ||
+          PET_METRICS.some((metric) => metric === key)
+        )
+          throw new Error(
+            `Move ${path}.${key} to the top level. It applies to the whole card.`,
+          );
+        else throw new Error(`Unknown setting ${path}.${key}.`);
+      }
+    }
   }
-  text(card, 'title');
-  text(card, 'cleaning_entity');
   for (const [key, choices] of Object.entries(CONFIG_CHOICES)) {
     choice(card, key, choices);
   }

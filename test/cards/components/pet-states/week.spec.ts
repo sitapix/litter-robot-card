@@ -1,5 +1,5 @@
 import '@cards/components/pet-states/pet-states';
-import { DAY } from '@delegates/utils/pet-trend';
+import { DAY } from '@common/day';
 import type { HomeAssistant } from '@hass/types';
 import { fixture, waitUntil } from '@open-wc/testing-helpers';
 import { html } from 'lit';
@@ -45,6 +45,8 @@ describe('a pet’s grouped trends', () => {
     expect(
       root.querySelector('.plot')?.getAttribute('aria-valuetext'),
     ).toContain('Visits 1.5 / day 2/7 days');
+    // the chart takes its own drags, so a sheet never pulls from it
+    expect(root.querySelector('.plot[data-own-drag]')).not.toBeNull();
     expect(root.querySelectorAll('.bars rect')).toHaveLength(2);
     expect(root.querySelectorAll('.bars rect[data-zero]')).toHaveLength(1);
     expect(
@@ -211,6 +213,50 @@ describe('a pet’s grouped trends', () => {
     expect(input.value).toBe('');
     expect(readings()).toEqual(['4.00 kg', '15.5 / day']);
     expect(callWS).toHaveBeenCalledTimes(6);
+  });
+
+  it('moves the selection with the keyboard and keeps Escape from the sheet', async () => {
+    const callWS = vi.fn().mockResolvedValue({
+      [visits]: rows([1, 2, 3, 4, 5, 6, 7]),
+    });
+    const { week, root, readings } = await show(callWS);
+    await waitUntil(() => !!root.querySelector('.plot'));
+    const plot = root.querySelector<HTMLElement>('.plot')!;
+    const escaped = vi.fn();
+    week.addEventListener('keydown', escaped);
+    const press = async (key: string) => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      plot.dispatchEvent(event);
+      await week.updateComplete;
+      return event.defaultPrevented;
+    };
+    const index = () => plot.getAttribute('aria-valuenow');
+    expect(await press('End')).toBe(true);
+    expect(index()).toBe('7');
+    expect(readings()).toEqual(['7']);
+    await press('ArrowLeft');
+    expect(index()).toBe('6');
+    expect(root.querySelectorAll('rect[data-selected]')).toHaveLength(1);
+    expect(root.querySelector('.clear')).not.toBeNull();
+    expect(await press('Home')).toBe(true);
+    expect(index()).toBe('0');
+    expect(await press('Enter')).toBe(false);
+    expect(escaped).toHaveBeenCalledTimes(4);
+    await press('ArrowRight');
+    expect(index()).toBe('1');
+    expect(await press('Escape')).toBe(true);
+    expect(index()).toBe('0');
+    expect(root.activeElement).toBe(plot);
+    expect(escaped).toHaveBeenCalledTimes(5);
+    // with no day shown, Escape is the sheet's
+    expect(await press('Escape')).toBe(false);
+    expect(escaped).toHaveBeenCalledTimes(6);
+    expect(callWS).toHaveBeenCalledTimes(1);
   });
 
   it('defers history until opening a cat and shares a batch across cats', async () => {

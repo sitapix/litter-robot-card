@@ -1,22 +1,23 @@
 import { FITTED_IMAGES, ROBOT_IMAGES } from '@cards/robot/assets';
 import { LitterRobotCard } from '@cards/robot/card';
+import type { RobotRow } from '@cards/robot/face';
 import { styles } from '@cards/robot/styles';
 import { resetCardHelpersForTests } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
 import { fixture, waitUntil } from '@open-wc/testing-helpers';
 import { createState } from '@test/hass/test-helpers';
 import { household } from '@test/helpers/registries';
-import type { Config } from '@type/config';
+import type { Config, SingleConfig } from '@type/config';
 import type { DutyReport, PetReport } from '@type/types';
 import type { TemplateResult } from 'lit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { house, ROBOT } from '../../../demo/house';
+import { HALL, house, ROBOT } from '../../../demo/house';
 
 describe('card.ts', () => {
   let card: LitterRobotCard;
   let baseHass: HomeAssistant;
   let mockHass: HomeAssistant;
-  let mockConfig: Config;
+  let mockConfig: SingleConfig;
   let mockDuty: DutyReport;
 
   /**
@@ -109,6 +110,153 @@ describe('card.ts', () => {
     card.hass = mockHass;
   });
 
+  it('lists the pets once and names each robot in activity and stats', async () => {
+    const noon = new Date().setHours(12, 0, 0, 0) / 1000;
+    const callWS = vi.fn().mockResolvedValue({
+      'sensor.laundry_status_code': [
+        { s: 'ccp', lu: noon - 1 },
+        { s: 'rdy', lu: noon + 2 },
+      ],
+      'sensor.ada_visits_today': [
+        { s: '0', lu: noon - 1 },
+        { s: '1', lu: noon + 1 },
+      ],
+      'sensor.hall_status_code': [
+        { s: 'ccp', lu: noon - 1 },
+        { s: 'rdy', lu: noon },
+      ],
+    });
+    card.hass = {
+      ...baseHass,
+      ...house({ count: 2 }),
+      callWS,
+    } as unknown as HomeAssistant;
+    card.setConfig({
+      robots: [
+        { device_id: ROBOT, title: 'Upstairs' },
+        { device_id: HALL, title: 'Downstairs', color: 'black' },
+      ],
+      details: 'expanded',
+      stats: ['waste_drawer'],
+    });
+    const host = await fixture('<div></div>');
+    host.append(card);
+    await card.updateComplete;
+    const root = card.shadowRoot!;
+    const rows = root.querySelectorAll('litter-robot-row');
+    expect(
+      [...rows].map(
+        (row) => row.shadowRoot!.querySelector('.card-title')!.textContent,
+      ),
+    ).toEqual(['Upstairs', 'Downstairs']);
+    expect(rows[1]!.shadowRoot!.querySelector('img')!.getAttribute('src')).toBe(
+      ROBOT_IMAGES['lr4-black'],
+    );
+    expect(root.querySelectorAll('litter-robot-pet-states')).toHaveLength(1);
+    expect(root.querySelectorAll('litter-robot-stats')).toHaveLength(2);
+    expect(root.textContent).toContain('Upstairs · Stats');
+    expect(root.textContent).toContain('Downstairs · Stats');
+    const log = root.querySelector('litter-robot-visit-log')!;
+    await waitUntil(
+      () => log.shadowRoot!.querySelectorAll('.visit').length === 3,
+    );
+    expect(
+      [...log.shadowRoot!.querySelectorAll('.visit-name')].map((el) =>
+        el.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Upstairs · Cycle completed',
+      'Ada',
+      'Downstairs · Cycle completed',
+    ]);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(callWS.mock.calls[0]![0].entity_ids).toEqual([
+      'sensor.ada_visits_today',
+      'sensor.bo_visits_today',
+      'sensor.laundry_status_code',
+      'sensor.hall_status_code',
+    ]);
+
+    card.setConfig({ device_id: ROBOT });
+    await card.updateComplete;
+    expect(root.querySelector('litter-robot-row')).toBeNull();
+    expect(root.querySelector('.hero')).not.toBeNull();
+    expect(root.querySelector('litter-robot-status-panel')).not.toBeNull();
+  });
+
+  it('uses a single robot’s normal face and name for a one-entry YAML list', async () => {
+    card.hass = {
+      ...baseHass,
+      ...house({ count: 3 }),
+    } as unknown as HomeAssistant;
+    card.setConfig({ robots: [{ device_id: HALL, title: 'Hallway' }] });
+    const host = await fixture('<div></div>');
+    host.append(card);
+    await card.updateComplete;
+    const root = card.shadowRoot!;
+    expect(root.querySelector('.hero .card-title')!.textContent).toBe(
+      'Hallway',
+    );
+    expect(root.querySelector('litter-robot-row')).toBeNull();
+    expect(root.querySelector('litter-robot-status-panel')).not.toBeNull();
+  });
+
+  it('redraws only the row whose robot changed', async () => {
+    const home = house({ count: 2 });
+    const hass = { ...baseHass, ...home } as unknown as HomeAssistant;
+    card.hass = hass;
+    card.setConfig({ robots: [{ device_id: ROBOT }, { device_id: HALL }] });
+    const host = await fixture('<div></div>');
+    host.append(card);
+    await card.updateComplete;
+    const rows = [
+      ...card.shadowRoot!.querySelectorAll<RobotRow>('litter-robot-row'),
+    ];
+    const drawn = rows.map((row) => vi.spyOn(row, 'render'));
+    const status = 'sensor.hall_status_code';
+    card.hass = {
+      ...hass,
+      states: {
+        ...hass.states,
+        [status]: { ...hass.states[status]!, state: 'ccp' },
+      },
+    };
+    await card.updateComplete;
+    await Promise.all(rows.map((row) => row.updateComplete));
+    expect(drawn.map((spy) => spy.mock.calls.length)).toEqual([0, 1]);
+  });
+
+  it('keeps the second robot usable when the first disappears', async () => {
+    card.hass = {
+      ...baseHass,
+      ...house({ count: 2 }),
+    } as unknown as HomeAssistant;
+    const config = {
+      robots: [
+        { device_id: 'missing', title: 'Upstairs' },
+        { device_id: HALL },
+      ],
+      show_actions: true,
+    };
+    card.setConfig({ ...config, details: 'expanded' });
+    const host = await fixture('<div></div>');
+    host.append(card);
+    await card.updateComplete;
+    const root = card.shadowRoot!;
+    const rows = root.querySelectorAll('litter-robot-row');
+    expect(
+      rows[0]!.shadowRoot!.querySelector('.missing')!.textContent,
+    ).toContain('Upstairs');
+    expect(
+      rows[1]!.shadowRoot!.querySelector('litter-robot-status-panel'),
+    ).not.toBeNull();
+    expect(root.querySelector('litter-robot-pet-states')).not.toBeNull();
+    card.setConfig({ ...config, layout: 'compact' });
+    await card.updateComplete;
+    expect(root.querySelector('.details')).toBeNull();
+    expect(root.querySelectorAll('litter-robot-row')).toHaveLength(2);
+  });
+
   describe('setConfig', () => {
     it('should set the configuration', () => {
       const config: Config = { device_id: 'lr-2' };
@@ -125,7 +273,7 @@ describe('card.ts', () => {
 
   describe('hass property setter', () => {
     it('works the robot out from its registered entities', () => {
-      expect(card['_snapshot'].duty).to.include({
+      expect(card['_snapshot'].robots[0]?.duty).to.include({
         name: 'Living Room LR',
         reset: 'button.lr_reset',
         status: 'sensor.lr_status',
@@ -133,10 +281,10 @@ describe('card.ts', () => {
     });
 
     it('keeps the same duty report when new registries hold the same robot', () => {
-      const first = card['_snapshot'].duty;
+      const first = card['_snapshot'].robots[0]?.duty;
       expect(first).to.exist;
       card.hass = registered();
-      expect(card['_snapshot'].duty).to.equal(first);
+      expect(card['_snapshot'].robots[0]?.duty).to.equal(first);
     });
   });
 
@@ -706,7 +854,7 @@ describe('card.ts', () => {
       const render = async (
         duty: Partial<DutyReport>,
         states: Record<string, string>,
-        config: Partial<Config> = {},
+        config: Partial<SingleConfig> = {},
       ) => {
         card.setConfig({ ...mockConfig, ...config });
         const template = mockHass.states['sensor.lr_status']!;
@@ -1332,6 +1480,13 @@ describe('card.ts', () => {
       expect(card.getCardSize()).to.equal(4);
       card.setConfig({ device_id: 'lr-1', layout: 'compact' });
       expect(card.getCardSize()).to.equal(2);
+      const robots = [{ device_id: 'lr-1' }, { device_id: 'lr-2' }];
+      card.setConfig({ robots });
+      expect(card.getCardSize()).to.equal(7);
+      card.setConfig({ robots, details: 'expanded', show_actions: true });
+      expect(card.getCardSize()).to.equal(14);
+      card.setConfig({ robots, layout: 'compact' });
+      expect(card.getCardSize()).to.equal(6);
       card.setConfig({
         device_id: 'lr-1',
         layout: 'compact',

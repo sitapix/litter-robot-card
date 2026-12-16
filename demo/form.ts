@@ -1,13 +1,17 @@
 import { choiceOptions } from '../src/cards/editors/choice-fields';
 import { localizedOptions } from '../src/cards/editors/select-options';
 import { TRANSLATED_LANGUAGES } from '../src/common/localize';
-import { DEFAULT_MODEL, MODEL_LABELS } from '../src/common/robot-model';
+import { MODEL_LABELS } from '../src/common/robot-model';
+import { STAT_ITEMS } from '../src/types/config';
 import {
-  DEFAULT_GRAPH_PRESENTATION,
-  PET_METRICS,
-  STAT_ITEMS,
-} from '../src/types/config';
-import { canFitHopper, type Model } from './house';
+  type DemoDraft,
+  edit,
+  FIELDS,
+  held,
+  hopperChoices,
+  newDraft,
+} from './draft';
+import type { Model } from './house';
 import { addSwatches } from './theme';
 
 type Control = HTMLInputElement | HTMLSelectElement;
@@ -45,6 +49,14 @@ for (const { value, label } of localizedOptions(STAT_ITEMS, 'editor.stats')) {
     name: 'stats',
     value,
   });
+  // Keep the chips in place, but read checked stats in selection order,
+  // just as Home Assistant's ordered picker saves them.
+  box.addEventListener('input', () => {
+    if (!box.checked) return;
+    const stats = controls('stats');
+    stats.splice(stats.indexOf(box), 1);
+    stats.push(box);
+  });
   chip.dataset['stat'] = value;
   chip.append(
     box,
@@ -67,19 +79,17 @@ for (const element of form.elements) {
   }
 }
 
+/**
+ * The form's controls for a field.
+ * @param {string} name - The field
+ * @returns {Control[]} Its controls, none for a name the form lacks
+ */
 export const controls = (name: string): Control[] => byName.get(name) ?? [];
 
-export const settingNames = new Set(
-  Array.from(
-    form.querySelectorAll<HTMLElement>('[data-setting]'),
-    (part) => part.dataset['setting']!,
-  ),
-);
-
 /**
- * What the form holds under a name, as the address writes it: the choice
- * made, the boxes ticked, or a switch's value when on and its `data-off`
- * value when off.
+ * What the form's controls hold under a name, as the shared link writes it:
+ * the choice made, the boxes ticked, or a switch's value when on and its
+ * `data-off` value when off.
  * @param {string} name - The name
  * @returns {string} Its value
  */
@@ -102,8 +112,9 @@ export const read = (name: string): string => {
 };
 
 /**
- * Sets what the form holds under a name; a value it does not offer, as from
- * an old address, leaves it as it was.
+ * Sets what the form's controls hold under a name. A value they do not
+ * offer leaves them as they were. This changes the controls only: the draft
+ * hears of it through {@link report}.
  * @param {string} name - The name
  * @param {string} value - Its value, as {@link read} gives it
  */
@@ -111,7 +122,10 @@ export const write = (name: string, value: string): void => {
   const all = controls(name);
   const [first] = all;
   if (first instanceof HTMLSelectElement) {
-    if (Array.from(first.options).some((option) => option.value === value)) {
+    if (
+      first.value !== value &&
+      Array.from(first.options).some((option) => option.value === value)
+    ) {
       first.value = value;
     }
   } else if (first?.type === 'radio') {
@@ -119,50 +133,57 @@ export const write = (name: string, value: string): void => {
     if (chosen) (chosen as HTMLInputElement).checked = true;
   } else if (first?.type === 'checkbox') {
     const on = value.split(',');
+    if (name === 'stats')
+      all.sort((a, b) => on.indexOf(a.value) - on.indexOf(b.value));
     for (const input of all as HTMLInputElement[]) {
       input.checked = on.includes(input.value);
     }
-  } else if (first) {
+  } else if (first && first.value !== value) {
+    // an unchanged value leaves the caret where the visitor is typing
     first.value = value;
   }
 };
 
-// The same refill warning comes from different readings on the LR4 and LR5.
-export const hopperChoices = (previous = read('hopper')): void => {
-  const model = read('model') as Model;
-  if (!canFitHopper(model)) return;
-  const lr4 = model === 'lr4';
-  const ready = lr4 ? 'enabled' : 'ready';
-  const refill = lr4 ? 'empty' : 'litter_low';
+/** Offer the hopper states of the model shown. A model without a hopper hides the row. */
+const offerHopper = (model: Model): void => {
+  const choices = hopperChoices(model);
   const hopper = controls('hopper')[0] as HTMLSelectElement;
+  const offered = Array.from(hopper.options, (option) => option.value);
+  if (
+    !choices.length ||
+    choices.map(({ value }) => value).join() === offered.join()
+  )
+    return;
   hopper.replaceChildren();
-  fill('hopper', [
-    { value: '', label: 'Not fitted' },
-    { value: ready, label: lr4 ? 'Enabled' : 'Ready' },
-    { value: refill, label: lr4 ? 'Empty' : 'Litter low' },
-    ...(lr4
-      ? [{ value: 'motor_fault_short', label: 'Motor fault' }]
-      : [
-          { value: 'jammed', label: 'Jammed' },
-          { value: 'offline', label: 'Offline' },
-        ]),
-    { value: 'disabled', label: 'Disabled' },
-  ]);
-  if (['enabled', 'ready'].includes(previous)) write('hopper', ready);
-  else if (['empty', 'litter_low'].includes(previous)) write('hopper', refill);
-  else write('hopper', previous);
+  fill('hopper', choices);
 };
 
-write('model', DEFAULT_MODEL);
-for (const metric of PET_METRICS) write(metric, DEFAULT_GRAPH_PRESENTATION);
-
-// the visitor's own theme, unless the address says otherwise
-write(
-  'theme',
+let shown = newDraft(
   matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
 );
 
-/** What the form holds before anything is chosen: the address leaves it out. */
-export const initial = new Map(
-  [...byName.keys()].map((name) => [name, read(name)]),
-);
+/**
+ * The demo draft the form shows.
+ * @returns {DemoDraft} The current draft
+ */
+export const draft = (): DemoDraft => shown;
+
+/**
+ * Makes a draft the current one and shows it in the controls: each field's
+ * value as the draft holds it for the card and robot row being edited.
+ * @param {DemoDraft} next - The draft to show
+ */
+export const show = (next: DemoDraft): void => {
+  shown = next;
+  offerHopper(held(next, 'model') as Model);
+  for (const name of Object.keys(FIELDS)) write(name, held(next, name));
+};
+
+/**
+ * Reports an edit made in the controls to the draft, then shows the draft.
+ * @param {string} name - The field the visitor changed
+ */
+export const report = (name: string): void =>
+  show(edit(shown, name, read(name)));
+
+show(shown);

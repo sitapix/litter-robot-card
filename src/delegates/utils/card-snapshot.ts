@@ -1,5 +1,6 @@
 import { switchOf } from '@/config/choice';
-import { viewOf } from '@/config/view';
+import { singleRobot } from '@/config/normalize';
+import { type RobotView, rowConfig, viewOf } from '@/config/view';
 import type { DutyReport, PetReport } from '@/types/types';
 import { dutyEntityIds } from '@common/duty-entities';
 import { viewerLanguage } from '@common/frontend-hass';
@@ -11,6 +12,8 @@ import {
   PET_METRICS,
   type PetConfig,
   type PetMetric,
+  type RobotConfig,
+  type SingleConfig,
 } from '@type/config';
 import equal from 'fast-deep-equal';
 import {
@@ -20,7 +23,7 @@ import {
   plottedSensors,
 } from './graph-config';
 import { herdKitties } from './herd-kitties';
-import { scoopDroppings } from './scoop-droppings';
+import { robotNames, scoopDroppings } from './scoop-droppings';
 
 /** What the pet card reads from Home Assistant's registries. */
 export interface PetSnapshot {
@@ -40,13 +43,34 @@ export interface PetSnapshot {
   watched: (string | null | undefined)[];
 }
 
-/** What the robot card reads from Home Assistant's registries. */
-export interface RobotSnapshot extends PetSnapshot {
-  /** The robot's entities; none when its device is not found */
-  duty?: DutyReport;
+/**
+ * What one robot on the card draws from. A card of one robot has one
+ * reading, drawn as the whole face. A grouped card has one for each row.
+ */
+export interface RobotReading {
+  /** The robot's name on this card, told apart from the other rows' */
+  name: string;
+
+  /** The robot's own settings with the card's shared ones, as its face reads them */
+  config: SingleConfig;
+
+  /** How the face is arranged, the same for every robot on the card */
+  view: RobotView;
+
+  /** The robot's entities, or nothing while its device is missing */
+  duty: DutyReport | undefined;
 
   /** The stats in the details, with the robot's entity for each */
   stats: StatSlot[];
+
+  /** Every entity the robot's face reads */
+  watched: PetSnapshot['watched'];
+}
+
+/** What the robot card reads from Home Assistant's registries. */
+export interface RobotSnapshot extends PetSnapshot {
+  /** One reading for each robot on the card, in the card's order */
+  robots: RobotReading[];
 }
 
 /**
@@ -89,6 +113,8 @@ export const editorHassChanged = (
  */
 const kept = <T>(previous: T | undefined, next: T): T =>
   previous !== undefined && equal(previous, next) ? previous : next;
+
+const title = (config: SingleConfig): string => config.title?.trim() ?? '';
 
 /** Only automatic trends can follow the pet list's name order. An explicit
  * list keeps its own order, and a collapsed trend needs its own heading. */
@@ -162,9 +188,9 @@ export const petSnapshot = (
 };
 
 /**
- * Works out what the robot card shows: the robot's entities, the household's
- * pets where the card has room for them, the sensors its graphs plot and its
- * stats. As {@link petSnapshot}, it is asked again only when the registries
+ * Works out what the robot card shows: a reading for each of its robots, the
+ * household's pets where the card has room for them and the sensors its
+ * graphs plot. As {@link petSnapshot}, it is asked again only when the registries
  * change, and keeps the identity of each part that did not.
  * @param {HomeAssistant} hass - The Home Assistant instance
  * @param {Config} config - The card config
@@ -176,37 +202,60 @@ export const robotSnapshot = (
   config: Config,
   previous?: RobotSnapshot,
 ): RobotSnapshot => {
-  const duty = kept(previous?.duty, scoopDroppings(hass, config));
+  // a list of one robot is a single card, however it reached here
+  const card = singleRobot(config);
+  const view = viewOf(card);
+  const names = card.robots && view.rows && robotNames(hass, card.robots);
+  const sources: RobotConfig[] =
+    card.robots && view.rows ? card.robots : [card as SingleConfig];
+  const robots = kept(
+    previous?.robots,
+    sources.map((robot): RobotReading => {
+      const old = previous?.robots.find(
+        (reading) => reading.config.device_id === robot.device_id,
+      );
+      const settings = names
+        ? rowConfig(card, robot, names.get(robot.device_id)!.full)
+        : (card as SingleConfig);
+      const report = scoopDroppings(hass, settings);
+      // A pet device ID in a list should never draw a robot picture.
+      const found = !names || (report && dutyEntityIds(report).length > 0);
+      const duty = kept(old?.duty, found ? report : undefined);
+      return kept(old, {
+        name: title(settings) || (duty?.name ?? ''),
+        config: settings,
+        view,
+        duty,
+        stats: kept(old?.stats, duty ? resolveStatSlots(card, duty) : []),
+        watched: [
+          ...(duty ? dutyEntityIds(duty) : []),
+          settings.cleaning_entity,
+        ],
+      });
+    }),
+  );
   // the compact layout shows no pets; without `show_pets` only a graph still
   // needs them, for its sensors and avatars
   const wantsPets =
-    !!duty &&
-    !viewOf(config).compact &&
-    (switchOf(config, 'show_pets') ||
-      PET_METRICS.some(
-        (metric) => graphPresentation(config[metric]) !== 'off',
-      ));
+    robots.some((robot) => robot.duty) &&
+    view.details &&
+    (switchOf(card, 'show_pets') ||
+      PET_METRICS.some((metric) => graphPresentation(card[metric]) !== 'off'));
   const pets = kept(previous?.pets, wantsPets ? herdKitties(hass) : []);
   const history = historyFor(
     hass,
-    wantsPets ? config : undefined,
+    wantsPets ? card : undefined,
     pets,
     previous,
-    switchOf(config, 'show_pets'),
-  );
-  const stats = kept(
-    previous?.stats,
-    duty ? resolveStatSlots(config, duty) : [],
+    switchOf(card, 'show_pets'),
   );
   return kept(previous, {
-    ...(duty && { duty }),
+    robots,
     pets,
     ...history,
-    stats,
     watched: [
-      ...(duty ? dutyEntityIds(duty) : []),
+      ...robots.flatMap((robot) => robot.watched),
       ...petEntities(pets, history.plotted),
-      config.cleaning_entity,
     ],
   });
 };

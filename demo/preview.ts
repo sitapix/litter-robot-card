@@ -2,10 +2,17 @@ import equal from 'fast-deep-equal';
 import { scoopDroppings } from '../src/delegates/utils/scoop-droppings';
 import type { HomeAssistant } from '../src/hass/types';
 import type { DutyReport } from '../src/types/types';
+import {
+  held,
+  houseOptions,
+  kindOf,
+  previewRobots,
+  type RobotValues,
+  settle,
+} from './draft';
 import { labels, updateFields } from './fields';
-import { initial, read, write } from './form';
-import { drawerStatus, Home } from './home';
-import { canFitHopper, type Model, ROBOT } from './house';
+import { draft, show } from './form';
+import { Home, type RobotSimulator } from './home';
 import type { DemoSettings } from './settings';
 import { paint } from './theme';
 
@@ -15,100 +22,120 @@ type CardElement = HTMLElement & {
 };
 const frame = document.querySelector<HTMLElement>('#frame')!;
 
-const houseOptions = () => {
-  const model = read('model') as Model;
-  return {
-    model,
-    hopper: canFitHopper(model) && !!read('hopper'),
-    diagnostics: true,
-    dark: read('theme') === 'dark',
-  };
+/** Scroll just the card preview. Keep the settings in reach on phones. */
+const showSelectedRow = (card: HTMLElement) => {
+  const now = draft();
+  if (!card.isConnected || kindOf(now) !== 'group') return;
+  const scene = frame.parentElement!;
+  const row =
+    card.shadowRoot?.querySelectorAll('litter-robot-row')[
+      previewRobots(now).findIndex((item) => item.editing)
+    ];
+  if (!row) {
+    scene.scrollTop = 0;
+    return;
+  }
+  const bounds = scene.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (box.top < bounds.top || box.height > bounds.height)
+    scene.scrollTop += box.top - bounds.top - 8;
+  else if (box.bottom > bounds.bottom)
+    scene.scrollTop += box.bottom - bounds.bottom + 8;
 };
 
-/** Keep the drawer slider and status in agreement after a change or reload. */
-const syncDrawer = (model: Model, changed?: string): void => {
-  const status = read('status');
-  if (!['rdy', 'df1', 'df2', 'dfs'].includes(status)) return;
-  const examples: Record<string, string> = {
-    rdy: initial.get('waste')!,
-    df1: '85',
-    df2: '95',
-    dfs: '100',
-  };
-  const picked = changed === 'status' || (!changed && status !== 'rdy');
-  if (picked && drawerStatus(Number(read('waste')), model) !== status)
-    write('waste', examples[status]!);
-  write('status', drawerStatus(Number(read('waste')), model));
-};
-
+/** Gives a simulated robot the readings its preview robot holds. */
 const updateReadings = (
-  home: Home,
-  model: Model,
+  robot: RobotSimulator,
   duty: DutyReport,
+  values: RobotValues,
   changed?: string,
+  statusChanged = false,
 ): void => {
-  if (!changed || changed === 'filter_due' || changed === 'model') {
-    home.set({
+  const value = (name: keyof RobotValues) => values[name];
+  if (
+    !changed ||
+    changed === 'filter_due' ||
+    changed === 'model' ||
+    changed === 'robots'
+  ) {
+    robot.set({
       next_filter_replacement: new Date(
-        Date.now() + (read('filter_due') === 'true' ? -1 : 14) * 86_400_000,
+        Date.now() + (value('filter_due') === 'true' ? -1 : 14) * 86_400_000,
       ).toISOString(),
     });
   }
-  const status = read('status');
-  syncDrawer(model, changed);
-  labels();
-  if (!changed || changed === 'status' || status !== read('status')) {
-    home.settle();
-  }
-  // Some robots can only report that they are offline through their status.
-  // Reapply it when changing models, even if the chosen state hasn't changed.
-  const current = read('status');
-  if (current === 'sleeping' && home.read('sleeping') !== 'on') {
+  if (statusChanged || changed === 'status') robot.settle();
+  const current = value('status');
+  if (current === 'sleeping' && robot.read('sleeping') !== 'on') {
     const end = new Date();
     end.setHours(end.getHours() + 2, 0, 0, 0);
-    home.set({ sleep_mode_end_time: end.toISOString() });
+    robot.set({ sleep_mode_end_time: end.toISOString() });
   }
-  home.set({
-    power_status: read('power_warning') === 'true' ? 'off' : 'on',
-    laser_dirty: read('laser_dirty') === 'true' ? 'on' : 'off',
+  robot.set({
+    power_status: value('power_warning') === 'true' ? 'off' : 'on',
+    laser_dirty: value('laser_dirty') === 'true' ? 'on' : 'off',
     online: current === 'offline' ? 'off' : 'on',
     sleeping: current === 'sleeping' ? 'on' : 'off',
     status_code:
       current === 'sleeping' || (current === 'offline' && duty.online)
         ? 'rdy'
         : current,
-    litter_level: read('litter'),
-    waste_drawer: read('waste'),
-    hopper_status: read('hopper'),
-    hopper_connected: read('hopper') === 'disabled' ? 'off' : 'on',
+    litter_level: value('litter'),
+    waste_drawer: value('waste'),
+    hopper_status: value('hopper'),
+    hopper_connected: value('hopper') === 'disabled' ? 'off' : 'on',
   });
 };
 
 /** Keep the same card and household through edits to their settings. */
 export const createPreview = () => {
-  let built = houseOptions();
+  let built = houseOptions(draft());
   const home = new Home(built);
   let card: CardElement | undefined;
-  const report = () =>
-    scoopDroppings(home.hass() as HomeAssistant, { device_id: ROBOT })!;
-  let duty = report();
+  const reports = () => {
+    const hass = home.hass() as HomeAssistant;
+    return previewRobots(draft()).map(
+      ({ robot }) => scoopDroppings(hass, { device_id: robot })!,
+    );
+  };
+  let robots = reports();
   home.changed = (hass) => {
     if (card) card.hass = hass;
   };
 
   const update = (changed?: string): DemoSettings => {
-    home.language = read('language') || 'en';
-    const options = houseOptions();
-    if (!equal(options, built)) {
+    const before = draft();
+    show(settle(before, changed));
+    const now = draft();
+    home.language = held(now, 'language') || 'en';
+    const multiple = kindOf(now) === 'group';
+    const statusChanged = held(now, 'status') !== held(before, 'status');
+    labels(now);
+    const options = houseOptions(now);
+    const rebuilt = !equal(options, built);
+    if (rebuilt) {
       built = options;
       home.rebuild(options);
-      duty = report();
     }
+    if (rebuilt || changed === 'robots' || changed === 'card')
+      robots = reports();
 
-    const settings = updateFields(options.model, duty);
-    paint(read('theme'), read('accent'));
-    frame.style.setProperty('--column', `${read('width')}px`);
-    updateReadings(home, options.model, duty, changed);
+    const settings = updateFields(now, robots);
+    paint(held(now, 'theme'), held(now, 'accent'));
+    frame.style.setProperty('--column', `${held(now, 'width')}px`);
+    // The robot being edited takes the edit. The others only need their
+    // readings again after the household was rebuilt or the list changed.
+    previewRobots(now).forEach((row, index) => {
+      if (row.editing || !changed || rebuilt || changed === 'robots') {
+        updateReadings(
+          home.device(row.robot)!,
+          robots[index]!,
+          row.values,
+          row.editing ? changed : 'robots',
+          row.editing && statusChanged,
+        );
+      }
+    });
     const { tag } = settings;
     const current =
       card?.localName === tag
@@ -119,6 +146,13 @@ export const createPreview = () => {
     if (card !== current) {
       card = current;
       frame.replaceChildren(card);
+    }
+    if (
+      multiple &&
+      (!changed || ['robots', 'model', 'edit', 'card'].includes(changed))
+    ) {
+      // Read the rows once their nested components have rendered too.
+      requestAnimationFrame(() => showSelectedRow(current));
     }
     return settings;
   };

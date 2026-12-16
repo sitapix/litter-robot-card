@@ -1,10 +1,10 @@
 import { ROOMY } from '@cards/components/breakpoints';
-import { controlSymbol } from '@cards/components/control-symbol';
-import { controlsEntityStyles } from '@cards/components/controls/controls-entity-styles';
 import type { SheetContent } from '@cards/components/controls/controls-sheet';
+import {
+  PanelFrame,
+  panelFrameStyles,
+} from '@cards/components/controls/panel-frame';
 import { LocalizedElement } from '@cards/components/localized-element';
-import { localize } from '@common/localize';
-import { fireEvent } from '@hass/common/dom/fire_event';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
@@ -15,7 +15,7 @@ export class LitterRobotActivityPanel
   implements SheetContent
 {
   static override readonly styles = [
-    controlsEntityStyles,
+    panelFrameStyles,
     css`
       :host {
         --_lr-inset: var(--_lr-space-edge);
@@ -39,42 +39,14 @@ export class LitterRobotActivityPanel
   @property({ attribute: false })
   heading = '';
 
-  protected override firstUpdated(): void {
-    this.renderRoot
-      .querySelector<HTMLButtonElement>('.panel-close')
-      ?.focus({ preventScroll: true });
-  }
-
-  get scroller(): HTMLElement | null {
-    return this.renderRoot.querySelector('.controls-rows');
-  }
-
-  get list(): HTMLElement | null {
-    return this.renderRoot.querySelector('.controls-list');
-  }
+  /** The panel's heading, close button and scrolling list. */
+  readonly frame = new PanelFrame(this);
 
   override render() {
-    return html`<div class="controls-view">
-      <header class="panel-heading">
-        <h2>${this.heading}</h2>
-        <button
-          type="button"
-          class="controls-button panel-close"
-          aria-label=${localize('controls.close')}
-          @click=${() => fireEvent(this, 'close-controls')}
-        >
-          <span>${controlSymbol('close', 17)}</span>
-        </button>
-      </header>
-      <div class="controls-rows" @scroll=${this._scroll}>
-        <div class="controls-list"><slot></slot></div>
-      </div>
-    </div>`;
-  }
-
-  private _scroll(event: Event): void {
-    const rows = event.currentTarget as HTMLElement;
-    rows.parentElement?.toggleAttribute('data-scrolled', rows.scrollTop > 0);
+    return this.frame.render({
+      heading: this.heading,
+      rows: html`<slot></slot>`,
+    });
   }
 }
 

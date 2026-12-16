@@ -1,10 +1,10 @@
 import type { PetReport } from '@/types/types';
-import { calendarDay } from '@common/day';
+import { calendarDay, DAY } from '@common/day';
 import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { memo } from '@common/memo';
+import { type ChartPointer, WeekCursor } from '@common/week-cursor';
 import type { petWeek } from '@delegates/utils/pet-history';
-import { DAY, type HistoryLength, pageEnd } from '@delegates/utils/pet-trend';
 import type { HomeAssistant } from '@hass/types';
 import type { PetMetric } from '@type/config';
 import { html, nothing } from 'lit';
@@ -13,17 +13,10 @@ import { guard } from 'lit/directives/guard.js';
 import { controlSymbol } from '../control-symbol';
 import { HassElement } from '../hass-element';
 import { petHistory } from './history';
-import { Scrub } from './scrub';
 import { tile, visitBars, weightLine } from './trend-tiles';
 import { chartStyles } from './week-styles';
 
 const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
-
-// The sheet also listens for touch pulls independently of pointer capture.
-const chartTouch = {
-  passive: true,
-  handleEvent: (event: TouchEvent) => event.stopPropagation(),
-};
 
 function formats(language: string | undefined) {
   const date = { month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
@@ -47,18 +40,9 @@ export class PetWeek extends HassElement {
   @property({ attribute: false }) active = false;
   @property() unit = '';
   @property() name = '';
-  @state() private _length: HistoryLength = 7;
-  @state() private _before: number | undefined;
-  @state() private _day: number | undefined;
-  @state() private _preview: number | undefined;
-
-  private readonly _scrub = new Scrub(
-    (day) => {
-      this._preview = day;
-    },
-    (day, toggle) =>
-      this._select(toggle && day === this._day ? undefined : day),
-  );
+  /** Decides the page, the selected day and the preview. */
+  private readonly _cursor = new WeekCursor();
+  @state() private _view = this._cursor.view;
 
   private get _today() {
     return calendarDay(Date.now(), recorderTimeZone(this.hass));
@@ -69,8 +53,8 @@ export class PetWeek extends HassElement {
       ? {
           pet: this.pet,
           trends: this.trends,
-          length: this._length,
-          before: this._before ?? this._today,
+          length: this._view.length,
+          before: this._cursor.end(this._today),
         }
       : undefined,
   );
@@ -80,109 +64,136 @@ export class PetWeek extends HassElement {
   }
 
   private readonly _outside = (event: PointerEvent) => {
-    if (!event.composedPath().includes(this)) this._select();
+    if (!event.composedPath().includes(this)) this._clear();
   };
 
-  private _select(day?: number) {
-    this._scrub.cancel();
-    if (day === this._day) return;
-    if (day === undefined) {
+  /** Takes up what the cursor decided, and listens outside while a day is selected. */
+  private _sync() {
+    const view = this._cursor.view;
+    if (view.day === undefined && this._view.day !== undefined) {
       this.ownerDocument.removeEventListener(
         'pointerdown',
         this._outside,
         true,
       );
-    } else if (this._day === undefined) {
+    } else if (view.day !== undefined && this._view.day === undefined) {
       this.ownerDocument.addEventListener('pointerdown', this._outside, true);
     }
-    this._day = day;
+    this._view = view;
+  }
+
+  private _clear() {
+    this._cursor.clear();
+    this._sync();
   }
 
   protected override willUpdate() {
-    if (!this.active) this._select();
+    if (!this.active) this._clear();
   }
 
   override disconnectedCallback() {
-    this._select();
+    this._clear();
     super.disconnectedCallback();
   }
 
-  private _navigate(before: number, day?: number) {
-    this._before = before >= this._today ? undefined : before;
-    this._select(day);
+  private _turn(by: -1 | 1) {
+    this._cursor.turn(by, this._today);
+    this._sync();
   }
 
-  private _range(length: HistoryLength) {
-    if (length === this._length) return this._select();
-    const today = this._today;
-    const anchor = this._day ?? (this._before ?? today) - DAY;
-    this._length = length;
-    this._navigate(pageEnd(today, length, anchor), this._day);
+  private _range(length: 7 | 30) {
+    this._cursor.range(length, this._today);
+    this._sync();
   }
 
   private _pick(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    if (!input.value) return this._select();
-    const day = input.valueAsNumber;
-    if (!Number.isFinite(day) || day >= this._today) return;
-    const end = this._before ?? this._today;
-    const inside = day < end && day >= end - this._length * DAY;
-    this._navigate(inside ? end : pageEnd(this._today, this._length, day), day);
+    this._cursor.pick(
+      input.value ? input.valueAsNumber : undefined,
+      this._today,
+    );
+    this._sync();
   }
 
-  private _clear() {
-    this._select();
+  private _clearAndFocus() {
+    this._clear();
+    this._focusCharts();
+  }
+
+  private _focusCharts() {
     const target =
       this.renderRoot.querySelector<HTMLElement>('.plot') ??
       this.renderRoot.querySelector('input');
     target?.focus({ preventScroll: true });
   }
 
-  private _keys(event: KeyboardEvent, days: number[], index: number) {
-    let next = index;
-    const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
-    switch (event.key) {
-      case 'Escape':
-        if (index < 0) return;
-        event.stopPropagation();
-        event.preventDefault();
-        this._clear();
-        return;
-      case 'Home':
-        next = -1;
-        break;
-      case 'End':
-        next = days.length - 1;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        next += event.key === forward ? 1 : -1;
-        break;
-      case 'ArrowUp':
-        next++;
-        break;
-      case 'ArrowDown':
-        next--;
-        break;
-      default:
-        return;
-    }
+  /** Reduces a pointer to numbers; the tile is measured only when asked for. */
+  private _pointer(event: PointerEvent, measure: boolean): ChartPointer {
+    const rect = measure
+      ? (event.target as Element).closest('.tile')?.getBoundingClientRect()
+      : undefined;
+    return {
+      id: event.pointerId,
+      x: event.clientX,
+      tile: rect && {
+        left: rect.left,
+        width: rect.width,
+        rtl: (event.currentTarget as HTMLElement).matches(':dir(rtl)'),
+      },
+    };
+  }
+
+  private _press(event: PointerEvent, days: number[]) {
+    if (event.button !== 0 || !event.isPrimary) return;
+    if (!this._cursor.press(this._pointer(event, true), days)) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this._sync();
+  }
+
+  private _move(event: PointerEvent, days: number[]) {
+    const hover = event.pointerType === 'mouse' && !event.buttons;
+    this._cursor.move({ ...this._pointer(event, hover), hover }, days);
+    this._sync();
+  }
+
+  private _release(event: PointerEvent, days: number[]) {
+    this._cursor.release(this._pointer(event, false), days);
+    this._sync();
+  }
+
+  private _cancel() {
+    this._cursor.cancel();
+    this._sync();
+  }
+
+  private _leave() {
+    this._cursor.leave();
+    this._sync();
+  }
+
+  private _keys(event: KeyboardEvent, days: number[]) {
+    const taken = this._cursor.key(event.key, days, this.matches(':dir(rtl)'));
+    if (!taken) return;
     event.preventDefault();
-    this._select(days[Math.max(-1, Math.min(next, days.length - 1))]);
+    this._sync();
+    if (taken !== 'clear') return;
+    // Escape cleared a day: the sheet stays open and the charts keep focus.
+    event.stopPropagation();
+    this._focusCharts();
   }
 
   private _toolbar(range: string) {
     const today = this._today;
-    const before = this._before ?? today;
-    const days = this._length;
+    const before = this._cursor.end(today);
+    const days = this._view.length;
     return html`<div class="period">
       <div class="pager">
         <button class="previous" aria-label=${localize('week.previous', { days })}
-          @click=${() => this._navigate(before - days * DAY)}>${controlSymbol('chevron', 13)}</button>
+          @click=${() => this._turn(-1)}>${controlSymbol('chevron', 13)}</button>
         <strong aria-live="polite">${range.replace(/\s*–\s*/g, '–')}</strong>
         <button class="next" aria-label=${localize('week.next', { days })}
           ?disabled=${before >= today}
-          @click=${() => this._navigate(before + days * DAY)}>${controlSymbol('chevron', 13)}</button>
+          @click=${() => this._turn(1)}>${controlSymbol('chevron', 13)}</button>
       </div>
       <div class="tools">
         <div class="ranges">${([7, 30] as const).map(
@@ -196,7 +207,7 @@ export class PetWeek extends HassElement {
             <path d="M7 2v5m10-5v5M3 10h18M8 14h1m4 0h3m-8 3.5h1"/>
           </svg>
           <input type="date" aria-label=${localize('week.pick')} max=${iso(today - DAY)}
-            .value=${this._day === undefined ? '' : iso(this._day)}
+            .value=${this._view.day === undefined ? '' : iso(this._view.day)}
             @change=${this._pick} />
         </label>
       </div>
@@ -218,16 +229,15 @@ export class PetWeek extends HassElement {
     const language = viewerLanguage(this.hass);
     const fmt = memo(byLanguage, language, () => formats(language));
     const today = this._today;
-    const before = this._before ?? today;
-    const first = before - this._length * DAY;
+    const before = this._cursor.end(today);
+    const first = before - this._view.length * DAY;
     const withYear =
       new Date(first).getUTCFullYear() !== new Date(today).getUTCFullYear();
     const range = (withYear ? fmt.withYear : fmt.date).formatRange(
       first,
       before - DAY,
     );
-    const selected = this._preview ?? this._day;
-    const index = selected === undefined ? -1 : days.indexOf(selected);
+    const index = this._cursor.index(days);
     const day = index === -1 ? undefined : fmt.date.format(days[index]!);
     const empty = !measured.length && !counted.length;
     // Keep the focused pager mounted while a page is loading or empty.
@@ -252,12 +262,12 @@ export class PetWeek extends HassElement {
 
   private _selectedDate(day: string) {
     const content = html`<bdi>${day}</bdi><span class="dismiss" aria-hidden="true">${controlSymbol('close', 11)}</span>`;
-    if (this._preview !== undefined) {
+    if (this._view.preview !== undefined) {
       return html`<span class="date-info preview" aria-hidden="true">${content}</span>`;
     }
     // A real button beside the slider keeps both controls keyboard accessible.
     return html`<button type="button" class="date-info clear"
-      aria-label=${`${localize('week.clear')}, ${day}`} @click=${this._clear}>${content}</button>`;
+      aria-label=${`${localize('week.clear')}, ${day}`} @click=${this._clearAndFocus}>${content}</button>`;
   }
 
   private _charts(
@@ -298,16 +308,15 @@ export class PetWeek extends HassElement {
     const missingCell = html`<span role="img" aria-label=${missing}>—</span>`;
     return html`
       <div class="chart-pair" ?data-paired=${!!(weights && counts)}>
-        <div class="plot" role="slider" tabindex="0" aria-label=${history} ?data-inspecting=${!full}
+        <div class="plot" data-own-drag role="slider" tabindex="0" aria-label=${history} ?data-inspecting=${!full}
           aria-valuemin="0" aria-valuemax=${days.length} aria-valuenow=${index + 1} aria-valuetext=${value}
-          @touchstart=${chartTouch}
-          @pointerdown=${(e: PointerEvent) => this._scrub.start(e, days)}
-          @pointermove=${(e: PointerEvent) => this._scrub.move(e, days, this._day !== undefined && days.includes(this._day))}
-          @pointerup=${(e: PointerEvent) => this._scrub.end(e, days)}
-          @pointercancel=${() => this._scrub.cancel()}
-          @lostpointercapture=${() => this._scrub.cancel()}
-          @pointerleave=${() => this._scrub.leave()}
-          @keydown=${(ev: KeyboardEvent) => this._keys(ev, days, index)}>
+          @pointerdown=${(e: PointerEvent) => this._press(e, days)}
+          @pointermove=${(e: PointerEvent) => this._move(e, days)}
+          @pointerup=${(e: PointerEvent) => this._release(e, days)}
+          @pointercancel=${this._cancel}
+          @lostpointercapture=${this._cancel}
+          @pointerleave=${this._leave}
+          @keydown=${(ev: KeyboardEvent) => this._keys(ev, days)}>
           ${weights ? tile(average, w, this.unit, weightLine(weights, measured, index), measured.length, days.length) : nothing}
           ${counts ? tile(visitsLabel, v, rate, visitBars(counts, counted, index), counted.length, days.length) : nothing}
         </div>

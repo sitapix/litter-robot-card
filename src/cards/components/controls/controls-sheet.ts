@@ -14,19 +14,28 @@ import { css, html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
 /**
- * What a sheet holds: one element that fills it and scrolls its own rows.
- * On a phone the sheet fills the screen. Elsewhere it measures the rows to
- * size itself. A pull on the rows moves it once they are scrolled to the top.
+ * What a sheet holds: one panel that fills it, drawn in a panel frame
+ * (`PanelFrame`). On a phone the sheet fills the screen. Elsewhere it measures
+ * the frame's rows to size itself. A pull on the rows moves it once they are
+ * scrolled to the top, and a pull on the title bar moves it wherever they are.
+ * The panel asks to be closed by firing `close-controls`, as the frame's close
+ * button does.
  */
 export interface SheetContent {
-  /** The part that scrolls */
-  readonly scroller: HTMLElement | null;
+  /** The parts of the panel the sheet measures and reads presses against */
+  readonly frame: {
+    /** The heading and close button, which scroll nothing */
+    readonly titleBar: HTMLElement | null;
 
-  /** The rows inside it, which grow and shrink as their groups open */
-  readonly list: HTMLElement | null;
+    /** The part that scrolls */
+    readonly scroller: HTMLElement | null;
 
-  /** Settles once the content has drawn */
-  readonly updateComplete?: Promise<unknown>;
+    /** The rows inside it, which grow and shrink as their groups open */
+    readonly list: HTMLElement | null;
+  };
+
+  /** Settles once the panel has drawn */
+  readonly updateComplete: Promise<unknown>;
 }
 
 /** The curve a sheet slides on where a spring cannot be given point by point. */
@@ -41,8 +50,15 @@ const CLOSING = {
 } as const;
 /** The popover's width, in px. */
 const POPOVER_WIDTH = 380;
-/** Controls that take a drag for their own. */
-const OWN_DRAG = 'input, select, textarea, ha-slider, ha-control-slider';
+/**
+ * The drag owners: a press that starts on one never begins a pull. They are
+ * the native form controls, Home Assistant's sliders, and any part of the
+ * card that marks itself `data-own-drag` because it follows the pointer
+ * itself, as the pet week chart does. This is the only list; a role or a
+ * `touch-action` does not make a part a drag owner.
+ */
+const OWN_DRAG =
+  'input, select, textarea, ha-slider, ha-control-slider, [data-own-drag]';
 
 const springs = (): boolean =>
   typeof CSS !== 'undefined' &&
@@ -162,13 +178,13 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     );
   }
 
-  /** What the sheet holds, and the list inside it that scrolls. */
-  private get _panel(): Partial<SheetContent> | null {
-    return this.firstElementChild as Partial<SheetContent> | null;
+  /** The panel the sheet holds. */
+  private get _panel(): SheetContent | null {
+    return this.firstElementChild as SheetContent | null;
   }
 
   private get _scroller(): HTMLElement | null {
-    return this._panel?.scroller ?? null;
+    return this._panel?.frame.scroller ?? null;
   }
 
   protected override firstUpdated(): void {
@@ -210,7 +226,7 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     await this._panel?.updateComplete;
     this._place();
     this._arrive();
-    const list = this._panel?.list;
+    const list = this._panel?.frame.list;
     // a group opening inside makes it taller
     if (list) this._measure = observeResize([list], () => this._place());
   }
@@ -404,10 +420,11 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     );
     if (elements[0] === this._dialog) return;
     if (elements.some((element) => element.matches(OWN_DRAG))) return;
+    const titleBar = this._panel?.frame.titleBar;
     this._pull.begin({
       x,
       y,
-      onTitleBar: elements.some((element) => element.matches('header')),
+      onTitleBar: !!titleBar && path.includes(titleBar),
       scrolled: this._scroller?.scrollTop ?? 0,
       from: this._grabbed(),
     });

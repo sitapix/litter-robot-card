@@ -32,6 +32,50 @@ describe('validate.ts', () => {
     expect(pet({})).not.to.throw();
   });
 
+  it('accepts distinct robots with their own names, artwork and reminders', () => {
+    expect(
+      robot({
+        robots: [
+          { device_id: 'first' },
+          {
+            device_id: 'second',
+            color: 'black',
+            title: 'Upstairs',
+            cleaning_entity: 'input_boolean.clean',
+          },
+          { device_id: 'third', artwork: 'lr4' },
+        ],
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(
+    [
+      'second',
+      [{}],
+      [{ device_id: ' ' }],
+      [],
+      [{ device_id: 'first', title: 18 }],
+      [{ device_id: 'second' }, { device_id: 'second' }],
+      [{ device_id: 'second', layout: 'compact' }],
+      [{ device_id: 'second', color: 'pink' }],
+      [{ device_id: 'second', colour: 'black' }],
+      [{ device_id: 'second', stats: ['status'] }],
+    ].map((robots) => ({ robots })),
+  )('rejects invalid or duplicate robots in $robots', ({ robots }) => {
+    expect(robot({ robots })).toThrow('robots');
+  });
+
+  it('points to misplaced settings when a list and single-robot options are mixed', () => {
+    const robots = [{ device_id: 'a' }, { device_id: 'b' }];
+    expect(robot({ robots, device_id: 'a' })).toThrow('Move device_id');
+    expect(robot({ robots, color: 'black' })).toThrow('Move color');
+    expect(robot({ robots: [{ device_id: 'a', show_actions: true }] })).toThrow(
+      'applies to the whole card',
+    );
+    expect(robot({ robots: [{ device_id: 'a' }] })).not.toThrow();
+  });
+
   it('lets the picker start from a card with no robot chosen', () => {
     expect(robot({ device_id: '' })).not.to.throw();
   });

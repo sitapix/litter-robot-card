@@ -70,7 +70,7 @@ describe('index.ts', () => {
       type: 'litter-robot-card',
       name: 'Litter-Robot Card',
       description:
-        'Shows a Litter-Robot’s status and levels, with its controls.',
+        'Shows status, levels and controls for one or more Litter-Robots.',
       preview: true,
       documentationURL:
         'https://sitapix.github.io/litter-robot-card/CONFIGURATION/',

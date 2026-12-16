@@ -145,6 +145,7 @@
 /configuration/OPTIONS/#picture
 /configuration/OPTIONS/#picture_side
 /configuration/OPTIONS/#robot-picture
+/configuration/OPTIONS/#robots
 /configuration/OPTIONS/#show_actions
 /configuration/OPTIONS/#show_activity
 /configuration/OPTIONS/#show_controls

@@ -213,7 +213,7 @@ describe('pet/editor.ts', () => {
       });
     });
 
-    it('restores the pet list when the last graph is switched off', async () => {
+    it('keeps the list preference while the last graph is off', async () => {
       editor.hass = {
         ...editor.hass,
         ...household({}, [
@@ -232,10 +232,16 @@ describe('pet/editor.ts', () => {
       expect(savedConfig()).to.deep.equal({ ...config, show_pets: false });
       expect(toggle()?.checked).to.be.false;
       await change('presentation', 'off', 'weight');
-      expect(savedConfig()).to.deep.equal({ ...config, weight: off });
+      expect(savedConfig()).to.deep.equal({
+        ...config,
+        show_pets: false,
+        weight: off,
+      });
       expect(toggle()).to.be.null;
+      editor.setConfig(savedConfig());
       await change('presentation', 'trend', 'weight');
-      expect(toggle()?.checked).to.be.true;
+      expect(toggle()?.checked).to.be.false;
+      expect(savedConfig()).to.deep.equal({ ...config, show_pets: false });
     });
 
     it('changes only the selected graph and leaves the original sensors in order', async () => {

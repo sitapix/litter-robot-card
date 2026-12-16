@@ -8,7 +8,6 @@ import type {
   ScheduleDay,
 } from '@common/device-controls';
 import { dutyEntityIds } from '@common/duty-entities';
-import { observeResize } from '@common/environment';
 import { formatWeekday } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { fireEvent } from '@hass/common/dom/fire_event';
@@ -22,6 +21,7 @@ import { controlsEntityStyles as styles } from './controls-entity-styles';
 import type { SheetContent } from './controls-sheet';
 import { groupStyles } from './group-styles';
 import './night-light';
+import { PanelFrame, panelFrameStyles } from './panel-frame';
 
 /** The same accessible name on the menu button, panel and dialog. */
 export const controlsLabel = (name?: string) =>
@@ -34,11 +34,14 @@ export class LitterRobotControlsEntity
   extends HassElement
   implements SheetContent
 {
-  static override readonly styles = [styles, groupStyles];
+  static override readonly styles = [panelFrameStyles, styles, groupStyles];
   @property({ attribute: false }) duty: Partial<DutyReport> = {};
   @property({ type: Boolean, reflect: true }) panel = false;
   @property({ type: Boolean }) expanded = false;
   @property({ attribute: false }) label?: string;
+
+  /** The panel's heading, when it says more than "Device controls" */
+  @property({ attribute: false }) heading?: string;
 
   /** The panel can skip an unrelated update even when the card drew again. */
   @property({
@@ -58,76 +61,13 @@ export class LitterRobotControlsEntity
     if (changed.has('duty')) this._ids = dutyEntityIds(this.duty);
   }
 
-  protected override firstUpdated(): void {
-    if (this.panel) {
-      this.renderRoot
-        .querySelector<HTMLButtonElement>('.panel-close')
-        ?.focus({ preventScroll: true });
-    }
-  }
-
-  /** The list that scrolls inside the panel, for whatever frames the panel. */
-  get scroller(): HTMLElement | null {
-    return this.renderRoot.querySelector('.controls-rows');
-  }
-
-  /** The rows themselves, which grow and shrink as their groups open. */
-  get list(): HTMLElement | null {
-    return this.renderRoot.querySelector('.controls-list');
-  }
+  /** The panel's heading, close button and scrolling list. */
+  readonly frame = new PanelFrame(this, { fade: true });
 
   focusTrigger(): void {
     this.renderRoot
       .querySelector<HTMLButtonElement>('.controls-menu-trigger')
       ?.focus({ preventScroll: true });
-  }
-
-  private _close(): void {
-    fireEvent(this, 'close-controls');
-  }
-
-  /** Watches the rows for growing or shrinking, as when a group opens. */
-  private _sized: ResizeObserver | undefined;
-
-  protected override updated(): void {
-    // only the panel has rows to watch; the button that opens it has none
-    const rows = this.panel && !this._sized ? this.scroller : null;
-    if (!rows) return;
-    this._sized = observeResize(
-      rows.firstElementChild ? [rows, rows.firstElementChild] : [rows],
-      () => this._edges(rows),
-    );
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._sized?.disconnect();
-    this._sized = undefined;
-  }
-
-  private _onScroll(event: Event): void {
-    this._edges(event.currentTarget as HTMLElement);
-  }
-
-  /**
-   * Marks which ends of the list have rows out of sight: the heading takes its
-   * material once rows slide under it, and the bottom fades while more wait below.
-   * @param {HTMLElement} rows - The scrolling list
-   */
-  private _edges(rows: HTMLElement): void {
-    const view = rows.parentElement;
-    view?.toggleAttribute('data-scrolled', rows.scrollTop > 0);
-    view?.toggleAttribute(
-      'data-more',
-      rows.scrollHeight - rows.scrollTop - rows.clientHeight > 4,
-    );
-  }
-
-  private _onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.stopPropagation();
-    event.preventDefault();
-    this._close();
   }
 
   private _row(
@@ -277,33 +217,15 @@ export class LitterRobotControlsEntity
     if (!this.panel)
       return this.label ? this._renderTrigger(this.label) : nothing;
 
-    const heading = localize('controls.heading');
+    const heading = this.heading ?? localize('controls.heading');
     const label = this.label ?? controlsLabel(this.duty.name);
     const rows = this.controls ? this._rows(this.controls) : [];
-    return html`
-      <section
-        class="controls-view"
-        aria-label=${label}
-        @keydown=${this._onKeyDown}
-      >
-        <header class="panel-heading">
-          <h2>${heading}</h2>
-          <button
-            type="button"
-            class="controls-button panel-close"
-            aria-label=${this.hass?.localize?.('ui.common.close') || localize('controls.close')}
-            @click=${this._close}
-          >
-            <span>${controlSymbol('close', 17)}</span>
-          </button>
-        </header>
-        <div class="controls-rows" @scroll=${this._onScroll}>
-          <div class="controls-list">
-            ${rows.length ? rows : html`<p>${localize('controls.none')}</p>`}
-          </div>
-        </div>
-      </section>
-    `;
+    return this.frame.render({
+      heading,
+      label,
+      closeLabel: this.hass?.localize?.('ui.common.close'),
+      rows: rows.length ? rows : html`<p>${localize('controls.none')}</p>`,
+    });
   }
 }
 

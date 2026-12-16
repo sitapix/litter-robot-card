@@ -26,7 +26,7 @@ Selects [cats](../FEATURES.md#activity-and-pets) by pet device ID. Pick names in
 
 Boolean · Default `true`
 
-Shows the [pet list](../FEATURES.md#activity-and-pets). With `false`, a graph can fill the card. If every graph is off or has no sensors, the list reappears. See [robot card behavior](OPTIONS.md#show_pets) for hiding visits on a robot.
+Shows the [pet list](../FEATURES.md#activity-and-pets). With `false`, a graph can fill the card. If every graph is off or has no sensors, the list reappears. As soon as a graph can be shown again, the card uses your saved list setting. See [robot card behavior](OPTIONS.md#show_pets) for hiding visits on a robot.
 
 ### `weight`
 
@@ -91,4 +91,4 @@ The [minimal card](../PET-QUICK-START.md#add-a-pet-card) shows both trends. Tap 
 
 ## Using it with the robot card
 
-[Hide the pet list and both graphs](LAYOUT.md#hide-pets) on each robot card. You can still check completed cycles on each robot.
+A [grouped robot card](OPTIONS.md#robots) already lists the household’s pets once. If you prefer a separate pet card, [hide the pet list and both graphs](LAYOUT.md#hide-pets) on the robot card. You can still check which robot completed each cycle.

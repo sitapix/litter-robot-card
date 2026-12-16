@@ -4,6 +4,7 @@ import { DETAILS, MODEL_KEYS, STAT_ITEMS } from '@type/config';
 import { expect, it, vi } from 'vitest';
 import { globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { MAX_PRESET_COUNT } from '../../demo/house';
 import { checkExamples } from './examples';
 
 const root = 'https://sitapix.github.io/litter-robot-card/';
@@ -90,7 +91,16 @@ it('keeps every published page, heading and alias reachable', () => {
 });
 
 function checkPreset(doc: Document, hash: string) {
-  for (const [name, value] of new URLSearchParams(hash)) {
+  const preset = new URLSearchParams(hash);
+  for (const [name, value] of preset) {
+    // The Multiple preview creates its rows from the preset on load.
+    if (name === 'count') {
+      expect(doc.getElementById('robot-list'), hash).not.toBeNull();
+      expect(preset.get('card'), hash).toBe('group');
+      expect(value, hash).toMatch(/^[1-9][0-9]*$/);
+      expect(Number(value), hash).toBeLessThanOrEqual(MAX_PRESET_COUNT);
+      continue;
+    }
     // The demo builds the checkboxes inside #stats when it loads.
     if (name === 'stats') {
       expect(doc.getElementById('stats'), hash).not.toBeNull();

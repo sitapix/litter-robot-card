@@ -2,7 +2,7 @@
 
 <span id="table-of-contents"></span>
 
-Start with a [robot card](index.md#quick-start) or [pet card](PET-QUICK-START.md). For several robots, [check which readings belong to the household](FEATURES.md#activity-and-pets).
+Start with a [robot card](index.md#quick-start) or [pet card](PET-QUICK-START.md). You can [group several robots on one card](configuration/OPTIONS.md#robots).
 
 ## Choose a task
 
@@ -17,6 +17,12 @@ Start with a [robot card](index.md#quick-start) or [pet card](PET-QUICK-START.md
 Edit your dashboard, select **Add card** and search for **Litter-Robot Card**. With several robots, you’ll get a suggestion for an unused robot first. To start with a specific robot, select one of its entities and pick a layout.
 
 Select your **Litter-Robot**. Leave **Card title** blank to use its name. Choose a [layout](FEATURES.md#layouts). Select **Full** to edit your activity and graph settings.
+
+If Home Assistant finds several robots, the **Litter-Robots** list shows which ones are on this card. Select **Add** to include another robot. Drag any robot to move it or select its **×** to remove it from the card. With one left, the card returns to its single-robot layout.
+
+Adding a second robot keeps the first robot’s title, artwork, color and cleaning reminder. Unset options use the group defaults while the robots share the card. If you remove one, the remaining robot keeps its own settings and the latest shared choices. For example, if you chose a small picture before adding the second robot, it stays small when you go back to one.
+
+Open a robot’s section to change its name, artwork or cleaning reminder. The layout and the sections below it apply to all selected robots. On Full, [visits and completed cycles](FEATURES.md#activity-and-pets) share one panel.
 
 Open a section to change its settings. Your choices depend on the layout and your robot’s sensors.
 
@@ -44,4 +50,14 @@ title: Cat HQ
 color: black
 ```
 
-[Try the settings in the demo](demo/index.html) and select **Get YAML** to copy your choices. For more setups, browse the [examples](configuration/EXAMPLES.md) or [look up a setting](configuration/OPTIONS.md).
+[Try the settings in the demo](demo/index.html) and select **Get YAML** to copy your choices. Paste the YAML into a manual card. You can switch to the visual editor to make changes.
+
+For [Full](demo/index.html#card=full) or [Compact](demo/index.html#card=compact), select your robot in the visual editor or replace `YOUR_DEVICE_ID` in the YAML. The [pet card](demo/index.html#card=pets) needs no robot ID. It includes every pet until you choose specific pets in the editor.
+
+In [Multiple](demo/index.html#card=group&count=5), choose **Add robot** to extend the list. Select a model beside each name. Select a name to edit that robot’s title, position, readings and artwork. The arrows move it and the trash button removes it. Layout and details apply to the whole card.
+
+The copied YAML lists the robots in preview order. **Get YAML** shows the name and model beside each placeholder. Paste the YAML into a manual card, switch to the visual editor and open each missing robot. Use **Assign device** to keep its position and settings. You can also replace each placeholder with its [device ID](INSTALLATION.md#add-a-card) in the YAML. Home Assistant detects each model from the device.
+
+The editor and demo keep settings for hidden controls. For example, hiding the pictures keeps each robot’s color and artwork for when you show them again. Removing a robot deletes its entry and its settings.
+
+For more setups, browse the [examples](configuration/EXAMPLES.md) or [look up a setting](configuration/OPTIONS.md).

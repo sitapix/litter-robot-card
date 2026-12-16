@@ -101,7 +101,6 @@ export class LitterRobotPetCardEditor extends LocalizedElement {
   private _save = (edit: EditorEdit<PetConfig>) => {
     const config = edit(this._config);
     dropDefaults(config);
-    if (!petViewOf(config).graphs.length) delete config.show_pets;
     if (!config.pets?.length) delete config.pets;
 
     this._config = config;

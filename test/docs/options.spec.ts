@@ -53,7 +53,8 @@ it('documents each robot setting, choice and layout default', () => {
   const full = defaultsFor({ layout: 'full' });
   const compact = defaultsFor({ layout: 'compact' });
   const other = {
-    device_id: 'String · Required',
+    device_id: 'String · Required unless robots is set',
+    robots: 'List of robots · Required unless device_id is set',
     title: 'String · Default robot’s name',
     cleaning_entity: 'String · Default none',
     stats: 'List of strings · Default []',

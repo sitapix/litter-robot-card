@@ -14,6 +14,9 @@ const ACCENTS = {
 
 export type Accent = keyof typeof ACCENTS;
 
+/** The accents by name, in the order the page offers them. */
+export const ACCENT_NAMES = Object.keys(ACCENTS) as Accent[];
+
 /** The card's own accent, when the theme gives none. */
 const SYSTEM_BLUE = { light: '#005cc8', dark: '#0091ff' };
 

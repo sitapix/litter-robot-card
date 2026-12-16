@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entityOf, ROBOT, ROBOT_NAME } from '../demo/house';
+import { entityOf, HALL, OFFICE, ROBOT, ROBOT_NAME } from '../demo/house';
 import { calls, mount } from './card';
 
 const robot = { device_id: ROBOT };
@@ -37,6 +37,76 @@ test('device controls can start a cycle when the face hides the buttons', async 
   expect((await calls(page)).services).toEqual([
     ['vacuum', 'start', { entity_id: entityOf('litter_box') }],
   ]);
+});
+
+test('two robots share one activity sheet and have separate controls', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    { robots: [robot, { device_id: HALL, color: 'black' }] },
+    { count: 2 },
+    320,
+  );
+  await expect(page.getByRole('heading', { name: ROBOT_NAME })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hall Robot' })).toBeVisible();
+  await expect(page.locator('.details-toggle')).toHaveCount(1);
+  await page.locator('.details-toggle').click();
+  await expect(page.locator('litter-robot-pet-states')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  const hall = page.getByRole('button', {
+    name: 'Device controls for Hall Robot',
+  });
+  await hall.click();
+  await expect(
+    page.getByRole('heading', { name: 'Device controls for Hall Robot' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Start cycle' }).click();
+  expect((await calls(page)).services).toEqual([
+    ['vacuum', 'start', { entity_id: entityOf('litter_box', HALL) }],
+  ]);
+});
+
+test('an LR4, LR5 and LR5 Pro use their own pictures, actions and cycle targets', async ({
+  page,
+}) => {
+  const devices = [HALL, ROBOT, OFFICE];
+  await mount(
+    page,
+    {
+      robots: devices.map((device_id) => ({ device_id })),
+      show_actions: true,
+      details: 'expanded',
+    },
+    { count: 3 },
+    360,
+  );
+  const rows = page.locator('litter-robot-row');
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('litter-robot-pet-states')).toHaveCount(1);
+  await expect(page.locator('litter-robot-visit-log')).toHaveCount(1);
+  for (const [index, model] of [
+    'lr4-white',
+    'lr5-white-no-hopper',
+    'lr5-pro-white-no-hopper',
+  ].entries()) {
+    const row = rows.nth(index);
+    await expect(row.locator('img')).toHaveAttribute(
+      'src',
+      new RegExp(`/${model}[.]`),
+    );
+    await expect(
+      row.getByRole('button', { name: 'Mark drawer empty' }),
+    ).toHaveCount(index === 0 ? 0 : 1);
+    await row.getByRole('button', { name: 'Start cycle' }).click();
+  }
+  expect((await calls(page)).services).toEqual(
+    devices.map((id) => [
+      'vacuum',
+      'start',
+      { entity_id: entityOf('litter_box', id) },
+    ]),
+  );
 });
 
 test('the activity sheet leaves the card in place and returns focus', async ({
@@ -99,7 +169,12 @@ test('both tiles scrub the same rolling 30 days and keep the calendar apart', as
   await expect(pet.locator('.date-info.preview')).toBeVisible();
   await expect(pet.locator('.clear')).toHaveCount(0);
   expect(await thirty.boundingBox()).toEqual(rangePosition);
+  // A drag that drifts down the chart scrubs it and leaves the sheet in place.
+  const dialog = page.getByRole('dialog');
+  const top = (await dialog.boundingBox())!.y;
   await page.mouse.down();
+  await page.mouse.move(start + 4, y + 40, { steps: 4 });
+  expect((await dialog.boundingBox())!.y).toBe(top);
   await page.mouse.move(end, y, { steps: 6 });
   await page.mouse.up();
   await page.mouse.move(1, 1);

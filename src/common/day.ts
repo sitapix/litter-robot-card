@@ -95,3 +95,21 @@ export const watchDay = (
     if (now !== undefined) day = now;
   }, DAY_CHECK);
 };
+
+/** One calendar day. Day labels are UTC midnights, even across 23- and 25-hour local days. */
+export const DAY = 86_400_000;
+
+/** How many completed days one page of a pet's history holds. */
+export type HistoryLength = 7 | 30;
+
+/**
+ * Exclusive end of the rolling page containing a particular completed day.
+ * @param {number} today - The start of today
+ * @param {HistoryLength} length - How many days a page holds
+ * @param {number} day - The completed day to find
+ * @returns {number} Where that day's page ends
+ */
+export function pageEnd(today: number, length: HistoryLength, day: number) {
+  const pages = Math.max(0, Math.floor((today - DAY - day) / (length * DAY)));
+  return today - pages * length * DAY;
+}

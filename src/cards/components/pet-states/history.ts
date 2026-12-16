@@ -1,6 +1,7 @@
 import type { PetReport } from '@/types/types';
+import type { HistoryLength } from '@common/day';
 import { petWeek, seriesFor } from '@delegates/utils/pet-history';
-import type { HistoryLength, PetTrend } from '@delegates/utils/pet-trend';
+import type { PetTrend } from '@delegates/utils/pet-trend';
 import { PET_WEEK } from '@delegates/utils/recorder-views';
 import type { HomeAssistant } from '@hass/types';
 import type { PetMetric } from '@type/config';

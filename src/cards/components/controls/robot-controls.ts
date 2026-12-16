@@ -1,8 +1,8 @@
 import { controlsLabel } from '@/cards/components/controls/controls-entity';
 import '@/cards/components/controls/controls-sheet';
 import { choiceOf } from '@/config/choice';
-import type { DutyReport } from '@/types/types';
 import { deviceControls } from '@common/device-controls';
+import type { RobotReading } from '@delegates/utils/card-snapshot';
 import type { HomeAssistant } from '@hass/types';
 import type { Config } from '@type/config';
 import {
@@ -18,7 +18,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 type ControlsEntity = HTMLElementTagNameMap['litter-robot-controls-entity'];
 
 /** What the controls read from a card's config. */
-type ControlsConfig = Pick<Config, 'device_id' | 'controls_style' | 'title'>;
+type ControlsConfig = Pick<Config, 'device_id' | 'controls_style'>;
 
 /** The controls, for the card to place. */
 export interface DrawnControls {
@@ -46,7 +46,7 @@ export interface DrawnControls {
 export class RobotControls implements ReactiveController {
   private _open = false;
   private _drawn = false;
-  private _device?: string;
+  private _device: string | undefined;
   private readonly _trigger = createRef<ControlsEntity>();
 
   constructor(private readonly _host: ReactiveControllerHost) {
@@ -65,24 +65,20 @@ export class RobotControls implements ReactiveController {
    * The controls as the card draws them now. A card that does not ask in an
    * update has closed them.
    * @param {HomeAssistant} hass - The Home Assistant instance
-   * @param {DutyReport} duty - The robot's entities
-   * @param {ControlsConfig} config - The card config
-   * @param {boolean} actions - Whether the panel lists the action buttons, because the card's face hides them
+   * @param {RobotReading} reading - The robot whose controls these are. The
+   * panel lists the action buttons while the face hides them, and names the
+   * robot in its heading on a grouped card.
    * @returns {DrawnControls | undefined} The button and panel, or nothing when the robot has no controls
    */
-  draw(
-    hass: HomeAssistant,
-    duty: DutyReport,
-    config: ControlsConfig,
-    actions = false,
-  ): DrawnControls | undefined {
-    const controls = deviceControls(duty, hass.states, actions);
+  draw(hass: HomeAssistant, reading: RobotReading): DrawnControls | undefined {
+    const { duty, config, view, name } = reading;
+    const controls = duty && deviceControls(duty, hass.states, !view.actions);
     if (!controls) return undefined;
 
     this._drawn = true;
     const open = this._for(config);
     const style = choiceOf(config, 'controls_style');
-    const label = controlsLabel(config.title?.trim() || duty.name);
+    const label = controlsLabel(name);
     const trigger = html`${keyed(
       config.device_id,
       html`<litter-robot-controls-entity
@@ -99,6 +95,7 @@ export class RobotControls implements ReactiveController {
       config.device_id,
       html`<litter-robot-controls-entity
         panel
+        .heading=${view.rows ? label : undefined}
         .label=${label}
         .hass=${hass}
         .duty=${duty}

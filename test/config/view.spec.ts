@@ -1,16 +1,33 @@
 import { choiceOf, switchOf } from '@/config/choice';
-import { offeredChoices, offeredSettings, viewOf } from '@/config/view';
-import type { Config, Picture, SwitchKey } from '@type/config';
+import {
+  controlsStyleOf,
+  offeredChoices,
+  offeredRobotSettings,
+  offeredSettings,
+  rowConfig,
+  viewOf,
+} from '@/config/view';
+import {
+  type ChoiceKey,
+  CONFIG_CHOICES,
+  CONFIG_SWITCHES,
+  type Config,
+  type Picture,
+  ROBOT_FIELDS,
+  ROBOT_SETTINGS,
+  type SingleConfig,
+  type SwitchKey,
+} from '@type/config';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 describe('view.ts', () => {
-  const config = (settings: Partial<Config> = {}): Config => ({
+  const config = (settings: Partial<SingleConfig> = {}): Config => ({
     device_id: 'lr-1',
     ...settings,
   });
   const everything = { accessories: true };
   const offered = (
-    settings: Partial<Config> = {},
+    settings: Partial<SingleConfig> = {},
     picture = everything,
   ): (keyof Config)[] => [...offeredSettings(config(settings), picture)];
 
@@ -28,9 +45,91 @@ describe('view.ts', () => {
   });
 
   describe('viewOf', () => {
+    it('only groups selected robots and keeps the same rows on Compact', () => {
+      expect(viewOf({ robots: [{ device_id: 'lr-1' }] })).toEqual(
+        viewOf(config()),
+      );
+      const both = { robots: [{ device_id: 'lr-1' }, { device_id: 'lr-2' }] };
+      const rows = {
+        compact: true,
+        rows: true,
+        details: true,
+        picture: 'small',
+        actions: false,
+        controls: true,
+        levels: 'inline',
+        tanks: false,
+      };
+      expect(viewOf(both)).toEqual(rows);
+      expect(viewOf({ ...both, layout: 'compact' })).toEqual({
+        ...rows,
+        details: false,
+      });
+      expect(offeredChoices(both, 'controls_style')).not.toContain('card');
+      // each robot's own settings are offered per robot, apart from the card's
+      const shared = offeredSettings(both, { accessories: true });
+      for (const key of ROBOT_FIELDS) expect(shared.has(key), key).toBe(false);
+      expect(shared.has('robots')).toBe(true);
+      expect([...offeredRobotSettings(both, { accessories: true })]).toEqual([
+        ...ROBOT_SETTINGS,
+      ]);
+      expect([...offeredRobotSettings(both, { accessories: false })]).toEqual([
+        'title',
+        'artwork',
+        'color',
+        'cleaning_entity',
+      ]);
+      expect([
+        ...offeredRobotSettings(
+          { ...both, picture: 'none' },
+          { accessories: true },
+        ),
+      ]).toEqual(['title', 'cleaning_entity']);
+      // a single robot's own settings sit among the card's
+      const single = offeredSettings(config(), { accessories: false });
+      for (const key of offeredRobotSettings(config(), { accessories: false }))
+        expect(single.has(key), key).toBe(true);
+      // a row reads every shared setting as the card resolves it
+      const mixed = {
+        ...both,
+        gauges: 'bars' as const,
+        show_timing: false,
+        hopper_status: 'always' as const,
+      };
+      const row = rowConfig(
+        mixed,
+        { device_id: 'lr-2', color: 'black' },
+        'Hall',
+      );
+      for (const key of Object.keys(CONFIG_CHOICES) as ChoiceKey[]) {
+        if (ROBOT_FIELDS.some((own) => own === key)) continue;
+        expect(choiceOf(row, key), key).toBe(choiceOf(mixed, key));
+      }
+      for (const key of Object.keys(CONFIG_SWITCHES) as SwitchKey[])
+        expect(switchOf(row, key), key).toBe(switchOf(mixed, key));
+      expect(row).toMatchObject({
+        device_id: 'lr-2',
+        title: 'Hall',
+        color: 'black',
+        artwork: 'auto',
+      });
+      // a saved in-card style gives way on a group and returns with one robot
+      const inCard = { ...both, controls_style: 'card' as const };
+      expect(controlsStyleOf(inCard)).toBe('popup');
+      expect(rowConfig(inCard, both.robots[0]!, 'Hall').controls_style).toBe(
+        'popup',
+      );
+      expect(
+        controlsStyleOf({ device_id: 'lr-1', controls_style: 'card' }),
+      ).toBe('card');
+      expect(offeredChoices(both, 'picture')).toEqual(['small', 'none']);
+    });
+
     it('gives the full card the large picture and the buttons', () => {
       expect(viewOf(config())).to.deep.equal({
         compact: false,
+        rows: false,
+        details: true,
         picture: 'large',
         actions: true,
         controls: true,
@@ -42,6 +141,8 @@ describe('view.ts', () => {
     it('starts compact with tanks, no picture and no buttons, and allows a thumbnail', () => {
       expect(viewOf(config({ layout: 'compact' }))).to.deep.equal({
         compact: true,
+        rows: false,
+        details: false,
         picture: 'none',
         actions: false,
         controls: false,
@@ -77,7 +178,7 @@ describe('view.ts', () => {
   });
 
   describe('the levels', () => {
-    const levels = (settings: Partial<Config>) =>
+    const levels = (settings: Partial<SingleConfig>) =>
       viewOf(config(settings)).levels;
 
     it('stacks them beside a large picture, and sets them large otherwise', () => {
@@ -158,7 +259,7 @@ describe('view.ts', () => {
         reset: null,
       };
       const picture = { accessories: false };
-      const bare = offeredSettings({ device_id: 'r' }, picture, robot, []);
+      const bare = offeredSettings({ device_id: 'r' }, picture, [robot], []);
       for (const key of [
         'details',
         'show_activity',
@@ -173,18 +274,18 @@ describe('view.ts', () => {
         show_pets: false,
         show_activity: false,
       };
-      expect(offeredSettings(graphsOnly, picture, robot, pets).has('details'))
+      expect(offeredSettings(graphsOnly, picture, [robot], pets).has('details'))
         .to.be.true;
       expect(
         offeredSettings(
           { ...graphsOnly, weight: { entities: ['sensor.scale'] } },
           picture,
-          robot,
+          [robot],
           [],
         ).has('details'),
       ).to.be.true;
       expect(
-        offeredSettings({ device_id: 'r' }, picture, robot, pets).has(
+        offeredSettings({ device_id: 'r' }, picture, [robot], pets).has(
           'show_activity',
         ),
       ).to.be.true;
@@ -192,7 +293,7 @@ describe('view.ts', () => {
         offeredSettings(
           { device_id: 'r', show_pets: false },
           picture,
-          robot,
+          [robot],
           pets,
         ).has('show_activity'),
       ).to.be.false;
@@ -205,7 +306,7 @@ describe('view.ts', () => {
       const full = offeredSettings(
         { device_id: 'r', show_pets: false },
         picture,
-        timed,
+        [timed],
         [],
       );
       for (const key of [
@@ -268,7 +369,7 @@ describe('view.ts', () => {
     });
 
     it('shows the action buttons and the ⋯ button each on its own', () => {
-      const view = (settings: Partial<Config>) => {
+      const view = (settings: Partial<SingleConfig>) => {
         const { actions, controls } = viewOf(config(settings));
         return { actions, controls };
       };
