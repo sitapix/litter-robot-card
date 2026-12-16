@@ -29,6 +29,7 @@ export class Scrub {
       .closest('.tile')
       ?.getBoundingClientRect();
     if (!rect) return;
+    event.stopPropagation();
     const start = this._day(event, days, rect);
     this._drag = {
       id: event.pointerId,

@@ -218,7 +218,8 @@ export const chartStyles = css`
     -webkit-tap-highlight-color:transparent;
     -webkit-user-select:none;
     user-select:none;
-    touch-action:pan-y pinch-zoom;
+    /* Keep single-finger drags on the chart even when a finger drifts vertically. */
+    touch-action:pinch-zoom;
   }
   .tile {
     flex:1 1 0;

@@ -141,6 +141,79 @@ test('both tiles scrub the same rolling 30 days and keep the calendar apart', as
   await expect(pet.locator('.next')).toBeDisabled();
 });
 
+test.describe('touch interaction in the activity sheet', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 620 } });
+
+  test('a diagonal scrub changes the day without pulling or scrolling the sheet', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mount(page, robot, { dark: true }, 358);
+    await page.locator('.details-toggle').tap();
+    const pet = page.locator('.with-week').first();
+    await pet.locator('summary').first().tap();
+    const chart = pet.getByRole('slider');
+    const table = pet.getByText('Daily breakdown');
+    await table.tap();
+    const rows = page.locator('litter-robot-activity-panel .controls-rows');
+    const dialog = page.getByRole('dialog');
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (
+      start: { x: number; y: number },
+      dy: number,
+      dx: number,
+    ) => {
+      const { x, y } = start;
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      });
+      // Drift vertically first, then move across and outside the drawing.
+      for (const [across, down] of [
+        [2, dy / 2],
+        [dx / 2, dy],
+        [dx, dy],
+      ] as const) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x + across, y: y + down }],
+        });
+      }
+      const offset = (await dialog.boundingBox())?.y;
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+      return offset;
+    };
+
+    for (const [plot, dy] of [
+      ['.line', 72],
+      ['.bars', -72],
+    ] as const) {
+      await rows.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      const box = (await chart.locator(plot).boundingBox())!;
+      const top = (await dialog.boundingBox())!.y;
+      const offset = await swipe(
+        { x: box.x + 5, y: box.y + 30 },
+        dy,
+        box.width - 10,
+      );
+      expect(offset).toBe(top);
+      expect(await rows.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(chart).toHaveAttribute('aria-valuenow', '7');
+      await pet.locator('.clear').tap();
+    }
+    const summary = (await table.boundingBox())!;
+    await swipe({ x: summary.x + 20, y: summary.y + 20 }, -72, 0);
+    await expect
+      .poll(() => rows.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0);
+  });
+});
+
 test('phone sheets fill the screen and keep Close in the same place', async ({
   page,
 }) => {

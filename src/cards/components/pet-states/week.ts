@@ -19,6 +19,12 @@ import { chartStyles } from './week-styles';
 
 const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
 
+// The sheet also listens for touch pulls independently of pointer capture.
+const chartTouch = {
+  passive: true,
+  handleEvent: (event: TouchEvent) => event.stopPropagation(),
+};
+
 function formats(language: string | undefined) {
   const date = { month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
   return {
@@ -294,6 +300,7 @@ export class PetWeek extends HassElement {
       <div class="chart-pair" ?data-paired=${!!(weights && counts)}>
         <div class="plot" role="slider" tabindex="0" aria-label=${history} ?data-inspecting=${!full}
           aria-valuemin="0" aria-valuemax=${days.length} aria-valuenow=${index + 1} aria-valuetext=${value}
+          @touchstart=${chartTouch}
           @pointerdown=${(e: PointerEvent) => this._scrub.start(e, days)}
           @pointermove=${(e: PointerEvent) => this._scrub.move(e, days, this._day !== undefined && days.includes(this._day))}
           @pointerup=${(e: PointerEvent) => this._scrub.end(e, days)}
