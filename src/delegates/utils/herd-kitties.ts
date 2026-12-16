@@ -1,5 +1,4 @@
 import type { PetReport } from '@/types/types';
-import { localize } from '@common/localize';
 import {
   deviceName,
   isPetImageEntity,
@@ -41,7 +40,7 @@ export const herdKitties = (
 
     const pet = byDevice.get(deviceId) ?? {
       id: deviceId,
-      name: deviceName(hass, deviceId) ?? localize('name.pet'),
+      name: deviceName(hass, deviceId),
     };
 
     if (weight) {
@@ -58,5 +57,7 @@ export const herdKitties = (
     if (image) pet.image = image;
   });
 
-  return [...byDevice.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...byDevice.values()].sort((a, b) =>
+    (a.name ?? '').localeCompare(b.name ?? ''),
+  );
 };

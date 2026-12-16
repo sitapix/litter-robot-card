@@ -3,13 +3,14 @@ import { LitterRobotCard } from '@cards/robot/card';
 import { styles } from '@cards/robot/styles';
 import { resetCardHelpersForTests } from '@hass/helpers/card-helpers';
 import type { HomeAssistant } from '@hass/types';
-import { fixture } from '@open-wc/testing-helpers';
+import { fixture, waitUntil } from '@open-wc/testing-helpers';
 import { createState } from '@test/hass/test-helpers';
 import { household } from '@test/helpers/registries';
 import type { Config } from '@type/config';
 import type { DutyReport, PetReport } from '@type/types';
 import type { TemplateResult } from 'lit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { house, ROBOT } from '../../../demo/house';
 
 describe('card.ts', () => {
   let card: LitterRobotCard;
@@ -308,17 +309,96 @@ describe('card.ts', () => {
         card.setConfig(config);
         card.hass = hass;
         const el = await fixture(card.render() as TemplateResult);
-        const trends = Array.from(
-          el.querySelectorAll('litter-robot-pet-trend'),
-          (el) => (el as HTMLElement & { metric: string }).metric,
+        const list = el.querySelector('litter-robot-pet-states')!;
+        const enabled = ['weight', 'visits'].filter(
+          (metric) => !hidden.some((name) => name === metric),
         );
-        expect(trends).to.deep.equal(
-          ['weight', 'visits'].filter(
-            (metric) => !hidden.some((name) => name === metric),
-          ),
+        expect(list.trends?.weight ?? []).to.deep.equal(
+          enabled.includes('weight') ? [cat.weight] : [],
         );
+        expect(list.trends?.visits ?? []).to.deep.equal(
+          enabled.includes('visits') ? [cat.visits] : [],
+        );
+        expect(el.querySelector('litter-robot-pet-trend')).to.be.null;
+        expect(el.querySelector('.graphs')).to.be.null;
         expect(el.querySelector('litter-robot-pet-graph')).to.be.null;
       }
+    });
+
+    it.each([true, false])(
+      'keeps explicit weight sensors together in order with collapsed %s',
+      async (collapsed) => {
+        const scale = 'sensor.scale';
+        const home = house();
+        home.states[scale] = createState(scale, '4', {
+          friendly_name: 'Scale',
+        });
+        card.setConfig({
+          device_id: ROBOT,
+          details: 'expanded',
+          visits: { presentation: 'off' },
+          weight: {
+            entities: ['sensor.bo_weight', scale, 'sensor.ada_weight'],
+            collapsed,
+          },
+        });
+        card.hass = {
+          ...baseHass,
+          ...home,
+          callWS: vi.fn().mockResolvedValue({}),
+        } as HomeAssistant;
+        const host = await fixture('<div></div>');
+        host.append(card);
+        await card.updateComplete;
+        const list = card.shadowRoot!.querySelector('litter-robot-pet-states')!;
+        const trend = card.shadowRoot!.querySelector('litter-robot-pet-trend')!;
+        await list.updateComplete;
+        await trend.updateComplete;
+        expect(
+          list.shadowRoot!.querySelector('litter-robot-pet-week'),
+        ).toBeNull();
+        if (collapsed) trend.shadowRoot!.querySelector('button')!.click();
+        const labels = () =>
+          Array.from(
+            trend.shadowRoot!.querySelectorAll('.name > span:last-child'),
+            (el) => el.textContent,
+          );
+        await waitUntil(() => labels().length > 0);
+        expect(labels()).toEqual(['Bo', 'Scale', 'Ada']);
+      },
+    );
+
+    it('keeps automatic trends still when only the drawer changes', async () => {
+      const home = {
+        ...baseHass,
+        ...house(),
+        callWS: vi.fn().mockResolvedValue({}),
+      } as HomeAssistant;
+      card.setConfig({
+        device_id: ROBOT,
+        details: 'expanded',
+        weight: { entities: [] },
+      });
+      card.hass = home;
+      const host = await fixture('<div></div>');
+      host.append(card);
+      await card.updateComplete;
+      const list = card.shadowRoot!.querySelector('litter-robot-pet-states')!;
+      await waitUntil(
+        () =>
+          list.shadowRoot!.querySelectorAll('litter-robot-pet-week').length ===
+          2,
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      const redraw = vi.spyOn(list, 'render');
+      const drawer = 'sensor.laundry_waste_drawer';
+      card.hass = {
+        ...home,
+        states: { ...home.states, [drawer]: createState(drawer, '39') },
+      };
+      await card.updateComplete;
+      await list.updateComplete;
+      expect(redraw).not.toHaveBeenCalled();
     });
 
     it('should render both graphs independently', async () => {

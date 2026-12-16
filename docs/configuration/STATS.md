@@ -36,7 +36,7 @@ Count · [Cycles](../FEATURES.md#activity-and-pets) since the last drawer reset 
 
 ### `status_changed`
 
-Timestamp · Last change to the [robot’s status](../FEATURES.md#robot-status). An update to a sensor attribute alone leaves [`last_changed`](https://www.home-assistant.io/docs/configuration/state_object/) unchanged. For the end of a cycle, open **Today**.
+Timestamp · Last change to the [robot’s status](../FEATURES.md#robot-status). An update to a sensor attribute alone leaves [`last_changed`](https://www.home-assistant.io/docs/configuration/state_object/) unchanged. For the end of a cycle, open **Today’s Activity**.
 
 ### `last_seen`
 

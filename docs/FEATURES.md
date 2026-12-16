@@ -79,13 +79,19 @@ On Full, the panel’s heading tells you what’s inside.
 
 An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) can leave **Activity** with just this robot’s completed cycles.
 
-The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
+The panel opens in a sheet or [inline](configuration/OPTIONS.md#details). While open, **Today’s Activity** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
-[Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details** and you can still see the pets, trends and cycle count.
+[Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details**. Each cat’s row can still show the time of its last visit today once Home Assistant records it.
 
 ## Pet graphs
 
-Both cards start with a **7-day trend** for weight and visits. Each cat has its own row showing the last seven complete days. The weight line shows daily averages, with the latest average beside it. Visit bars show daily counts, with the week’s total beside them. Tap a row to read each day. A dash in the daily list means there’s no reading for that day.
+Both cards start with a **7-day trend** for the last seven complete days. The line shows daily average weights. The bars show daily visit counts.
+
+On the full robot card, open a cat’s row to see its weight range and visits together. Tap a day or use the arrow keys to read both values for that date. Choose **Full week** to return to the summary or open **Daily breakdown** for a table. If every day has zero visits and the weight is unchanged or missing, the row shows a short message.
+
+The pet card shows weight and visits in separate sections. Each weight row shows the latest daily average. Tap a row to see all seven days. The robot card also gives a graph its own section when you [choose sensors](configuration/GRAPHS.md#entities), start it collapsed or hide the pet list.
+
+A dash means there’s no reading for that day. A recorded zero counts toward the number of days with data. For example, if Home Assistant recorded zero visits on Monday and three on Tuesday and has no other readings, the card shows three visits across **2/7 days**.
 
 For one reading at a time, a **history graph** draws sensor values as Home Assistant recorded them. Each cat’s visit counter climbs through the day and resets at midnight.
 

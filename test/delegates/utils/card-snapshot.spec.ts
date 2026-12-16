@@ -151,21 +151,15 @@ describe('card-snapshot.ts', () => {
         'Ada',
         'Bo',
       ]);
-      expect(entities(snapshot.plotted.weight)).to.deep.equal([
+      expect(snapshot.trends?.weight).to.deep.equal([
         'sensor.ada_weight',
         'sensor.bo_weight',
       ]);
-      expect(entities(snapshot.plotted.visits)).to.deep.equal([
+      expect(snapshot.trends?.visits).to.deep.equal([
         'sensor.ada_visits_today',
         'sensor.bo_visits_today',
       ]);
-      // each drawn as its pet, in the pet's place in the card's lists
-      expect(
-        snapshot.plotted.visits.map(({ pet, place }) => [pet, place]),
-      ).to.deep.equal([
-        [snapshot.pets[0], 0],
-        [snapshot.pets[1], 1],
-      ]);
+      expect(snapshot.plotted).to.deep.equal({ weight: [], visits: [] });
       expect(snapshot.stats).to.not.be.empty;
     });
 
@@ -193,6 +187,24 @@ describe('card-snapshot.ts', () => {
       expect(entities(plotted.weight)).to.deep.equal(['sensor.scale']);
     });
 
+    it('keeps chosen pet visits in order while weight follows the pet list', () => {
+      const home = hass();
+      const ids = ['sensor.bo_visits_today', 'sensor.ada_visits_today'];
+      const first = robotSnapshot(home, card());
+      const chosen = robotSnapshot(
+        home,
+        card({ visits: { entities: ids } }),
+        first,
+      );
+      expect(entities(chosen.plotted.visits)).toEqual(ids);
+      expect(chosen.trends?.visits).toEqual([]);
+      expect(chosen.trends?.weight).toBe(first.trends?.weight);
+      expect(chosen.plotted.weight).toBe(first.plotted.weight);
+      const hidden = robotSnapshot(home, card({ show_pets: false }), chosen);
+      expect(hidden.trends).toBeUndefined();
+      expect(entities(hidden.plotted.weight)).toEqual(first.trends?.weight);
+    });
+
     it('leaves the pets out where the card has no room for them', () => {
       expect(robotSnapshot(hass(), card({ layout: 'compact' })).pets).to.be
         .empty;
@@ -210,6 +222,30 @@ describe('card-snapshot.ts', () => {
       expect(
         robotSnapshot(hass(), card({ show_pets: false })).pets,
       ).to.have.length(2);
+    });
+
+    it('keeps collapsed trends separate and leaves invisible scales unwatched', () => {
+      const home = hass();
+      const collapsed = robotSnapshot(
+        home,
+        card({ weight: { collapsed: true } }),
+      );
+      expect(
+        collapsed.plotted.weight.map(({ pet, place }) => [pet, place]),
+      ).toEqual([
+        [collapsed.pets[0], 0],
+        [collapsed.pets[1], 1],
+      ]);
+      expect(collapsed.trends?.weight).toEqual([]);
+      const entities = ['sensor.scale'];
+      for (const config of [
+        card({ layout: 'compact', weight: { entities } }),
+        card({ weight: { entities, presentation: 'off' } }),
+      ]) {
+        const snapshot = robotSnapshot(home, config);
+        expect(snapshot.plotted.weight).toEqual([]);
+        expect(snapshot.watched).not.toContain('sensor.scale');
+      }
     });
 
     it('has nothing for a robot it cannot find', () => {
@@ -237,8 +273,8 @@ describe('card-snapshot.ts', () => {
       expect(next.pets[0]?.name).to.equal('Ada Lovelace');
       expect(next.duty).to.equal(first.duty);
       expect(next.stats).to.equal(first.stats);
-      // the graphs draw the pet by its new name
-      expect(next.plotted.weight[0]?.pet.name).to.equal('Ada Lovelace');
+      // Names changed, but the same sensors still supply each week.
+      expect(next.trends).to.equal(first.trends);
     });
   });
 

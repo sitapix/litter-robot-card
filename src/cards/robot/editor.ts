@@ -4,6 +4,7 @@ import { offeredSettings, type RobotView, viewOf } from '@/config/view';
 import { LocalizedElement } from '@cards/components/localized-element';
 import { choiceSchema } from '@cards/editors/choice-fields';
 import {
+  type EditorEdit,
   type EditorField,
   type EditorForm,
   type EditorSection,
@@ -35,17 +36,14 @@ import '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import {
   type ChoiceKey,
-  COMPACT_DEFAULTS,
   CONFIG_CHOICES,
   CONFIG_SWITCHES,
   type Config,
-  type LayoutDefaultKey,
   type PetMetric,
   type StatItem,
   type SwitchKey,
 } from '@type/config';
 import type { DutyReport } from '@type/types';
-import equal from 'fast-deep-equal';
 import { nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { robotPicture } from './picture';
@@ -384,25 +382,15 @@ export class LitterRobotCardEditor extends LocalizedElement {
     this._config = config;
   }
 
-  private _save = (config: Config) => {
+  private _save = (edit: EditorEdit<Config>) => {
+    const config = edit(this._config);
     // Clearing the device keeps the picker and preview usable.
     config.device_id ??= '';
-    // the form holds what the card draws, so a setting left to its layout
-    // comes back as that layout's default. Under a new layout it goes back
-    // to being unset, and follows the new one.
-    if (choiceOf(config, 'layout') !== choiceOf(this._config, 'layout')) {
-      const settings = config as Partial<Record<LayoutDefaultKey, unknown>>;
-      for (const key of Object.keys(COMPACT_DEFAULTS) as LayoutDefaultKey[]) {
-        if (this._config?.[key] === undefined) delete settings[key];
-      }
-    }
-    if (config.picture !== undefined) config.picture = viewOf(config).picture;
-    // Changing another field must not discard a stat whose sensor is missing.
-    const savedStats = this._config?.stats;
-    if (config.stats && savedStats) {
-      const { options } = statChoices(dutyFor(this.hass, this._config));
-      const before = savedStats.filter((key) => options.includes(key));
-      if (equal(config.stats, before)) config.stats = savedStats;
+    if (
+      config.picture !== undefined &&
+      choiceOf(config, 'layout') !== choiceOf(this._config, 'layout')
+    ) {
+      config.picture = viewOf(config).picture;
     }
     dropDefaults(config);
     this._config = config;

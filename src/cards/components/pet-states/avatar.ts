@@ -1,5 +1,6 @@
 import type { PetReport } from '@/types/types';
 import { hassUrl } from '@common/frontend-hass';
+import { petName } from '@common/pet-entities';
 import type { HomeAssistant } from '@hass/types';
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -75,7 +76,7 @@ export const petAvatar = (
       '--pet-on-color': color.text,
     })}
     aria-hidden="true"
-    >${petInitial(pet.name)}${
+    >${petInitial(petName(pet, hass))}${
       picture
         ? html`<img
             src=${picture}

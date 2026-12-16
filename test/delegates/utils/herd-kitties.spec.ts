@@ -112,7 +112,7 @@ describe('herd-kitties.ts', () => {
     expect(pets.map((pet) => pet.id)).to.deep.equal(['pet-1']);
   });
 
-  it('falls back to a name when the device has none', () => {
+  it('keeps the missing name for the viewer’s language', () => {
     const nameless = {
       ...mockHass,
       devices: { 'pet-3': { id: 'pet-3' } },
@@ -127,7 +127,7 @@ describe('herd-kitties.ts', () => {
     } as unknown as HomeAssistant;
 
     expect(herdKitties(nameless)).to.deep.equal([
-      { id: 'pet-3', name: 'Kitty', visits: 'sensor.mystery_visits' },
+      { id: 'pet-3', name: undefined, visits: 'sensor.mystery_visits' },
     ]);
   });
 });

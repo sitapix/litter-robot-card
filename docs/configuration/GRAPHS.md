@@ -8,7 +8,7 @@ Both cards accept these keys inside `weight` and `visits`. Each section must be 
 
 String · Default `trend` · Choices `'off'`, `trend`, `history`, `statistics`
 
-Both cards show a [seven-day trend](../FEATURES.md#pet-graphs) for each metric with sensors. Choose `history` or `statistics` for Home Assistant’s own graphs. An explicit choice stays in effect until you change it. Remove `presentation` to return to the trend.
+Both cards show a [seven-day trend](../FEATURES.md#pet-graphs) for each metric with sensors. On the full robot card, the default trends open together in each cat’s row. Choose `history` or `statistics` for Home Assistant’s own graphs. An explicit choice stays in effect until you change it. Remove `presentation` to return to the trend.
 
 To hide a graph, set its display to `'off'`. Keep the quotes so Home Assistant reads it as text. This example shows just the weight trend below the pet list.
 
@@ -22,13 +22,13 @@ visits:
 
 List of strings · Default selected pets’ sensors
 
-Chooses the sensor entity IDs to plot, in order. An empty list follows the [household’s pets](../FEATURES.md#activity-and-pets) or the pet card’s [selection](PET-CARD.md#pets). If a graph has no sensors, the card leaves it out.
+Chooses the sensor entity IDs to plot, in order. A nonempty list gives the graph its own section, even when every sensor belongs to a cat in the pet list. An empty list follows the [household’s pets](../FEATURES.md#activity-and-pets) or the pet card’s [selection](PET-CARD.md#pets). If a graph has no sensors, the card leaves it out.
 
 ### `collapsed`
 
 Boolean · Default `false`
 
-Starts a [graph](../FEATURES.md#pet-graphs) closed. Tap the heading to open or close it. On the robot card, reopening the activity panel restores the configured state. [Start both graphs closed](EXAMPLES.md#collapsible-graphs).
+Starts a [graph](../FEATURES.md#pet-graphs) closed under its own heading, including a trend that otherwise opens in each cat’s row. Tap the heading to open or close it. On the robot card, reopening the activity panel restores the configured state. [Start both graphs closed](EXAMPLES.md#collapsible-graphs).
 
 ## History and statistics
 

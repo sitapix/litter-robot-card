@@ -49,7 +49,7 @@ export class RecorderRead<Asked, Question, Value>
   private _connected = false;
   private _settle?: ReturnType<typeof setTimeout>;
   private _confirm?: ReturnType<typeof setTimeout>;
-  private _dayCheck?: ReturnType<typeof setInterval>;
+  private _dayCheck: ReturnType<typeof setInterval> | undefined;
 
   /**
    * @param {RecorderHost} _host - The element that shows the view
@@ -101,43 +101,55 @@ export class RecorderRead<Asked, Question, Value>
 
   hostConnected(): void {
     this._connected = true;
+    // A reconnected element can have the same properties as before.
+    this._host.requestUpdate();
+  }
+
+  hostDisconnected(): void {
+    this._connected = false;
+    this._stop();
+    this._stopWatchingDay();
+    // news that came while the view was away went unheard
+    if (this._view.news) {
+      this._key = undefined;
+      this._seen = undefined;
+    }
+  }
+
+  hostUpdate(): void {
+    if (!this._connected) return;
+    // Keep the previous counter even while there is nothing to read.
+    // The first visit can both start a new question and need confirmation.
+    const seen = this._seen;
+    this._seen = this._host.hass;
+    const asking = this._ask();
+    if (!asking) {
+      this._drop();
+      return;
+    }
     // A dashboard left open overnight changes no sensor, so nothing else
     // would make the view look at the date again.
-    this._dayCheck = watchDay(
+    this._dayCheck ??= watchDay(
       () => {
         const hass = this._host.hass;
         return hass && calendarDay(Date.now(), recorderTimeZone(hass));
       },
       () => this._host.requestUpdate(),
     );
-  }
-
-  hostDisconnected(): void {
-    this._connected = false;
-    this._stop();
-    clearInterval(this._dayCheck);
-    // news that came while the view was away went unheard
-    if (this._view.news) this._key = undefined;
-  }
-
-  hostUpdate(): void {
-    if (!this._connected) return;
-    const asking = this._ask();
-    if (!asking) {
-      this._drop();
-      return;
-    }
     const { hass, asked, key } = asking;
-    const seen = this._seen;
-    this._seen = hass;
-    const news = this._view.news;
+    const news =
+      seen &&
+      hass.connection === seen.connection &&
+      this._view.news?.heard(seen, hass, asked)
+        ? this._view.news
+        : undefined;
     if (key !== this._key || hass.connection !== seen?.connection) {
       // Only a refresh of the same list may keep old rows on screen.
       // Pet positions, the robot or even the day can now mean something else.
       this._value = undefined;
       this._error = undefined;
-      this._schedule();
-    } else if (seen && news?.heard(seen, hass, asked)) {
+      this._schedule(0, news?.confirmMs);
+    } else if (news) {
       this._schedule(news.settleMs, news.confirmMs);
     }
     this._key = key;
@@ -203,10 +215,15 @@ export class RecorderRead<Asked, Question, Value>
     this._stop();
     this._reads++;
     this._key = undefined;
-    this._seen = undefined;
+    this._stopWatchingDay();
     this._value = undefined;
     this._error = undefined;
     this._pending = false;
+  }
+
+  private _stopWatchingDay(): void {
+    clearInterval(this._dayCheck);
+    this._dayCheck = undefined;
   }
 
   private _stop(): void {

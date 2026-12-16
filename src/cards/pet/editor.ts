@@ -2,6 +2,7 @@ import { dropDefaults } from '@/config/normalize';
 import { petViewOf } from '@/config/view';
 import { LocalizedElement } from '@cards/components/localized-element';
 import {
+  type EditorEdit,
   type EditorForm,
   renderEditor,
   titleField,
@@ -14,7 +15,7 @@ import { booleanSchema } from '@cards/editors/select-options';
 import { editorStyles } from '@cards/editors/styles';
 import { viewerLanguage } from '@common/frontend-hass';
 import { localize, setLanguage } from '@common/localize';
-import { deviceName } from '@common/pet-entities';
+import { deviceName, petName } from '@common/pet-entities';
 import { editorHassChanged, petSnapshot } from '@delegates/utils/card-snapshot';
 import { herdKitties } from '@delegates/utils/herd-kitties';
 import { fireEvent } from '@hass/common/dom/fire_event';
@@ -79,7 +80,7 @@ export class LitterRobotPetCardEditor extends LocalizedElement {
   ): { value: string; label: string }[] {
     const pets = household.map((pet) => ({
       value: pet.id,
-      label: pet.name,
+      label: petName(pet),
     }));
     const known = new Set(pets.map((pet) => pet.value));
     const stray = (this._config.pets ?? [])
@@ -97,7 +98,8 @@ export class LitterRobotPetCardEditor extends LocalizedElement {
     this._config = config;
   }
 
-  private _save = (config: PetConfig) => {
+  private _save = (edit: EditorEdit<PetConfig>) => {
+    const config = edit(this._config);
     dropDefaults(config);
     if (!petViewOf(config).graphs.length) delete config.show_pets;
     if (!config.pets?.length) delete config.pets;

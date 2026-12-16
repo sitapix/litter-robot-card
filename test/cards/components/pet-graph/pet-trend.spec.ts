@@ -51,9 +51,9 @@ describe('compact pet history', () => {
     expect(avatar.style.getPropertyValue('--pet-color')).to.equal(
       PET_COLORS[1]!.background,
     );
-    expect(root.querySelector('.reading')?.textContent.trim()).to.equal(
-      '3 visits',
-    );
+    const reading = root.querySelector('.reading')!;
+    expect(reading.textContent.trim()).toContain('3 visits');
+    expect(reading.querySelector('small')?.textContent).toBe('2/7 days');
     expect(
       root.querySelector('summary')?.getAttribute('aria-description'),
     ).to.equal('Home Assistant has visit counts for 2 of 7 days.');

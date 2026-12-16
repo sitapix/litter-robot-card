@@ -4,6 +4,7 @@ import {
   selectSchema,
 } from '@cards/editors/select-options';
 import { localize } from '@common/localize';
+import { petName } from '@common/pet-entities';
 import {
   graphEntities,
   graphPresentation,
@@ -167,7 +168,7 @@ const graphSectionSchema = (
     ),
   ];
   if (presentation !== 'off') {
-    const names = pets.filter((pet) => pet[metric]).map((pet) => pet.name);
+    const names = pets.filter((pet) => pet[metric]).map((pet) => petName(pet));
     fields.push(
       {
         name: 'entities',

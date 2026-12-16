@@ -61,20 +61,17 @@ export const detailsStyles = css`
    * A disclosure row opens in place, so it dims like the card's other
    * disclosure rows. A fill is for rows that act or navigate.
    */
-  .details-toggle:active .details-row {
+  .details-toggle:not([aria-haspopup]):active .details-row {
     ${pressDimActive}
   }
 
   .details-toggle:focus-visible {
-    outline: 2px solid transparent;
+    outline: 2px solid var(--_lr-tint);
     outline-offset: -2px;
-    color: var(--_lr-on-prominent);
+    border-radius:8px;
   }
-  .details-toggle:focus-visible .details-row {
-    background: var(--_lr-prominent);
-  }
-  .details-toggle:focus-visible svg {
-    color: inherit;
+  @media (pointer:coarse) {
+    .details-toggle[aria-haspopup]:focus-visible {outline-color:transparent}
   }
 
   @media (forced-colors: active) {
@@ -130,11 +127,11 @@ export const detailsStyles = css`
     .details-body > * {
       grid-column: 1 / -1;
     }
-    .details-body > .activity:has(+ .pets),
-    .details-body > .activity + .pets {
+    .details-body > .pets:has(+ .activity),
+    .details-body > .pets + .activity {
       grid-column: auto;
     }
-    .details-body > .activity + .pets {
+    .details-body > .pets + .activity {
       border-block-start: 0;
     }
   }

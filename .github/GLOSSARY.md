@@ -12,7 +12,7 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Duty report** (`DutyReport`) — The robot's entity ids, by what they mean (`status`, `litter_level`, `waste_drawer`, …), plus its name, model and serial number. Built by `scoopDroppings()` from the registries. It holds ids, never states: a part reads states from `hass`.
 
-- **Pet** (`PetReport`) — One cat, which the integration registers as a device of its own, with a weight sensor, a `visits_today` counter and a photo. Found by `herdKitties()`; the device's name is the pet's name.
+- **Pet** (`PetReport`) — One cat, which the integration registers as a device of its own, with a weight sensor, a `visits_today` counter and a photo. Found by `herdKitties()`. The device supplies the name. When drawing a name or avatar, `petName()` supplies the translated fallback for an unnamed pet or the current sensor name for a separate scale.
 
 - **The household's pets** — Every pet the integration reports, sorted by name, or the ones a pet card names. A pet's place in this list picks its avatar's colour, in every list the card shows.
 
@@ -24,7 +24,7 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 ## What a card reads
 
-- **Card snapshot** (`robotSnapshot()`, `petSnapshot()`) — Everything a card works out from Home Assistant's registries: the duty report, the pets, each graph's plotted sensors, the stats, and the watched entities. It is worked out again only when the registries change (`makeupChanged()`) or the card's config does, and keeps the identity of every part that did not change.
+- **Card snapshot** (`robotSnapshot()`, `petSnapshot()`) — Everything a card works out from Home Assistant's registries: the duty report, the pets, their grouped trends, each separate graph’s plotted sensors, the stats and the watched entities. It is worked out again only when the registries change (`makeupChanged()`) or the card's config does, and keeps the identity of every part that did not change.
 
 - **Localized element** (`LocalizedElement`) — A card, editor or part that draws again when the viewer’s translation arrives. English is available while it loads and for any missing words.
 - **Card reader** (`CardReader`) — What a card hands its `hass` and its config to. It keeps the card snapshot, sets the viewer's language, and asks the card to draw again only for news.
@@ -33,11 +33,13 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Plotted sensor** (`PlottedSensor`) — A sensor a graph plots, with the pet it is drawn as and its place, which picks the avatar's colour. A pet's own sensor is drawn as that pet; any other sensor is named after its device and placed after the pets.
 
-- **Recorder read** (`RecorderRead`), **recorder view** — One element's read of Home Assistant's recorder (today's visits, a pet's week), kept current as the sensors, the day, the time zone and the connection change. A view (`ACTIVITY_TODAY`, `PET_WEEK`) says what is asked, how long an answer is kept, and what counts as news.
+- **Grouped trend** — A seven-day trend shown in the full robot card’s pet rows. A trend with a chosen sensor list, a collapsed heading or no visible pet list has its own section. The pet card always uses separate sections.
+- **Pet week** (`petWeek()`) — One cat’s daily average weights and visit counts for the last seven complete days, aligned by date. Both kinds of trend use `weeklyVisits()` to sum recorded counts and say how many days contributed when some are missing.
+- **Recorder read** (`RecorderRead`), **recorder view** — One element's read of Home Assistant's recorder (today's visits, a pet's week), kept current as the sensors, the day, the time zone and the connection change. A view (`ACTIVITY_TODAY`, `LAST_VISITS`, `PET_WEEK`) says what is asked, how long an answer is kept, and what counts as news.
 
 ## Editing a card
 
-- **Editor form** (`EditorForm`) — The values and fields the visual editor shows, including the defaults for the current layout and graphs. An **editor section** groups related fields and shows a summary when closed. Both cards draw their forms with `renderEditor()`.
+- **Editor form** (`EditorForm`) — The values and fields the visual editor shows, including the defaults for the current layout and graphs. An **editor section** groups related fields and shows a summary when closed. Both cards draw their forms with `renderEditor()`. A **field edit** (`EditorEdit`) applies just the changed field to the latest saved choices.
 
 - **Demo settings** (`DemoSettings`) — The card, available settings, picture, stats and saved config for one preview. The demo uses them to update the form, render the card, share a link and export YAML.
 

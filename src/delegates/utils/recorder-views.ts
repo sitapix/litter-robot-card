@@ -145,6 +145,20 @@ export const ACTIVITY_TODAY: RecorderView<
   },
 };
 
+/** Follow the same counters as the log, but ask for history only once
+ * a pet has a visit to show. An identical log question shares the read. */
+export const LAST_VISITS: RecorderView<
+  Pick<ActivityAsked, 'pets'>,
+  ActivityQuestion,
+  Activity[]
+> = {
+  ...ACTIVITY_TODAY,
+  question: (hass, { pets }) =>
+    pets.some(({ visits }) => Number(stateIn(hass.states, visits)) > 0)
+      ? ACTIVITY_TODAY.question(hass, { pets })
+      : undefined,
+};
+
 /** What a trend asks for. */
 export interface WeekAsked {
   /** The sensors it plots */

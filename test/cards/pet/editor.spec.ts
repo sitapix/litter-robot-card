@@ -2,6 +2,7 @@ import { LitterRobotPetCardEditor } from '@cards/pet/editor';
 import type { ConfigChangedEvent } from '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
+import { mountEditor } from '@test/helpers/editor';
 import { household } from '@test/helpers/registries';
 import { GRAPH_DEFAULTS, type PetConfig } from '@type/config';
 import { nothing, type TemplateResult } from 'lit';
@@ -157,17 +158,6 @@ describe('pet/editor.ts', () => {
         }),
       ).to.include('show_pets');
     });
-
-    it('lets the list be hidden only with a graph', () => {
-      const data = (config: PetConfig) => {
-        editor.setConfig(config);
-        return editor['_form']().data;
-      };
-      expect(data({}).show_pets).to.be.true;
-      expect(data({ show_pets: false, weight: off, visits: off }).show_pets).to
-        .be.true;
-      expect(data({ show_pets: false }).show_pets).to.be.false;
-    });
   });
 
   it('offers the household\u2019s pets by name, never the robots', async () => {
@@ -205,41 +195,69 @@ describe('pet/editor.ts', () => {
   });
 
   describe('config changes', () => {
-    /** Fires a value-changed and returns the config the editor emitted. */
-    const emit = (value: PetConfig): PetConfig => {
-      editor['_save'](value);
-      return savedConfig();
-    };
-
-    it('should drop empty and default values', () => {
-      expect(
-        emit({
-          title: 'The Cats',
-          pets: [],
-          show_pets: true,
-          weight: { days_to_show: GRAPH_DEFAULTS.weight.days_to_show },
-          visits: { presentation: 'trend' },
-        }),
-      ).to.deep.equal({ title: 'The Cats' });
-    });
-
-    it('restores the pet list when the last graph is switched off', () => {
-      expect(
-        emit({ show_pets: false, weight: off, visits: off }),
-      ).to.deep.equal({ weight: off, visits: off });
-    });
-
-    it('should keep meaningful values', () => {
-      expect(
-        emit({
-          pets: ['pet-1'],
-          show_pets: false,
-          visits: { presentation: 'trend' },
-        }),
-      ).to.deep.equal({
+    it('clears a pet selection and drops the display defaults', async () => {
+      editor.setConfig({
+        title: 'The Cats',
         pets: ['pet-1'],
-        show_pets: false,
+        show_pets: true,
+        weight: { days_to_show: GRAPH_DEFAULTS.weight.days_to_show },
+        visits: { presentation: 'trend' },
       });
+      const change = await mountEditor(editor);
+      await change('pets', []);
+      expect(savedConfig()).to.deep.equal({ title: 'The Cats' });
+      await change('pets', ['pet-1']);
+      expect(savedConfig()).to.deep.equal({
+        title: 'The Cats',
+        pets: ['pet-1'],
+      });
+    });
+
+    it('restores the pet list when the last graph is switched off', async () => {
+      editor.hass = {
+        ...editor.hass,
+        ...household({}, [
+          { id: 'ada', name: 'Ada', weight: 'sensor.ada_weight' },
+        ]),
+      };
+      const config = { pets: ['ada'], visits: off };
+      editor.setConfig(config);
+      const change = await mountEditor(editor);
+      const toggle = () =>
+        editor.shadowRoot!.querySelector<HTMLInputElement>(
+          '[data-field="show_pets"] input',
+        );
+      expect(toggle()?.checked).to.be.true;
+      await change('show_pets', false);
+      expect(savedConfig()).to.deep.equal({ ...config, show_pets: false });
+      expect(toggle()?.checked).to.be.false;
+      await change('presentation', 'off', 'weight');
+      expect(savedConfig()).to.deep.equal({ ...config, weight: off });
+      expect(toggle()).to.be.null;
+      await change('presentation', 'trend', 'weight');
+      expect(toggle()?.checked).to.be.true;
+    });
+
+    it('changes only the selected graph and leaves the original sensors in order', async () => {
+      const weight = Object.freeze({ entities: ['sensor.bo', 'sensor.ada'] });
+      const config = {
+        weight,
+        visits: { collapsed: true },
+        grid_options: { columns: 9 },
+      };
+      editor.setConfig(config);
+      const change = await mountEditor(editor);
+      await change('collapsed', true, 'weight');
+      expect(savedConfig()).to.deep.equal({
+        ...config,
+        weight: { ...weight, collapsed: true },
+      });
+      await change('entities', undefined, 'weight');
+      expect(savedConfig()).to.deep.equal({
+        ...config,
+        weight: { collapsed: true },
+      });
+      expect(weight.entities).to.deep.equal(['sensor.bo', 'sensor.ada']);
     });
   });
 });

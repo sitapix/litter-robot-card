@@ -1,4 +1,5 @@
 import type { PetReport } from '@/types/types';
+import { petName } from '@common/pet-entities';
 import {
   buildGraphConfig,
   graphEntities,
@@ -112,7 +113,9 @@ describe('graph-config.ts', () => {
         ['sensor.scale_weight', 'sensor.loose', 'sensor.scale_fat'],
         pets,
       );
-      expect(plotted.map(({ pet, place }) => [pet.name, place])).to.deep.equal([
+      expect(
+        plotted.map(({ pet, place }) => [petName(pet, hass), place]),
+      ).to.deep.equal([
         ['Bathroom scale', 2],
         ['Loose sensor', 3],
         // the same device, the same colour
@@ -121,13 +124,8 @@ describe('graph-config.ts', () => {
     });
 
     it('falls back to the entity id for a sensor Home Assistant knows nothing of', () => {
-      expect(plottedSensors(hass, ['sensor.gone'], [])).to.deep.equal([
-        {
-          entity: 'sensor.gone',
-          pet: { id: 'sensor.gone', name: 'sensor.gone' },
-          place: 0,
-        },
-      ]);
+      const [sensor] = plottedSensors(hass, ['sensor.gone'], []);
+      expect(petName(sensor!.pet, hass)).toBe('sensor.gone');
     });
   });
 

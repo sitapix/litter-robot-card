@@ -1,6 +1,8 @@
+import { localize } from '@common/localize';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import type { EntityRegistryDisplayEntry } from '@hass/data/entity/entity_registry';
 import type { HomeAssistant } from '@hass/types';
+import type { PetReport } from '@type/types';
 
 /** Integration platform that owns Litter Robot / pet entities. */
 export const LITTERROBOT_PLATFORM = 'litterrobot';
@@ -82,4 +84,14 @@ export const deviceName = (
 ): string | undefined => {
   const device = deviceId ? hass.devices?.[deviceId] : undefined;
   return device?.name_by_user || device?.name || undefined;
+};
+
+/** A pet's translated fallback or a separate sensor's live name can change
+ * without a registry change. Resolve both when drawing the name or initial. */
+export const petName = (pet: PetReport, hass?: HomeAssistant): string => {
+  if (pet.name) return pet.name;
+  const entity = pet.nameEntity;
+  return entity
+    ? hass?.states?.[entity]?.attributes.friendly_name || entity
+    : localize('name.pet');
 };

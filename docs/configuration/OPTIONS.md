@@ -168,7 +168,7 @@ By default the [activity panel](../FEATURES.md#activity-panel) opens in a sheet 
 
 Boolean · Default `true`
 
-Includes [today’s events](../FEATURES.md#activity-panel). To remove the panel, also turn off [the pet list and both graphs](LAYOUT.md#hide-pets) and leave out stats.
+Includes [today’s events](../FEATURES.md#activity-panel). With `false`, a pet’s row can still show the time of its last visit today. To remove the panel, also turn off [the pet list and both graphs](LAYOUT.md#hide-pets) and leave out stats.
 
 ### `show_pets`
 

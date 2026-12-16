@@ -73,11 +73,9 @@ export const plottedSensors = (
     if (listed >= 0) return { entity, pet: pets[listed]!, place: listed };
     const id = device ?? entity;
     if (!others.has(id)) others.set(id, pets.length + others.size);
-    const name =
-      deviceName(hass, device) ||
-      hass.states?.[entity]?.attributes.friendly_name ||
-      entity;
-    return { entity, pet: { id, name }, place: others.get(id)! };
+    const name = deviceName(hass, device);
+    const pet = { id, name, ...(!name && { nameEntity: entity }) };
+    return { entity, pet, place: others.get(id)! };
   });
 };
 

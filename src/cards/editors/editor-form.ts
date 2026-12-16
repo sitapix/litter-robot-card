@@ -22,9 +22,13 @@ export interface EditorSection {
 }
 
 export interface EditorForm<T> {
+  /** Values to display, including defaults and only the available choices. */
   data: T;
   schema: (EditorField | EditorSection)[];
 }
+
+/** Apply one field to the latest config, even before the next render. */
+export type EditorEdit<T> = (config: T) => T;
 
 export const titleField = (placeholder: string): EditorField => ({
   name: 'title',
@@ -145,18 +149,23 @@ const control = (
 export const renderEditor = <T extends object>(
   hass: HomeAssistant,
   { data, schema }: EditorForm<T>,
-  save: (config: T) => void,
+  save: (edit: EditorEdit<T>) => void,
 ): TemplateResult => {
   const values = data as Record<string, unknown>;
   const draw = (field: EditorField, section?: string) => {
     const source = section
       ? (values[section] as Record<string, unknown>)
       : values;
-    const change = (value: unknown) => {
-      const next = { ...source, [field.name]: value };
-      if (value == null || value === '') delete next[field.name];
-      save(section ? { ...data, [section]: next } : (next as T));
-    };
+    const change = (value: unknown) =>
+      save((config) => {
+        const current = config as Record<string, unknown>;
+        const saved = section
+          ? (current[section] as object | undefined)
+          : current;
+        const next = { ...saved, [field.name]: value };
+        if (value == null || value === '') delete next[field.name];
+        return section ? { ...config, [section]: next } : (next as T);
+      });
     const hintId = field.hint
       ? `hint-${section ?? 'card'}-${field.name}`
       : nothing;

@@ -31,7 +31,7 @@ Open a section to change its settings. Your choices depend on the layout and you
 
 ![Full layout with Actions & controls open in the visual editor.](assets/editor.webp)
 
-Under **Weight history** and **Visit history**, the [display](configuration/GRAPHS.md#presentation) starts at **7-day trend**. Choose **History graph**, **Statistics graph** or **Off** for either one. Leave the sensor list empty to include the pets named under the field. Select **Start collapsed** to open the graph on tap.
+Under **Weight history** and **Visit history**, the [display](configuration/GRAPHS.md#presentation) starts at **7-day trend**. Choose **History graph**, **Statistics graph** or **Off** for either one. Leave the sensor list empty to follow the pets named under the field. The full robot card groups these trends in each cat’s row. Choosing sensors gives that graph its own heading. Select **Start collapsed** to open the graph on tap.
 
 ## YAML basics
 

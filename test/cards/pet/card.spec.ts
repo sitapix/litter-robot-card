@@ -1,7 +1,8 @@
 import type { LitterRobotPetGraph } from '@cards/components/pet-graph/pet-graph';
 import { LitterRobotPetCard } from '@cards/pet/card';
 import type { HomeAssistant } from '@hass/types';
-import { fixture } from '@open-wc/testing-helpers';
+import { fixture, waitUntil } from '@open-wc/testing-helpers';
+import { createState } from '@test/hass/test-helpers';
 import { household } from '@test/helpers/registries';
 import type { PetReport } from '@type/types';
 import type { TemplateResult } from 'lit';
@@ -89,6 +90,59 @@ describe('pet/card.ts', () => {
       expect(
         el.querySelector('litter-robot-pet-trend')?.sensors[0]?.entity,
       ).to.equal('sensor.scale');
+    });
+
+    it('updates a scale’s label and initial without rebuilding the trend or rereading history', async () => {
+      const id = 'sensor.scale';
+      const callWS = vi.fn().mockResolvedValue({});
+      const home = { ...registered([]), callWS };
+      card.hass = home;
+      card.setConfig({ weight: { entities: [id] } });
+      const host = await fixture('<div></div>');
+      host.append(card);
+      await card.updateComplete;
+      const trend = card.shadowRoot!.querySelector('litter-robot-pet-trend')!;
+      const name = () =>
+        trend.shadowRoot!.querySelector('.name > span:last-child')?.textContent;
+      await waitUntil(() => name() === id);
+      for (const label of ['Hall scale', 'Bathroom scale']) {
+        card.hass = {
+          ...home,
+          states: { [id]: createState(id, '4', { friendly_name: label }) },
+        };
+        await card.updateComplete;
+        await trend.updateComplete;
+        expect(name()).toBe(label);
+        expect(
+          trend.shadowRoot!.querySelector('.pet-avatar')!.textContent.trim(),
+        ).toBe(label[0]);
+      }
+      expect(callWS).toHaveBeenCalledOnce();
+    });
+
+    it('translates an unnamed pet and its initial when the translation arrives', async () => {
+      const home = registered([
+        { id: 'pet-1', name: undefined, weight: 'sensor.cat_weight' },
+      ]);
+      card.hass = home;
+      card.setConfig({ weight: { presentation: 'off' } });
+      const host = await fixture('<div></div>');
+      host.append(card);
+      await card.updateComplete;
+      const list = card.shadowRoot!.querySelector('litter-robot-pet-states')!;
+      await list.updateComplete;
+      expect(list.shadowRoot!.querySelector('.pet-name')!.textContent).toBe(
+        'Kitty',
+      );
+      card.hass = { ...home, language: 'fr' };
+      await vi.dynamicImportSettled();
+      await list.updateComplete;
+      expect(list.shadowRoot!.querySelector('.pet-name')!.textContent).toBe(
+        'Minou',
+      );
+      expect(
+        list.shadowRoot!.querySelector('.pet-avatar')!.textContent.trim(),
+      ).toBe('M');
     });
 
     it('keeps the visits section when weight is turned off', async () => {

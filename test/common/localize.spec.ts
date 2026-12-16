@@ -47,8 +47,8 @@ describe('localize.ts', () => {
   it('reads a regional tag as its language', async () => {
     setLanguage('fr-CA');
     await vi.dynamicImportSettled();
-    expect(localize('card.today')).to.equal('Aujourd’hui');
-    expect(localizeIn('en_US', 'card.today')).to.equal('Today');
+    expect(localize('card.today')).to.equal('Activité du jour');
+    expect(localizeIn('en_US', 'card.today')).to.equal('Today’s Activity');
   });
 
   it('keeps a late translation without redrawing in the wrong language', async () => {
@@ -59,8 +59,8 @@ describe('localize.ts', () => {
     await vi.dynamicImportSettled();
     stop();
     expect(redraw).not.toHaveBeenCalled();
-    expect(localize('card.today')).to.equal('Today');
-    expect(localizeIn('es', 'card.today')).to.equal('Hoy');
+    expect(localize('card.today')).to.equal('Today’s Activity');
+    expect(localizeIn('es', 'card.today')).to.equal('Actividad de hoy');
   });
 
   it('falls back to English in a language it has no words in', () => {

@@ -53,7 +53,18 @@ test('the activity sheet leaves the card in place and returns focus', async ({
   const panel = page.locator('litter-robot-activity-panel');
   await expect(panel.locator('.panel-close')).toBeInViewport();
   await expect(panel.locator('litter-robot-pet-states')).toContainText('Ada');
-  await expect(panel.locator('litter-robot-pet-trend')).toHaveCount(2);
+  await expect(panel.locator('litter-robot-pet-trend')).toHaveCount(0);
+  const pet = panel.locator('.with-week').first();
+  await pet.locator('summary').first().click();
+  const chart = pet.getByRole('slider');
+  await expect(chart).toBeVisible();
+  await chart.press('End');
+  await expect(chart).toHaveAttribute('aria-valuenow', '7');
+  await pet.getByText('Daily breakdown').click();
+  await expect(pet.locator('tbody tr')).toHaveCount(7);
+  await pet.getByText('Full week').click();
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  await expect(chart).toBeFocused();
   expect(await card.boundingBox()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -88,6 +99,8 @@ test('phone sheets fill the screen and keep Close in the same place', async ({
   await expect(close).toBeInViewport();
   expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...landscape });
   const rotated = await close.boundingBox();
+  await page.locator('.with-week > details > summary').first().click();
+  await page.getByText('Daily breakdown').first().click();
   const scrolled = await page.locator('.controls-rows').evaluate((rows) => {
     rows.scrollTop = rows.scrollHeight;
     return rows.scrollTop;
@@ -104,7 +117,12 @@ test('graph headings respond to clicks and keyboard focus without a filled backg
 }) => {
   await mount(
     page,
-    { ...robot, details: 'expanded', weight: { presentation: 'statistics' } },
+    {
+      ...robot,
+      details: 'expanded',
+      show_pets: false,
+      weight: { presentation: 'statistics' },
+    },
     { dark: true },
   );
   const weight = page.getByRole('button', { name: 'Pet weight', exact: true });

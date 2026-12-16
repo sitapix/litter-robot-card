@@ -71,7 +71,7 @@ export type ChartType = (typeof CHART_TYPES)[number];
 
 /**
  * Options for one pet graph section (`weight` / `visits`), on either card.
- * Each one shown sits in a titled section that opens and closes.
+ * Automatic trends can share a pet row. Separate graphs have their own heading.
  */
 export interface GraphSectionConfig {
   /** How the section shows its metric. Defaults to the seven-day trend. */
@@ -408,6 +408,3 @@ export const COMPACT_DEFAULTS = {
   show_actions: false,
   show_controls: false,
 } as const satisfies Partial<Pick<Config, ChoiceKey | SwitchKey>>;
-
-/** A setting whose default follows the layout. */
-export type LayoutDefaultKey = keyof typeof COMPACT_DEFAULTS;

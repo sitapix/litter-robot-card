@@ -8,6 +8,7 @@ import {
 import { RecorderRead } from '@cards/components/recorder-read';
 import { formatTime } from '@common/frontend-hass';
 import { localize } from '@common/localize';
+import { petName } from '@common/pet-entities';
 import { ACTIVITY_TODAY } from '@delegates/utils/recorder-views';
 import { visitSensors } from '@delegates/utils/visit-log';
 import type { HomeAssistant } from '@hass/types';
@@ -129,7 +130,7 @@ export class LitterRobotVisitLog extends HassElement {
                 }
                 <div class="visit-entry">
                   <span class="visit-name"
-                    >${pet?.name ?? localize('log.cycle')}</span
+                    >${pet ? petName(pet) : localize('log.cycle')}</span
                   >
                   <span class="visit-time"
                     >${formatTime(this.hass, visit.time)}</span

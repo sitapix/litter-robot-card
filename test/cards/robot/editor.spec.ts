@@ -3,6 +3,7 @@ import { LitterRobotCardEditor, robotForm } from '@cards/robot/editor';
 import type { ConfigChangedEvent } from '@hass/panels/lovelace/editor/hui-element-editor';
 import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
+import { mountEditor } from '@test/helpers/editor';
 import { household } from '@test/helpers/registries';
 import { type Config, GRAPH_DEFAULTS, STAT_ITEMS } from '@type/config';
 import { nothing, type TemplateResult } from 'lit';
@@ -550,57 +551,40 @@ describe('editor.ts', () => {
   });
 
   describe('saving changes', () => {
-    const fireValueChanged = (value: Config): Config => {
-      editor['_save'](value);
-      return savedConfig();
-    };
-
-    it('should fire config-changed with updated config', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const next: Config = { device_id: 'lr-1', title: 'Updated' };
-      editor['_save'](next);
-      expect(dispatchStub).toHaveBeenCalledOnce();
-      expect(dispatchStub.mock.calls[0]![0].type).to.equal('config-changed');
-      expect(savedConfig()).to.deep.equal(next);
-    });
-
-    it('saves the form unchanged as only what was chosen', () => {
-      for (const config of [
-        { device_id: 'r' },
-        { device_id: 'r', layout: 'compact', picture: 'small' },
-        { device_id: 'r', layout: 'compact', gauges: 'bars' },
-        {
-          device_id: 'r',
-          picture_side: 'end',
-          gauges: 'tanks',
-          details: 'expanded',
-          show_pets: false,
-          show_activity: false,
-          weight: { presentation: 'off' },
-        },
-      ] as Config[]) {
-        const el = form(structuredClone(config));
-        // the form fills in every default; none of them is written back
-        expect(fireValueChanged(structuredClone(el.data))).to.deep.equal(
-          config,
-        );
-      }
-    });
-
-    it('shows and saves the thumbnail when switching a medium picture to compact', () => {
-      const full = form({ device_id: 'r', picture: 'medium' });
-      const compact = fireValueChanged({ ...full.data, layout: 'compact' });
-      expect(compact).to.deep.equal({
+    it('changes and clears the title without writing back the displayed values', async () => {
+      const config = {
         device_id: 'r',
         layout: 'compact',
-        picture: 'small',
-      });
-      expect(form({ ...compact, picture: 'large' }).data.picture).to.equal(
-        'small',
-      );
+        picture: 'large',
+        gauges: 'bars',
+        grid_options: { columns: 6 },
+        weight: { presentation: 'off' },
+      } as const;
+      expect(form(config).data.picture).to.equal('small');
+      const change = await mountEditor(editor);
+      await change('title', 'Shelf');
+      expect(dispatchStub).toHaveBeenCalledOnce();
+      expect(dispatchStub.mock.calls[0]![0].type).to.equal('config-changed');
+      expect(savedConfig()).to.deep.equal({ ...config, title: 'Shelf' });
+      await change('title', '');
+      expect(savedConfig()).to.deep.equal(config);
     });
 
-    it('offers only registered readings while preserving choices across device changes', () => {
+    it('applies consecutive edits before the editor redraws', async () => {
+      editor.setConfig({ device_id: 'r' });
+      const change = await mountEditor(editor);
+      await Promise.all([
+        change('title', 'Shelf'),
+        change('collapsed', true, 'weight'),
+      ]);
+      expect(savedConfig()).to.deep.equal({
+        device_id: 'r',
+        title: 'Shelf',
+        weight: { collapsed: true },
+      });
+    });
+
+    it('preserves missing stats until the picker itself changes', async () => {
       editor.hass = {
         ...hass,
         ...household({
@@ -612,290 +596,105 @@ describe('editor.ts', () => {
         }),
       };
       const base = { device_id: 'r' };
-      const full = form(base);
-      expect(full.data.stats).to.deep.equal([]);
-      expect(
-        fireValueChanged({ ...full.data, device_id: 'other' }),
-      ).to.deep.equal({ device_id: 'other' });
       const custom: Config = {
         ...base,
         stats: ['waste_drawer', 'litter_level'],
       };
-      const edited = form(custom);
-      expect(edited.data.stats).to.deep.equal(['waste_drawer']);
-      expect(
-        fireValueChanged({ ...edited.data, title: 'Shelf' }),
-      ).to.deep.equal({ ...custom, title: 'Shelf' });
-      expect(fireValueChanged({ ...edited.data, stats: [] })).to.deep.equal({
-        ...base,
+      expect(form(base).data.stats).to.deep.equal([]);
+      expect(form(custom).data.stats).to.deep.equal(['waste_drawer']);
+      const change = await mountEditor(editor);
+      await change('title', 'Shelf');
+      expect(savedConfig()).to.deep.equal({ ...custom, title: 'Shelf' });
+      await change('device_id', 'other');
+      expect(savedConfig()).to.deep.equal({
+        ...custom,
+        title: 'Shelf',
+        device_id: 'other',
       });
-      const compact = names({
+      await change('device_id', 'r');
+      await change('stats', ['waste_drawer']);
+      expect(savedConfig()).to.deep.equal({
         ...base,
-        layout: 'compact',
-        gauges: 'bars',
+        title: 'Shelf',
+        stats: ['waste_drawer'],
       });
+      await change('stats', []);
+      expect(savedConfig()).to.deep.equal({ ...base, title: 'Shelf' });
+      const compact = names({ ...base, layout: 'compact', gauges: 'bars' });
       expect(compact).to.include('gauges');
       expect(compact).not.to.include('levels');
       expect(compact).not.to.include('hopper_status');
       expect(
-        names({
-          ...base,
-          stats: [],
-          show_pets: false,
-          show_activity: false,
-        }),
+        names({ ...base, stats: [], show_pets: false, show_activity: false }),
       ).not.to.include('details');
     });
 
-    it('saves the pets list only when it is hidden', () => {
-      editor.setConfig({ device_id: 'r' });
-      expect(fireValueChanged({ device_id: 'r', show_pets: false }).show_pets)
-        .to.be.false;
-      expect(
-        fireValueChanged({ device_id: 'r', show_pets: true }),
-      ).to.not.have.property('show_pets');
-    });
-
-    it('writes the details, gauges, actions and hopper status only when they differ', () => {
-      editor.setConfig({ device_id: 'r' });
-      const chosen: Partial<Config> = {
-        details: 'expanded',
-        gauges: 'tanks',
-        show_actions: false,
-        hopper_status: 'always',
-      };
-      expect(fireValueChanged({ device_id: 'r', ...chosen })).to.deep.equal({
-        device_id: 'r',
-        ...chosen,
+    it('uses the new layout defaults for unset choices and keeps explicit ones', async () => {
+      const base = { device_id: 'r' };
+      editor.setConfig(base);
+      const change = await mountEditor(editor);
+      await change('layout', 'compact');
+      expect(savedConfig()).to.deep.equal({ ...base, layout: 'compact' });
+      await change('show_actions', true);
+      expect(savedConfig()).to.deep.equal({
+        ...base,
+        layout: 'compact',
+        show_actions: true,
       });
-      expect(
-        fireValueChanged({
-          device_id: 'r',
-          details: 'sheet',
-          gauges: 'bars',
-          show_actions: true,
-          hopper_status: 'attention',
-        }),
-      ).to.deep.equal({ device_id: 'r' });
+      await change('layout', 'full');
+      expect(savedConfig()).to.deep.equal(base);
+      await change('picture', 'medium');
+      await change('layout', 'compact');
+      expect(savedConfig()).to.deep.equal({
+        ...base,
+        layout: 'compact',
+        picture: 'small',
+      });
     });
 
-    it('saves Off independently and drops the default trend', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const saved = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { presentation: 'trend' },
+    it.each([
+      ['picture_side', 'end', 'start'],
+      ['picture', 'medium', 'large'],
+      ['picture', 'small', 'large'],
+      ['picture', 'none', 'large'],
+      ['artwork', 'lr4', 'auto'],
+      ['hopper_artwork', 'none', 'auto'],
+      ['hopper_artwork', 'installed', 'auto'],
+      ['color', 'black', 'white'],
+      ['details', 'expanded', 'sheet'],
+      ['gauges', 'tanks', 'bars'],
+      ['show_pets', false, true],
+      ['show_actions', false, true],
+      ['button_style', 'filled', 'tinted'],
+      ['controls_style', 'popup', 'card'],
+      ['controls_style', 'popover', 'card'],
+      ['controls_style', 'sheet', 'card'],
+      ['hopper_status', 'always', 'attention'],
+    ] as const)(
+      'saves %s as %s and drops its default',
+      async (name, chosen, fallback) => {
+        const base = { device_id: 'robot' };
+        robotModel('Litter-Robot 5');
+        editor.setConfig(base);
+        const change = await mountEditor(editor);
+        await change(name, chosen);
+        expect(savedConfig()).to.deep.equal({ ...base, [name]: chosen });
+        await change(name, fallback);
+        expect(savedConfig()).to.deep.equal(base);
+      },
+    );
+
+    it('saves Off independently and drops the default trend', async () => {
+      const base = { device_id: 'r' };
+      editor.setConfig(base);
+      const change = await mountEditor(editor);
+      await change('presentation', 'off', 'visits');
+      expect(savedConfig()).to.deep.equal({
+        ...base,
         visits: { presentation: 'off' },
       });
-      expect(saved.weight).to.be.undefined;
-      expect(saved.visits).to.deep.equal({ presentation: 'off' });
-      expect(
-        fireValueChanged({
-          ...saved,
-          visits: { presentation: 'trend' },
-        }),
-      ).to.deep.equal({ device_id: 'lr-1' });
-    });
-
-    it('should drop an empty weight object', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { entities: [] },
-      });
-      expect(config).not.to.have.property('weight');
-    });
-
-    it('should drop the default hours_to_show but keep the display and entities', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: {
-          presentation: 'history',
-          entities: ['sensor.pet_weight'],
-          hours_to_show: GRAPH_DEFAULTS.weight.hours_to_show,
-        },
-      });
-      expect(config.weight).to.deep.equal({
-        presentation: 'history',
-        entities: ['sensor.pet_weight'],
-      });
-    });
-
-    it('should drop hide_names and whole_numbers when false', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { hours_to_show: 48, hide_names: false },
-        visits: { whole_numbers: false },
-      });
-      expect(config.weight).to.deep.equal({ hours_to_show: 48 });
-      expect(config).not.to.have.property('visits');
-    });
-
-    it('should keep hide_names and whole_numbers when true', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { hide_names: true },
-        visits: { whole_numbers: true },
-      });
-      expect(config.weight).to.deep.equal({ hide_names: true });
-      expect(config.visits).to.deep.equal({ whole_numbers: true });
-    });
-
-    it('should keep a non-default hours_to_show', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { hours_to_show: 48 },
-      });
-      expect(config.weight).to.deep.equal({ hours_to_show: 48 });
-    });
-
-    it('should keep statistics options and the statistics presentation', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: {
-          presentation: 'statistics',
-          days_to_show: 60,
-          period: 'week',
-          stat_types: ['mean', 'max'],
-          chart_type: 'bar',
-        },
-      });
-      expect(config.weight).to.deep.equal({
-        presentation: 'statistics',
-        days_to_show: 60,
-        period: 'week',
-        stat_types: ['mean', 'max'],
-        chart_type: 'bar',
-      });
-    });
-
-    it('should drop default statistics values and keep the history presentation', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: {
-          presentation: 'history',
-          days_to_show: 30,
-          period: 'day',
-          stat_types: [],
-          chart_type: 'line',
-        },
-      });
-      expect(config.weight).to.deep.equal({ presentation: 'history' });
-    });
-
-    it('keeps Automatic when it is chosen for the weight graph period', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { presentation: 'statistics', period: 'auto' },
-      });
-      expect(config.weight?.period).to.equal('auto');
-    });
-
-    it('only writes a nonempty stat selection', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(fireValueChanged({ device_id: 'lr-1', stats: [] }).stats).to.be
-        .undefined;
-      expect(
-        fireValueChanged({ device_id: 'lr-1', stats: ['status'] }).stats,
-      ).to.deep.equal(['status']);
-    });
-
-    it('should drop an empty visits object', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        visits: { entities: [] },
-      });
-      expect(config).not.to.have.property('visits');
-    });
-
-    it('should drop the visits defaults but keep the display and entities', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        visits: {
-          presentation: 'statistics',
-          entities: ['sensor.ellie_visits_today'],
-          days_to_show: 30,
-          period: 'day',
-          chart_type: 'bar-stack',
-          stat_types: ['change'],
-        },
-      });
-      expect(config.visits).to.deep.equal({
-        presentation: 'statistics',
-        entities: ['sensor.ellie_visits_today'],
-      });
-    });
-
-    it('should drop default weight stat_types', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: {
-          days_to_show: 60,
-          stat_types: ['mean', 'max', 'min'],
-        },
-      });
-      expect(config.weight).to.deep.equal({ days_to_show: 60 });
-    });
-
-    it('should keep non-default visits options', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        visits: {
-          presentation: 'history',
-          hours_to_show: 48,
-          stat_types: ['sum'],
-          chart_type: 'line',
-        },
-      });
-      expect(config.visits).to.deep.equal({
-        presentation: 'history',
-        hours_to_show: 48,
-        stat_types: ['sum'],
-        chart_type: 'line',
-      });
-    });
-
-    it('should drop collapsed when false', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { hours_to_show: 48, collapsed: false },
-        visits: { days_to_show: 14, collapsed: false },
-      });
-      expect(config.weight).to.deep.equal({ hours_to_show: 48 });
-      expect(config.visits).to.deep.equal({ days_to_show: 14 });
-    });
-
-    it('should keep collapsed when true', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { collapsed: true },
-        visits: { collapsed: true },
-      });
-      expect(config.weight).to.deep.equal({ collapsed: true });
-      expect(config.visits).to.deep.equal({ collapsed: true });
-    });
-
-    it('should clean weight and visits independently', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        weight: { hours_to_show: 48 },
-        visits: { entities: [] },
-      });
-      expect(config.weight).to.deep.equal({ hours_to_show: 48 });
-      expect(config.visits).to.be.undefined;
+      await change('presentation', 'trend', 'visits');
+      expect(savedConfig()).to.deep.equal(base);
     });
 
     it('offers the options of the robot the picture shows', () => {
@@ -915,7 +714,7 @@ describe('editor.ts', () => {
       ).to.not.include('artwork');
     });
 
-    it('offers the picture side for the large picture only and writes only what differs', () => {
+    it('offers the picture side for the large picture only', () => {
       // the full card's picture is large unless told, so it has a side
       expect(names({ device_id: 'lr-1' })).to.include.members([
         'picture',
@@ -935,119 +734,9 @@ describe('editor.ts', () => {
         expect(shown).to.include('picture');
         expect(shown).to.not.include('picture_side');
       }
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(
-        fireValueChanged({
-          device_id: 'lr-1',
-          picture: 'large',
-          picture_side: 'start',
-        }),
-      ).to.not.have.any.keys('picture', 'picture_side');
-      expect(
-        fireValueChanged({ device_id: 'lr-1', picture_side: 'end' })
-          .picture_side,
-      ).to.equal('end');
-      for (const picture of ['medium', 'small', 'none'] as const) {
-        expect(
-          fireValueChanged({ device_id: 'lr-1', picture }).picture,
-        ).to.equal(picture);
-      }
     });
 
-    it('lets what a layout decides follow a new layout, and keeps what was chosen', () => {
-      // the form holds the full card's defaults; compact has its own
-      const shown = {
-        picture: 'large',
-        gauges: 'bars',
-        show_actions: true,
-        show_controls: true,
-      } as const;
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(
-        fireValueChanged({ device_id: 'lr-1', layout: 'compact', ...shown }),
-      ).to.deep.equal({ device_id: 'lr-1', layout: 'compact' });
-      // chosen by hand, the buttons stay through the change
-      editor.setConfig({
-        device_id: 'lr-1',
-        layout: 'compact',
-        show_actions: true,
-      });
-      expect(
-        fireValueChanged({
-          device_id: 'lr-1',
-          layout: 'full',
-          picture: 'none',
-          gauges: 'tanks',
-          show_actions: true,
-          show_controls: false,
-        }),
-      ).to.deep.equal({ device_id: 'lr-1' });
-      // within a layout, its own default is what is left out
-      editor.setConfig({ device_id: 'lr-1', layout: 'compact' });
-      expect(
-        fireValueChanged({
-          device_id: 'lr-1',
-          layout: 'compact',
-          picture: 'none',
-          gauges: 'tanks',
-          show_actions: true,
-          show_controls: false,
-        }),
-      ).to.deep.equal({
-        device_id: 'lr-1',
-        layout: 'compact',
-        show_actions: true,
-      });
-    });
-
-    it('writes a chosen picture and drops the automatic default', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(
-        fireValueChanged({ device_id: 'lr-1', artwork: 'lr5' }).artwork,
-      ).to.equal('lr5');
-      expect(
-        fireValueChanged({ device_id: 'lr-1', artwork: 'auto' }),
-      ).not.to.have.property('artwork');
-    });
-
-    it('writes explicit hopper appearance and drops the automatic default', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      for (const choice of ['none', 'installed'] as const) {
-        expect(
-          fireValueChanged({ device_id: 'lr-1', hopper_artwork: choice })
-            .hopper_artwork,
-        ).to.equal(choice);
-      }
-      expect(
-        fireValueChanged({ device_id: 'lr-1', hopper_artwork: 'auto' }),
-      ).not.to.have.property('hopper_artwork');
-    });
-
-    it('writes the main button style only when it is not tinted', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      expect(
-        fireValueChanged({ device_id: 'lr-1', button_style: 'filled' })
-          .button_style,
-      ).to.equal('filled');
-      expect(
-        fireValueChanged({ device_id: 'lr-1', button_style: 'tinted' }),
-      ).not.to.have.property('button_style');
-    });
-
-    it('writes where the controls open only when it is not over the card', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      for (const choice of ['popup', 'popover', 'sheet'] as const) {
-        expect(
-          fireValueChanged({ device_id: 'lr-1', controls_style: choice })
-            .controls_style,
-        ).to.equal(choice);
-      }
-      expect(
-        fireValueChanged({ device_id: 'lr-1', controls_style: 'card' }),
-      ).not.to.have.property('controls_style');
-    });
-
-    it('offers the levels choice for compact bars without a picture, and leaves out stacked', () => {
+    it('offers the levels choice for compact bars without a picture, and leaves out stacked', async () => {
       const offered = (config: Partial<Config>) => {
         const el = form({ device_id: 'lr-1', ...config });
         return sectionFields(el.schema, 'status').some(
@@ -1065,29 +754,14 @@ describe('editor.ts', () => {
       expect(offered({ ...compact, picture: 'small' })).to.be.false;
 
       editor.setConfig(compact);
-      expect(
-        fireValueChanged({ ...compact, levels: 'side_by_side' }),
-      ).to.deep.equal({ ...compact, levels: 'side_by_side' });
-      expect(fireValueChanged({ ...compact, levels: 'stacked' })).to.deep.equal(
-        compact,
-      );
-    });
-
-    it('should drop the default color and the full layout', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({
-        device_id: 'lr-1',
-        color: 'white',
-        layout: 'full',
+      const change = await mountEditor(editor);
+      await change('levels', 'side_by_side');
+      expect(savedConfig()).to.deep.equal({
+        ...compact,
+        levels: 'side_by_side',
       });
-      expect(config.color).to.be.undefined;
-      expect(config.layout).to.be.undefined;
-    });
-
-    it('should keep the compact layout', () => {
-      editor.setConfig({ device_id: 'lr-1' });
-      const config = fireValueChanged({ device_id: 'lr-1', layout: 'compact' });
-      expect(config.layout).to.equal('compact');
+      await change('levels', 'stacked');
+      expect(savedConfig()).to.deep.equal(compact);
     });
   });
 });

@@ -29,11 +29,13 @@ A graph plots the pets' sensors unless its section lists `entities` (`graphEntit
 
 `utils/card-snapshot.ts` is the one place a card works out what it reads from the registries: `robotSnapshot(hass, config, previous)` (the duty report, the pets where the layout has room for them, each graph's plotted sensors with their pets, the stats) and `petSnapshot(hass, config, previous)` (the pets and what each graph plots). Each also lists `watched`, every entity a part of the card reads, which the card redraws for. The card's `CardReader` (`src/cards/components/card-reader.ts`) asks again only when its config changes or `makeupChanged()`, beside the snapshots, says the registries did, passing its last snapshot: every part that did not change keeps its identity, and so does the whole snapshot, so nothing is drawn again for it. Test it against the demo's `house()`.
 
+The snapshot keeps automatic, expanded trends in `trends` when the full robot card shows the pet list. Separate graphs stay in `plotted`, including explicit sensor lists in the chosen order. Resolve fallback names with `petName()` at draw time because a sensor’s friendly name or the viewer’s language can change with the same registries.
+
 `graphEntities(undefined, household, metric)` in `utils/graph-config.ts` lists every pet's sensor for the metric. Both editors reuse the household for the graph pickers. The hint names only the pets the card follows by default.
 
 ## Recorder reads
 
-`utils/recorder-views.ts` holds one configuration per recorder view: its question (everything the read depends on, including units and the server's day and zone; the shared key is built from it), how long a read is kept, the read, the sensors that bear on it, and for the visit log what counts as news with its settle and commit times. The pure transforms stay in `visit-log.ts` and `pet-trend.ts`.
+`utils/recorder-views.ts` holds one configuration per recorder view: its question (everything the read depends on, including units and the server's day and zone; the shared key is built from it), how long a read is kept, the read, the sensors that bear on it, and for the visit log what counts as news with its settle and commit times. The pet list’s `LAST_VISITS` watches the same counter changes as `ACTIVITY_TODAY` even at zero. It skips the history request until a counter is positive. The pure transforms stay in `visit-log.ts`, `pet-trend.ts` and `pet-history.ts`.
 
 ## Graph config
 

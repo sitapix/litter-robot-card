@@ -2,6 +2,7 @@ import { RecorderRead } from '@cards/components/recorder-read';
 import {
   ACTIVITY_TODAY,
   type ActivityAsked,
+  LAST_VISITS,
   PET_WEEK,
   type WeekAsked,
 } from '@delegates/utils/recorder-views';
@@ -160,6 +161,38 @@ describe('recorder-read.ts', () => {
       expect(callWS).toHaveBeenCalledTimes(2);
       await vi.advanceTimersByTimeAsync(1);
       expect(callWS).toHaveBeenCalledTimes(3);
+    });
+
+    it('confirms a visit that arrives with the first update of a new day', async () => {
+      vi.setSystemTime(Date.parse('2026-12-09T23:59:59Z'));
+      const { host } = show(house({ 'sensor.ada_visits': '0' }));
+      await answered();
+      vi.setSystemTime(Date.parse('2026-12-10T00:00:02Z'));
+      host.set(house({ 'sensor.ada_visits': '1' }));
+      expect(callWS).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(8500);
+      expect(callWS).toHaveBeenCalledTimes(3);
+      expect(callWS.mock.calls[2]![0].start_time).to.equal(
+        '2026-12-10T00:00:00.000Z',
+      );
+    });
+
+    it('waits for a positive counter and shares the history read with a visit log', async () => {
+      const quiet = house({ 'sensor.ada_visits': '0' });
+      const host = new Host(quiet);
+      const read = new RecorderRead(host, LAST_VISITS, () => ({ pets }));
+      host.connect();
+      await answered();
+      expect(callWS).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+      const visit = house({ 'sensor.ada_visits': '1' });
+      host.set(visit);
+      show(visit);
+      expect(callWS).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(8500);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      host.set(quiet);
+      expect(read.value).toBeUndefined();
     });
 
     it('reads again only when a clean cycle finishes', async () => {

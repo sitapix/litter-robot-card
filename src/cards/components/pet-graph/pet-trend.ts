@@ -9,7 +9,9 @@ import { RecorderRead } from '@cards/components/recorder-read';
 import { viewerLanguage } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { memo } from '@common/memo';
+import { petName } from '@common/pet-entities';
 import type { PlottedSensor } from '@delegates/utils/graph-config';
+import { weeklyVisits } from '@delegates/utils/pet-history';
 import type { PetTrend } from '@delegates/utils/pet-trend';
 import { PET_WEEK } from '@delegates/utils/recorder-views';
 import type { HomeAssistant } from '@hass/types';
@@ -153,14 +155,15 @@ export class LitterRobotPetTrend extends CollapsibleSection {
     { date, number }: ReturnType<typeof formatsFor>,
   ) {
     const label = html`<span class="name"
-      >${petAvatar(this.hass, pet, place)}<span>${pet.name}</span></span
+      >${petAvatar(this.hass, pet, place)}<span>${petName(pet, this.hass)}</span></span
     >`;
     const weight = this.metric === 'weight';
     const unit = weight
       ? (this.hass.states?.[id]?.attributes.unit_of_measurement ?? '')
       : '';
     const values = data.readings[id]!;
-    const known = values.filter(present);
+    const visits = weight ? undefined : weeklyVisits(values);
+    const known = visits?.counted ?? values.filter(present);
     const unitOf = (v: number) =>
       weight
         ? unit
@@ -172,22 +175,25 @@ export class LitterRobotPetTrend extends CollapsibleSection {
         ${label}<span>${localize('trend.empty')}</span>
       </div>`;
     const latest = known[known.length - 1]!;
-    const value = weight ? latest : known.reduce((a, b) => a + b, 0);
+    const value = visits?.sum ?? latest;
+    const partial = visits?.partial;
     const caption =
       weight && values[values.length - 1] === null
         ? date.format(data.days[values.lastIndexOf(latest)]!)
         : undefined;
     return html`<details class="pet">
       <summary
-        aria-description=${!weight && known.length < values.length ? localize('trend.partial', { known: known.length, days: values.length }) : nothing}
+        aria-description=${partial ? localize('trend.partial', partial) : nothing}
       >
         ${label}
         <span class="plot"
           >${sparkline(values, this.metric, visitCeiling)}</span
         >
-        <span class="reading"
-          >${format(value)}${caption ? html`<small>${caption}</small>` : nothing}</span
-        >
+        <span class="reading">
+          ${format(value)}
+          ${caption ? html`<small>${caption}</small>` : nothing}
+          ${partial ? html`<small aria-hidden="true">${localize('week.partial', partial)}</small>` : nothing}
+        </span>
         ${controlSymbol('chevron', 11)}
       </summary>
       <dl>

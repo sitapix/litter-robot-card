@@ -479,7 +479,7 @@ export class LitterRobotCard extends LocalizedElement {
    */
   private _renderDetails(duty: DutyReport): TemplateResult | typeof nothing {
     const pets = this._listedPets;
-    const { plotted } = this._snapshot;
+    const { plotted, trends } = this._snapshot;
     const stats = this._snapshot.stats.filter(({ entity }) =>
       entityIn(this._hass.states, entity),
     );
@@ -522,6 +522,19 @@ export class LitterRobotCard extends LocalizedElement {
     const body = open
       ? html`<div class="details-body">
           ${
+            pets.length
+              ? section(
+                  localize('card.pets'),
+                  html`<litter-robot-pet-states
+                    .hass=${this._hass}
+                    .pets=${pets}
+                    .trends=${trends}
+                    .showLast=${!activity}
+                  ></litter-robot-pet-states>`,
+                )
+              : nothing
+          }
+          ${
             activity
               ? html`<section class="activity">
                   <litter-robot-visit-log
@@ -530,17 +543,6 @@ export class LitterRobotCard extends LocalizedElement {
                     .statusEntity=${status}
                   ></litter-robot-visit-log>
                 </section>`
-              : nothing
-          }
-          ${
-            pets.length
-              ? section(
-                  localize('card.pets'),
-                  html`<litter-robot-pet-states
-                    .hass=${this._hass}
-                    .pets=${pets}
-                  ></litter-robot-pet-states>`,
-                )
               : nothing
           }
           ${hasGraphs ? html`<div class="graphs">${graphs}</div>` : nothing}

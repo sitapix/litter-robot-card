@@ -27,11 +27,11 @@ export interface PetSnapshot {
   /** The household's pets, by name */
   pets: PetReport[];
 
-  /**
-   * The sensors each graph plots (the configured ones, else the pets'),
-   * each with the pet it is drawn as
-   */
+  /** Sensors shown in separate graphs, in the order the viewer chose. */
   plotted: Record<PetMetric, PlottedSensor[]>;
+
+  /** Automatic trends grouped with the robot card's pet rows. */
+  trends?: Record<PetMetric, string[]>;
 
   /**
    * Every entity a part of the card reads. A part gets a new `hass` only
@@ -90,27 +90,39 @@ export const editorHassChanged = (
 const kept = <T>(previous: T | undefined, next: T): T =>
   previous !== undefined && equal(previous, next) ? previous : next;
 
-/** The sensors each graph plots, keeping each list that did not change. */
-const plottedFor = (
+/** Only automatic trends can follow the pet list's name order. An explicit
+ * list keeps its own order, and a collapsed trend needs its own heading. */
+const historyFor = (
   hass: HomeAssistant,
-  config: Partial<Record<PetMetric, Config[PetMetric]>> | undefined,
+  config: Pick<PetConfig, PetMetric> | undefined,
   pets: PetReport[],
   previous: PetSnapshot | undefined,
-): Record<PetMetric, PlottedSensor[]> => {
-  const plotted = Object.fromEntries(
-    PET_METRICS.map((metric) => [
-      metric,
-      kept(
-        previous?.plotted[metric],
-        plottedSensors(
-          hass,
-          graphEntities(config?.[metric], pets, metric),
-          pets,
-        ),
-      ),
-    ]),
-  ) as Record<PetMetric, PlottedSensor[]>;
-  return kept(previous?.plotted, plotted);
+  groupWithPets = false,
+) => {
+  const plotted: PetSnapshot['plotted'] = { weight: [], visits: [] };
+  const trends: NonNullable<PetSnapshot['trends']> = { weight: [], visits: [] };
+  for (const metric of PET_METRICS) {
+    const section = config?.[metric];
+    const presentation = graphPresentation(section);
+    const entities =
+      presentation === 'off' ? [] : graphEntities(section, pets, metric);
+    const grouped =
+      groupWithPets &&
+      presentation === 'trend' &&
+      !section?.collapsed &&
+      !section?.entities?.length;
+    trends[metric] = kept(previous?.trends?.[metric], grouped ? entities : []);
+    plotted[metric] = kept(
+      previous?.plotted[metric],
+      grouped ? [] : plottedSensors(hass, entities, pets),
+    );
+  }
+  return {
+    plotted: kept(previous?.plotted, plotted),
+    ...(PET_METRICS.some((metric) => trends[metric].length) && {
+      trends: kept(previous?.trends, trends),
+    }),
+  };
 };
 
 /** The pets' own sensors, and their photos, whose links are replaced every few minutes. */
@@ -141,8 +153,12 @@ export const petSnapshot = (
   previous?: PetSnapshot,
 ): PetSnapshot => {
   const pets = kept(previous?.pets, herdKitties(hass, config?.pets));
-  const plotted = plottedFor(hass, config, pets, previous);
-  return kept(previous, { pets, plotted, watched: petEntities(pets, plotted) });
+  const history = historyFor(hass, config, pets, previous);
+  return kept(previous, {
+    pets,
+    ...history,
+    watched: petEntities(pets, history.plotted),
+  });
 };
 
 /**
@@ -171,7 +187,13 @@ export const robotSnapshot = (
         (metric) => graphPresentation(config[metric]) !== 'off',
       ));
   const pets = kept(previous?.pets, wantsPets ? herdKitties(hass) : []);
-  const plotted = plottedFor(hass, config, pets, previous);
+  const history = historyFor(
+    hass,
+    wantsPets ? config : undefined,
+    pets,
+    previous,
+    switchOf(config, 'show_pets'),
+  );
   const stats = kept(
     previous?.stats,
     duty ? resolveStatSlots(config, duty) : [],
@@ -179,11 +201,11 @@ export const robotSnapshot = (
   return kept(previous, {
     ...(duty && { duty }),
     pets,
-    plotted,
+    ...history,
     stats,
     watched: [
       ...(duty ? dutyEntityIds(duty) : []),
-      ...petEntities(pets, plotted),
+      ...petEntities(pets, history.plotted),
       config.cleaning_entity,
     ],
   });

@@ -127,8 +127,11 @@ export interface PetReport {
   /** Device id of the pet */
   id: string;
 
-  /** Pet name, from the device registry */
-  name: string;
+  /** The registered name, if any. Fallback names are resolved when drawn. */
+  name: string | undefined;
+
+  /** For a plotted sensor without a named device, the entity that supplies its label. */
+  nameEntity?: string;
 
   /** Weight sensor entity id, when present */
   weight?: string;

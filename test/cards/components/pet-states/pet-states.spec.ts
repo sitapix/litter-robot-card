@@ -11,7 +11,7 @@ import type { HomeAssistant } from '@hass/types';
 import { fixture } from '@open-wc/testing-helpers';
 import type { PetReport } from '@type/types';
 import { html, nothing } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('pet-states.ts (LitterRobotPetStates)', () => {
   let mockHass: HomeAssistant;
@@ -121,6 +121,64 @@ describe('pet-states.ts (LitterRobotPetStates)', () => {
     el.hass = withStates({});
     await el.updateComplete;
     expect(weight()).to.be.null;
+  });
+
+  it('confirms the first visit after the recorder writes it, even from zero', async () => {
+    const id = 'sensor.ziggy_visits';
+    const start = Date.parse('2026-12-09T12:00:00Z');
+    const callWS = vi.fn(async () =>
+      Date.now() < start + 5000
+        ? {}
+        : {
+            [id]: [
+              { s: '0', lu: start / 1000 - 60 },
+              { s: '1', lu: start / 1000 },
+            ],
+          },
+    );
+    const host = await fixture('<div></div>');
+    vi.useFakeTimers({
+      now: start,
+      toFake: [
+        'Date',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+      ],
+    });
+    try {
+      const home = (state: string) =>
+        ({
+          ...withStates({ [id]: state }),
+          callWS,
+          config: { time_zone: 'UTC' },
+          locale: { language: 'en', time_zone: 'server', time_format: '24' },
+        }) as unknown as HomeAssistant;
+      const list = document.createElement('litter-robot-pet-states');
+      list.hass = home('0');
+      list.pets = pets;
+      list.showLast = true;
+      host.append(list);
+      await list.updateComplete;
+      await vi.advanceTimersByTimeAsync(0);
+      const last = () =>
+        list.shadowRoot!.querySelector('.pet-last')?.textContent;
+      expect(last()).toBeUndefined();
+      expect(callWS).not.toHaveBeenCalled();
+      list.hass = home('1');
+      await list.updateComplete;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(last()).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(last()).toBe('Last visit 12:00');
+      list.hass = home('0');
+      await list.updateComplete;
+      expect(last()).toBeUndefined();
+    } finally {
+      host.replaceChildren();
+      vi.useRealTimers();
+    }
   });
 
   it('derives an avatar initial from any pet name', () => {
