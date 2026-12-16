@@ -74,3 +74,28 @@ test('pet names and readings fit with larger text', async ({ page }) => {
   await expect(page.locator('litter-robot-pet-trend summary')).toHaveCount(4);
   await checkWidths(page, 240);
 });
+
+test('a selected date fits above stacked pet charts at large type', async ({
+  page,
+}) => {
+  await mount(page, { device_id: ROBOT, details: 'expanded' }, {}, 240);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '150%';
+  });
+  const pet = page.locator('.with-week').first();
+  await pet.locator('summary').first().click();
+  const plot = pet.getByRole('slider');
+  const line = plot.locator('.line');
+  const bars = plot.locator('.bars');
+  await plot.focus();
+  const before = await line.boundingBox();
+  expect((await bars.boundingBox())!.y).toBeGreaterThan(before!.y);
+  await plot.press('End');
+  const clear = pet.getByRole('button', { name: 'Clear date selection' });
+  const date = await clear.boundingBox();
+  const label = await plot.locator('.metric > span').first().boundingBox();
+  expect(date!.y + date!.height).toBeLessThanOrEqual(label!.y);
+  expect(await line.boundingBox()).toEqual(before);
+  await clear.click();
+  await expect(plot).toHaveAttribute('aria-valuenow', '0');
+});

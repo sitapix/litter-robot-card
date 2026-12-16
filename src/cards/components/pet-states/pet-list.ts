@@ -3,8 +3,7 @@ import { HassElement } from '@cards/components/hass-element';
 import { formatTime } from '@common/frontend-hass';
 import { localize } from '@common/localize';
 import { petName } from '@common/pet-entities';
-import { seriesFor } from '@delegates/utils/pet-history';
-import { LAST_VISITS, PET_WEEK } from '@delegates/utils/recorder-views';
+import { LAST_VISITS } from '@delegates/utils/recorder-views';
 import { isUnavailableState } from '@hass/data/entity/entity';
 import { moreInfo } from '@hass/events/more-info';
 import { stateDisplay } from '@hass/render/state-display';
@@ -18,7 +17,6 @@ import { controlSymbol } from '../control-symbol';
 import { RecorderRead } from '../recorder-read';
 import { petAvatar, petAvatarStyles } from './avatar';
 import { petStatesStyles as styles } from './styles';
-import type { WeekRead } from './week';
 import { weekStyles } from './week-styles';
 
 /**
@@ -59,37 +57,16 @@ export class LitterRobotPetStates extends HassElement {
     this.showLast ? { pets: this.pets } : undefined,
   );
 
-  private _reader(metric: PetMetric) {
-    return new RecorderRead(this, PET_WEEK, () => {
-      const entities = this.trends?.[metric];
-      return entities?.length ? { entities, metric } : undefined;
-    });
-  }
-
-  private readonly _weeks = {
-    weight: this._reader('weight'),
-    visits: this._reader('visits'),
-  };
-
   protected override hassChanged(previous: HomeAssistant) {
-    return (
-      super.hassChanged(previous) ||
-      this._today.hassChanged(previous) ||
-      this._weeks.weight.hassChanged(previous) ||
-      this._weeks.visits.hassChanged(previous)
-    );
+    return super.hassChanged(previous) || this._today.hassChanged(previous);
   }
 
-  private _series(pet: PetReport, metric: PetMetric): WeekRead | undefined {
-    const id = pet[metric];
-    if (!id || !this.trends?.[metric].length) return undefined;
-    const read = this._weeks[metric];
-    return {
-      series: seriesFor(read.value, id),
-      pending: read.pending,
-      error: read.error !== undefined,
-      retry: () => read.retry(),
-    };
+  // Closed rows have no history subscriptions. Open rows on the same page
+  // share one batched recorder request per enabled metric.
+  private _toggle(event: Event) {
+    const row = event.currentTarget as HTMLDetailsElement;
+    const history = row.querySelector('litter-robot-pet-week');
+    if (history) history.active = row.open;
   }
 
   private _last(pet: PetReport, index: number) {
@@ -110,9 +87,10 @@ export class LitterRobotPetStates extends HassElement {
         this.pets,
         (pet) => pet.id,
         (pet, index) => {
-          const weight = this._series(pet, 'weight');
-          const visits = this._series(pet, 'visits');
-          const grouped = !!(weight || visits);
+          const grouped = !!(
+            (pet.weight && this.trends?.weight.includes(pet.weight)) ||
+            (pet.visits && this.trends?.visits.includes(pet.visits))
+          );
           const label = petName(pet);
           const readings = html`
             ${petAvatar(this.hass, pet, index, this.stateOf(pet.image))}
@@ -129,14 +107,14 @@ export class LitterRobotPetStates extends HassElement {
           const unit =
             this.stateOf(pet.weight)?.attributes.unit_of_measurement ?? '';
           return html`<div class="pet with-week">
-            <details>
+            <details @toggle=${this._toggle}>
               <summary>${readings}${controlSymbol('chevron', 12)}</summary>
               <litter-robot-pet-week
                 .name=${label}
                 .hass=${this.hass}
                 .unit=${unit}
-                .weight=${weight}
-                .visits=${visits}
+                .pet=${pet}
+                .trends=${this.trends}
               ></litter-robot-pet-week>
             </details>
           </div>`;
@@ -167,7 +145,8 @@ export class LitterRobotPetStates extends HassElement {
     const reading = missing
       ? localize(visits ? 'pets.visits_unavailable' : 'pets.weight_unavailable')
       : (visits && visitsToday(state)) || stateDisplay(this.hass, state);
-    if (inSummary) return html`<span class=${kind}>${reading}</span>`;
+    if (inSummary)
+      return html`<span class=${kind}>${!visits && !missing ? html`<span class="latest">${localize('pets.latest')}</span> ` : nothing}${reading}</span>`;
     return html`
       <button
         type="button"

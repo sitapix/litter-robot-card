@@ -142,7 +142,7 @@ The card shows each cat’s Whisker profile photo when Home Assistant provides i
 
 <img src="docs/assets/pet-card.webp" width="440" alt="Today’s readings and seven-day weight and visit trends for Miso, Olive and Pepper." />
 
-Both cards show seven-day trends by default. Tap a cat’s trend to see each day. To use Home Assistant’s history or statistics graphs, or hide a trend, change the [display](docs/configuration/GRAPHS.md#presentation) for weight or visits.
+Both cards show seven-day trends by default. On the full robot card, open a cat’s row for [interactive 7-day and 30-day charts](docs/FEATURES.md#pet-graphs). To use Home Assistant’s history or statistics graphs, or hide a trend, change the [display](docs/configuration/GRAPHS.md#presentation) for weight or visits.
 
 ## Help and contributions
 

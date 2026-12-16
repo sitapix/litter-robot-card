@@ -33,8 +33,8 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Plotted sensor** (`PlottedSensor`) — A sensor a graph plots, with the pet it is drawn as and its place, which picks the avatar's colour. A pet's own sensor is drawn as that pet; any other sensor is named after its device and placed after the pets.
 
-- **Grouped trend** — A seven-day trend shown in the full robot card’s pet rows. A trend with a chosen sensor list, a collapsed heading or no visible pet list has its own section. The pet card always uses separate sections.
-- **Pet week** (`petWeek()`) — One cat’s daily average weights and visit counts for the last seven complete days, aligned by date. Both kinds of trend use `weeklyVisits()` to sum recorded counts and say how many days contributed when some are missing.
+- **Grouped trend** — A trend shown in the full robot card’s pet rows, covering 7 or 30 complete days. A trend with a chosen sensor list, a collapsed heading or no visible pet list has its own section. The pet card always uses separate sections.
+- **Pet week** (`petWeek()`) — One cat’s daily average weights and visit counts aligned by date for the selected period. Each average includes only days with data for that metric. Both kinds of trend use `weeklyVisits()` to sum recorded counts and say how many days contributed when some are missing.
 - **Recorder read** (`RecorderRead`), **recorder view** — One element's read of Home Assistant's recorder (today's visits, a pet's week), kept current as the sensors, the day, the time zone and the connection change. A view (`ACTIVITY_TODAY`, `LAST_VISITS`, `PET_WEEK`) says what is asked, how long an answer is kept, and what counts as news.
 
 ## Editing a card

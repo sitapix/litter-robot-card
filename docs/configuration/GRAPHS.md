@@ -8,7 +8,7 @@ Both cards accept these keys inside `weight` and `visits`. Each section must be 
 
 String · Default `trend` · Choices `'off'`, `trend`, `history`, `statistics`
 
-Both cards show a [seven-day trend](../FEATURES.md#pet-graphs) for each metric with sensors. On the full robot card, the default trends open together in each cat’s row. Choose `history` or `statistics` for Home Assistant’s own graphs. An explicit choice stays in effect until you change it. Remove `presentation` to return to the trend.
+Both cards show a [seven-day trend](../FEATURES.md#pet-graphs) for each metric with sensors. On the full robot card, the default trends open together in each cat’s row. Choose **30D** in the row to view the last 30 complete days. Choose `history` or `statistics` for Home Assistant’s own graphs. An explicit choice stays in effect until you change it. Remove `presentation` to return to the trend.
 
 To hide a graph, set its display to `'off'`. Keep the quotes so Home Assistant reads it as text. This example shows just the weight trend below the pet list.
 

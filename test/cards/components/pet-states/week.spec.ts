@@ -1,80 +1,273 @@
 import '@cards/components/pet-states/pet-states';
-import type { WeekRead } from '@cards/components/pet-states/week';
+import { DAY } from '@delegates/utils/pet-trend';
 import type { HomeAssistant } from '@hass/types';
-import { fixture } from '@open-wc/testing-helpers';
+import { fixture, waitUntil } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('a pet’s grouped trends', () => {
-  const days = Array.from({ length: 7 }, (_, i) => Date.UTC(2026, 11, i + 1));
-  const read = (values: (number | null)[]): WeekRead => ({
-    series: { days, values },
-    pending: false,
-    error: false,
-    retry: vi.fn(),
-  });
-  const show = async (visits: WeekRead, weight?: WeekRead) => {
-    const hass = { language: 'en' } as HomeAssistant;
+  const today = new Date().setUTCHours(0, 0, 0, 0);
+  const weight = 'sensor.ada_weight';
+  const visits = 'sensor.ada_visits';
+  const rows = (values: (number | null)[]) =>
+    values.map((value, i) => ({
+      start: today - (values.length - i) * DAY,
+      mean: value,
+      change: value,
+    }));
+  const show = async (callWS: ReturnType<typeof vi.fn>, both = false) => {
+    const hass = {
+      language: 'en',
+      config: { time_zone: 'UTC' },
+      connection: {},
+      callWS,
+    } as unknown as HomeAssistant;
     const week = await fixture<HTMLElementTagNameMap['litter-robot-pet-week']>(
-      html`<litter-robot-pet-week .hass=${hass} .visits=${visits} .weight=${weight} unit="kg" name="Ada"></litter-robot-pet-week>`,
+      html`<litter-robot-pet-week .hass=${hass} .active=${true}
+        .pet=${{ id: 'ada', name: 'Ada', weight, visits }}
+        .trends=${{ weight: both ? [weight] : [], visits: [visits] }} unit="kg" name="Ada"></litter-robot-pet-week>`,
     );
+    await week.updateComplete;
     const root = week.shadowRoot!;
     const readings = () =>
-      Array.from(root.querySelectorAll('.metric b'), (el) => el.textContent);
+      Array.from(root.querySelectorAll('.metric b'), (el) =>
+        el.textContent.trim(),
+      );
     return { week, root, readings };
   };
 
-  it('shows the recorded sum and coverage, keeping gaps separate from zero', async () => {
-    const { week, root, readings } = await show(
-      read([null, null, null, null, 0, null, 3]),
-    );
-    expect(readings()).toEqual(['3 · 2/7 days']);
+  it('averages recorded days, with a mark for zero and gaps for missing days', async () => {
+    const callWS = vi.fn().mockResolvedValue({
+      [visits]: rows([null, null, null, null, 0, null, 3]),
+    });
+    const { root, readings } = await show(callWS);
+    expect(readings()).toEqual(['1.5 / day']);
     expect(
       root.querySelector('.plot')?.getAttribute('aria-valuetext'),
-    ).toContain('Visits 3 · 2/7 days');
+    ).toContain('Visits 1.5 / day 2/7 days');
+    expect(root.querySelectorAll('.bars rect')).toHaveLength(2);
+    expect(root.querySelectorAll('.bars rect[data-zero]')).toHaveLength(1);
     expect(
       Array.from(root.querySelectorAll('td'), (cell) =>
         cell.textContent.trim(),
       ),
     ).toEqual(['—', '—', '—', '—', '0', '—', '3']);
-    week.visits = read([1, 0, 0, 2, 0, 0, 3]);
-    await week.updateComplete;
-    expect(readings()).toEqual(['6 total']);
+    expect(callWS).toHaveBeenCalledTimes(1);
   });
 
-  it('distinguishes an empty week, seven recorded zeros and a partial week of zeros', async () => {
-    const { week, root, readings } = await show(read(days.map(() => null)));
+  it('keeps the pager on empty and quiet pages and distinguishes partial zeros', async () => {
+    const { root } = await show(vi.fn().mockResolvedValue({}));
     expect(root.textContent).toContain('No readings');
-    week.visits = read(days.map(() => 0));
-    week.weight = read(days.map(() => 4));
+    expect(root.querySelector('.previous')).not.toBeNull();
+    const quiet = await show(
+      vi.fn().mockResolvedValue({
+        [weight]: rows(Array(7).fill(4)),
+        [visits]: rows(Array(7).fill(0)),
+      }),
+      true,
+    );
+    expect(quiet.root.textContent).toContain('No visits recorded');
+    expect(quiet.root.textContent).toContain(
+      'Weight shows the last reported value.',
+    );
+    expect(quiet.root.querySelector('.plot')).toBeNull();
+    const partial = await show(
+      vi.fn().mockResolvedValue({
+        [weight]: rows(Array(7).fill(4)),
+        [visits]: rows([0, 0, 0, null, 0, 0, 0]),
+      }),
+      true,
+    );
+    expect(partial.readings()).toEqual(['4.00 kg', '0 / day']);
+    expect(partial.root.textContent).toContain('6/7 days');
+  });
+
+  it('can clear a calendar selection even on a page with no readings', async () => {
+    const callWS = vi.fn().mockResolvedValue({});
+    const { root, week } = await show(callWS);
+    const input = root.querySelector('input')!;
+    input.valueAsNumber = today - DAY;
+    input.dispatchEvent(new Event('change'));
     await week.updateComplete;
-    expect(root.textContent).toContain('No visits recorded');
-    expect(root.textContent).toContain('Weight shows the last reported value.');
     expect(root.querySelector('.plot')).toBeNull();
-    week.visits = read([0, 0, 0, null, 0, 0, 0]);
+    root.querySelector<HTMLButtonElement>('.clear')!.click();
     await week.updateComplete;
-    expect(readings()).toEqual(['4.00 kg', '0 · 6/7 days']);
+    expect(input.value).toBe('');
+    expect(root.activeElement).toBe(input);
+    expect(root.querySelector('.clear')).toBeNull();
+    expect(callWS).toHaveBeenCalledTimes(1);
   });
 
   it('keeps visits readable while weight loads and retries only the failed read', async () => {
-    const visits = read([1, 0, 0, 2, 0, 0, 3]);
-    const retry = vi.fn();
-    const { week, root, readings } = await show(visits, {
-      series: undefined,
-      pending: true,
-      error: false,
-      retry,
+    let fail!: (reason: Error) => void;
+    const pending = new Promise((_, reject) => {
+      fail = reject;
     });
+    const callWS = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce({ [visits]: rows([1, 0, 0, 2, 0, 0, 3]) })
+      .mockResolvedValueOnce({
+        [weight]: rows([4.1, 4.2, null, 4.4, 4.3, 4.1, 4.2]),
+      });
+    const { root, readings } = await show(callWS, true);
     expect(root.textContent).toContain('Loading history');
-    expect(readings()).toEqual(['6 total']);
-    week.weight = { series: undefined, pending: false, error: true, retry };
-    await week.updateComplete;
-    root.querySelector('button')!.click();
-    expect(retry).toHaveBeenCalledOnce();
-    expect(visits.retry).not.toHaveBeenCalled();
-    week.weight = read([4.1, 4.2, null, 4.4, 4.3, 4.1, 4.2]);
-    await week.updateComplete;
-    expect(readings()).toEqual(['4.10–4.40 kg', '6 total']);
+    expect(readings()).toEqual(['0.9 / day']);
+    fail(new Error('unavailable'));
+    await waitUntil(() => !!root.querySelector('.notice button'));
+    root.querySelector<HTMLButtonElement>('.notice button')!.click();
+    await waitUntil(() => readings().length === 2);
+    expect(callWS.mock.calls.map((call) => call[0].types)).toEqual([
+      ['mean'],
+      ['change'],
+      ['mean'],
+    ]);
+    expect(readings()).toEqual(['4.22 kg', '0.9 / day']);
+    expect(root.querySelectorAll('.trace')).toHaveLength(2);
     expect(root.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('reads each page once, ignores stale results and keeps day changes local', async () => {
+    let finish!: (value: object) => void;
+    const prior = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const current = { [visits]: rows(Array(30).fill(3)) };
+    const callWS = vi
+      .fn()
+      .mockResolvedValueOnce(current)
+      .mockResolvedValueOnce(current)
+      .mockReturnValueOnce(prior);
+    const { week, root, readings } = await show(callWS);
+    const click = (selector: string) =>
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+    click('.ranges button:last-child');
+    await waitUntil(() => root.querySelectorAll('tbody tr').length === 30);
+    expect(callWS.mock.calls[1]?.[0].start_time).toBe(
+      new Date(today - 31 * DAY).toISOString(),
+    );
+    const input = root.querySelector('input')!;
+    const pick = (daysAgo: number) => {
+      input.valueAsNumber = today - daysAgo * DAY;
+      input.dispatchEvent(new Event('change'));
+    };
+    pick(19);
+    await week.updateComplete;
+    expect(readings()).toEqual(['3']);
+    expect(root.querySelector('.plot')?.getAttribute('aria-valuenow')).toBe(
+      '12',
+    );
+    click('.clear');
+    await week.updateComplete;
+    expect(readings()).toEqual(['3 / day']);
+    expect(callWS).toHaveBeenCalledTimes(2);
+    pick(31);
+    await week.updateComplete;
+    expect(callWS.mock.calls[2]?.[0].start_time).toBe(
+      new Date(today - 61 * DAY).toISOString(),
+    );
+    click('.next');
+    await waitUntil(() => readings().length > 0);
+    finish({});
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(readings()).toEqual(['3 / day']);
+    click('.ranges button:first-child');
+    await waitUntil(() => root.querySelectorAll('tbody tr').length === 7);
+    expect(callWS).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps an older selected date in view across ranges and clears it locally', async () => {
+    const callWS = vi.fn().mockResolvedValue({
+      [weight]: rows(Array(30).fill(4)),
+      [visits]: rows(Array.from({ length: 30 }, (_, i) => i + 1)),
+    });
+    const { week, root, readings } = await show(callWS, true);
+    const [seven, thirty] =
+      root.querySelectorAll<HTMLButtonElement>('.ranges button');
+    const input = root.querySelector('input')!;
+    const index = () =>
+      root.querySelector('.plot')?.getAttribute('aria-valuenow');
+    thirty!.click();
+    await waitUntil(() => root.querySelectorAll('tbody tr').length === 30);
+    input.valueAsNumber = today - 19 * DAY;
+    input.dispatchEvent(new Event('change'));
+    await week.updateComplete;
+    expect(index()).toBe('12');
+    const day = root.querySelector('.clear bdi')!.textContent;
+    expect(readings()).toEqual(['4.00 kg', '12']);
+    expect(root.querySelector('.ranges button')).toBe(seven);
+    seven!.click();
+    await waitUntil(() => index() === '3');
+    expect(root.querySelector('.clear bdi')!.textContent).toBe(day);
+    expect(readings()).toEqual(['4.00 kg', '12']);
+    expect(root.querySelectorAll('.marker')).toHaveLength(2);
+    expect(callWS).toHaveBeenCalledTimes(6);
+    thirty!.click();
+    await waitUntil(() => index() === '12');
+    expect(root.querySelector('.clear bdi')!.textContent).toBe(day);
+    thirty!.click();
+    await week.updateComplete;
+    expect(index()).toBe('0');
+    expect(input.value).toBe('');
+    expect(readings()).toEqual(['4.00 kg', '15.5 / day']);
+    expect(callWS).toHaveBeenCalledTimes(6);
+  });
+
+  it('defers history until opening a cat and shares a batch across cats', async () => {
+    const pets = ['ada', 'bo'].map((name) => ({
+      id: name,
+      name,
+      weight: `sensor.${name}_weight`,
+      visits: `sensor.${name}_visits`,
+    }));
+    const callWS = vi
+      .fn()
+      .mockResolvedValue({ [weight]: rows([5]), [visits]: rows([3]) });
+    const hass = {
+      language: 'en',
+      config: { time_zone: 'UTC' },
+      connection: {},
+      callWS,
+      states: {},
+    };
+    const trends = {
+      weight: pets.map((p) => p.weight),
+      visits: pets.map((p) => p.visits),
+    };
+    const list = await fixture<
+      HTMLElementTagNameMap['litter-robot-pet-states']
+    >(
+      html`<litter-robot-pet-states .hass=${hass} .pets=${pets} .trends=${trends}></litter-robot-pet-states>`,
+    );
+    expect(callWS).not.toHaveBeenCalled();
+    for (const item of list.shadowRoot!.querySelectorAll('details')) {
+      item.open = true;
+      await waitUntil(
+        () => item.querySelector('litter-robot-pet-week')!.active,
+      );
+    }
+    expect(callWS.mock.calls.map((call) => call[0].statistic_ids)).toEqual([
+      trends.weight,
+      trends.visits,
+    ]);
+    const [ada, bo] = list.shadowRoot!.querySelectorAll(
+      'litter-robot-pet-week',
+    );
+    const history = (element: typeof ada) => element!.shadowRoot!;
+    history(ada)
+      .querySelector<HTMLButtonElement>('.ranges button:last-child')!
+      .click();
+    await waitUntil(
+      () => history(ada).querySelectorAll('tbody tr').length === 30,
+    );
+    expect(history(bo).querySelector('[aria-pressed=true]')?.textContent).toBe(
+      '7D',
+    );
+    expect(callWS).toHaveBeenCalledTimes(4);
+    history(bo)
+      .querySelector<HTMLButtonElement>('.ranges button:last-child')!
+      .click();
+    await bo!.updateComplete;
+    expect(callWS).toHaveBeenCalledTimes(4);
   });
 });

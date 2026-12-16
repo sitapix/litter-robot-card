@@ -352,13 +352,30 @@ export class Home {
     } else if (message.type === 'recorder/statistics_during_period') {
       (message.statistic_ids ?? []).forEach((id, index) => {
         const weight = Number(this.data.states[id]?.state) || 9;
-        answer[id] = Array.from({ length: 8 }, (_, back) => {
-          const start = midnight(8 - back);
-          const seed = start / DAY + index * 7;
-          return message.types?.includes('mean')
-            ? { start, mean: weight - 0.25 + steady(seed) * 0.5 }
-            : { start, change: 2 + Math.floor(steady(seed) * 4) };
-        });
+        const since = message.start_time
+          ? Date.parse(message.start_time)
+          : midnight(8);
+        const until = message.end_time
+          ? Date.parse(message.end_time)
+          : midnight();
+        const rows = [];
+        for (let back = 80; back > 0; back--) {
+          const start = midnight(back);
+          if (start < since || start >= until) continue;
+          const seed = Math.round(start / DAY) + index * 7;
+          rows.push(
+            message.types?.includes('mean')
+              ? {
+                  start,
+                  mean:
+                    weight +
+                    Math.sin(seed / 3) * 0.1 +
+                    (steady(seed) - 0.5) * 0.16,
+                }
+              : { start, change: 1 + Math.floor(steady(seed + 11) * 6) },
+          );
+        }
+        answer[id] = rows;
       });
     }
     return new Promise((resolve) => setTimeout(() => resolve(answer), 150));
@@ -375,6 +392,8 @@ interface ServiceData {
 
 interface Request {
   type: string;
+  start_time?: string;
+  end_time?: string;
   entity_ids?: string[];
   statistic_ids?: string[];
   types?: string[];

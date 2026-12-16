@@ -1,61 +1,147 @@
-import { viewerLanguage } from '@common/frontend-hass';
+import type { PetReport } from '@/types/types';
+import { calendarDay } from '@common/day';
+import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
 import { localize } from '@common/localize';
-import { type PetSeries, petWeek } from '@delegates/utils/pet-history';
-import { html, nothing, svg } from 'lit';
+import { memo } from '@common/memo';
+import type { petWeek } from '@delegates/utils/pet-history';
+import { DAY, type HistoryLength, pageEnd } from '@delegates/utils/pet-trend';
+import type { HomeAssistant } from '@hass/types';
+import type { PetMetric } from '@type/config';
+import { html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { guard } from 'lit/directives/guard.js';
 import { controlSymbol } from '../control-symbol';
 import { HassElement } from '../hass-element';
+import { petHistory } from './history';
+import { Scrub } from './scrub';
+import { tile, visitBars, weightLine } from './trend-tiles';
 import { chartStyles } from './week-styles';
 
-export interface WeekRead {
-  series: PetSeries | undefined;
-  pending: boolean;
-  error: boolean;
-  retry(): void;
+const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
+
+function formats(language: string | undefined) {
+  const date = { month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
+  return {
+    date: new Intl.DateTimeFormat(language, date),
+    withYear: new Intl.DateTimeFormat(language, { ...date, year: 'numeric' }),
+    weightNumber: new Intl.NumberFormat(language, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+    count: new Intl.NumberFormat(language, { maximumFractionDigits: 1 }),
+  };
 }
+const byLanguage = new Map<string | undefined, ReturnType<typeof formats>>();
 
-type Values = (number | null)[];
-const x = (i: number) => 22 + i * 44;
-
-function line(values: Values, known: number[], selected: number) {
-  const lo = Math.min(...known);
-  const hi = Math.max(...known);
-  // Leave small fluctuations small. A gap starts a new segment.
-  const span = Math.max(hi - lo, Math.abs(hi) * 0.04, 0.01);
-  const y = (n: number) => 22 - (32 * (n - (hi + lo) / 2)) / span;
-  const d = values
-    .map((n, i) =>
-      n === null
-        ? ''
-        : `${i && values[i - 1] !== null ? 'L' : 'M'}${x(i)} ${y(n)}`,
-    )
-    .join(' ');
-  return svg`<path d=${d} fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round"/>
-    ${values.map((n, i) => (n === null ? nothing : svg`<circle cx=${x(i)} cy=${y(n)} r=${i === selected ? 4.5 : 3} class=${i === selected ? 'point' : ''}/>`))}`;
-}
-
-function bars(counts: Values, known: number[], selected: number) {
-  const ceiling = Math.max(1, ...known);
-  return counts.map((n, i) => {
-    if (n === null) return nothing;
-    const height = (n / ceiling) * 38;
-    return svg`<rect class=${selected >= 0 && selected !== i ? 'other' : ''} x=${x(i) - 11} width="22" y=${42 - height} height=${height} rx="4"/>`;
-  });
-}
-
-/** One date selection for all of this pet's readings. */
+/** One rolling page and one date selection for both of this pet's metrics. */
 export class PetWeek extends HassElement {
   static override readonly styles = chartStyles;
-  @property({ attribute: false }) weight?: WeekRead;
-  @property({ attribute: false }) visits?: WeekRead;
+  @property({ attribute: false }) pet!: PetReport;
+  @property({ attribute: false }) trends!: Record<PetMetric, string[]>;
+  @property({ attribute: false }) active = false;
   @property() unit = '';
   @property() name = '';
+  @state() private _length: HistoryLength = 7;
+  @state() private _before: number | undefined;
   @state() private _day: number | undefined;
+  @state() private _preview: number | undefined;
+
+  private readonly _scrub = new Scrub(
+    (day) => {
+      this._preview = day;
+    },
+    (day, toggle) =>
+      this._select(toggle && day === this._day ? undefined : day),
+  );
+
+  private get _today() {
+    return calendarDay(Date.now(), recorderTimeZone(this.hass));
+  }
+
+  private readonly _history = petHistory(this, () =>
+    this.active
+      ? {
+          pet: this.pet,
+          trends: this.trends,
+          length: this._length,
+          before: this._before ?? this._today,
+        }
+      : undefined,
+  );
+
+  protected override hassChanged(previous: HomeAssistant) {
+    return super.hassChanged(previous) || this._history.hassChanged(previous);
+  }
+
+  private readonly _outside = (event: PointerEvent) => {
+    if (!event.composedPath().includes(this)) this._select();
+  };
+
+  private _select(day?: number) {
+    this._scrub.cancel();
+    if (day === this._day) return;
+    if (day === undefined) {
+      this.ownerDocument.removeEventListener(
+        'pointerdown',
+        this._outside,
+        true,
+      );
+    } else if (this._day === undefined) {
+      this.ownerDocument.addEventListener('pointerdown', this._outside, true);
+    }
+    this._day = day;
+  }
+
+  protected override willUpdate() {
+    if (!this.active) this._select();
+  }
+
+  override disconnectedCallback() {
+    this._select();
+    super.disconnectedCallback();
+  }
+
+  private _navigate(before: number, day?: number) {
+    this._before = before >= this._today ? undefined : before;
+    this._select(day);
+  }
+
+  private _range(length: HistoryLength) {
+    if (length === this._length) return this._select();
+    const today = this._today;
+    const anchor = this._day ?? (this._before ?? today) - DAY;
+    this._length = length;
+    this._navigate(pageEnd(today, length, anchor), this._day);
+  }
+
+  private _pick(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    if (!input.value) return this._select();
+    const day = input.valueAsNumber;
+    if (!Number.isFinite(day) || day >= this._today) return;
+    const end = this._before ?? this._today;
+    const inside = day < end && day >= end - this._length * DAY;
+    this._navigate(inside ? end : pageEnd(this._today, this._length, day), day);
+  }
+
+  private _clear() {
+    this._select();
+    const target =
+      this.renderRoot.querySelector<HTMLElement>('.plot') ??
+      this.renderRoot.querySelector('input');
+    target?.focus({ preventScroll: true });
+  }
 
   private _keys(event: KeyboardEvent, days: number[], index: number) {
     let next = index;
     const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
     switch (event.key) {
+      case 'Escape':
+        if (index < 0) return;
+        event.stopPropagation();
+        event.preventDefault();
+        this._clear();
+        return;
       case 'Home':
         next = -1;
         break;
@@ -76,144 +162,167 @@ export class PetWeek extends HassElement {
         return;
     }
     event.preventDefault();
-    this._day = days[Math.max(-1, Math.min(next, days.length - 1))];
+    this._select(days[Math.max(-1, Math.min(next, days.length - 1))]);
   }
 
-  private _select(event: MouseEvent, days: number[]) {
-    const plot = event.currentTarget as HTMLElement;
-    const rect = plot.getBoundingClientRect();
-    const fraction = (event.clientX - rect.left) / rect.width;
-    const i = Math.floor(
-      (plot.matches(':dir(rtl)') ? 1 - fraction : fraction) * days.length,
-    );
-    const day = days[Math.max(0, Math.min(i, days.length - 1))];
-    this._day = day === this._day ? undefined : day;
+  private _toolbar(range: string) {
+    const today = this._today;
+    const before = this._before ?? today;
+    const days = this._length;
+    return html`<div class="period">
+      <div class="pager">
+        <button class="previous" aria-label=${localize('week.previous', { days })}
+          @click=${() => this._navigate(before - days * DAY)}>${controlSymbol('chevron', 13)}</button>
+        <strong aria-live="polite">${range.replace(/\s*–\s*/g, '–')}</strong>
+        <button class="next" aria-label=${localize('week.next', { days })}
+          ?disabled=${before >= today}
+          @click=${() => this._navigate(before + days * DAY)}>${controlSymbol('chevron', 13)}</button>
+      </div>
+      <div class="tools">
+        <div class="ranges">${([7, 30] as const).map(
+          (length) => html`
+          <button aria-pressed=${length === days} aria-label=${localize('week.length', { days: length })}
+            @click=${() => this._range(length)}>${localize('week.span', { days: length })}</button>`,
+        )}</div>
+        <label class="calendar">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3"/>
+            <path d="M7 2v5m10-5v5M3 10h18M8 14h1m4 0h3m-8 3.5h1"/>
+          </svg>
+          <input type="date" aria-label=${localize('week.pick')} max=${iso(today - DAY)}
+            .value=${this._day === undefined ? '' : iso(this._day)}
+            @change=${this._pick} />
+        </label>
+      </div>
+    </div>`;
   }
 
   override render() {
-    const reads = [this.weight, this.visits];
-    const errors = reads.filter((read) => read?.error);
-    const week = petWeek(this.weight?.series, this.visits?.series);
-    const { days, weights, counts, measured, counted, sum, partial, quiet } =
-      week;
-    const pending = reads.some((r) => r?.pending && !r.series);
-    const status = errors.length
+    if (!this.active || !this.hass) return nothing;
+    const week = this._history.page(this.pet);
+    const { days, measured, counted, quiet } = week;
+    const status = this._history.failed
       ? html`<div class="notice" role="status">
-      ${localize('trend.error')} <button @click=${() => {
-        for (const r of errors) r?.retry();
-      }}>${localize('retry')}</button>
-      </div>`
-      : pending
+          ${localize('trend.error')} <button @click=${this._history.retry}>${localize('retry')}</button>
+        </div>`
+      : this._history.pending
         ? html`<div role="status" class="notice">${localize('trend.loading')}</div>`
         : nothing;
-    if (!days.length)
-      return status === nothing
-        ? html`<div class="notice">${localize('trend.empty')}</div>`
-        : status;
-    const language = viewerLanguage(this.hass);
-    const date = new Intl.DateTimeFormat(language, {
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    });
-    const range = date.formatRange(days[0]!, days[days.length - 1]!);
-    if (quiet)
-      return html`${status}<div class="notice">${localize('week.none', { range })}
-      ${measured.length ? html`<small>${localize('week.saved')}</small>` : nothing}</div>`;
-    if (!measured.length && !counted.length)
-      return html`${status}<div class="notice">${range} · ${localize('trend.empty')}</div>`;
 
-    const dayFormat = new Intl.DateTimeFormat(language, {
-      day: 'numeric',
-      timeZone: 'UTC',
-    });
-    const number = new Intl.NumberFormat(language, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const count = new Intl.NumberFormat(language);
-    const weightText = (n: number) =>
-      [number.format(n), this.unit].filter(Boolean).join(' ');
-    const missing = localize('trend.no_data');
-    const index = this._day === undefined ? -1 : days.indexOf(this._day);
+    const language = viewerLanguage(this.hass);
+    const fmt = memo(byLanguage, language, () => formats(language));
+    const today = this._today;
+    const before = this._before ?? today;
+    const first = before - this._length * DAY;
+    const withYear =
+      new Date(first).getUTCFullYear() !== new Date(today).getUTCFullYear();
+    const range = (withYear ? fmt.withYear : fmt.date).formatRange(
+      first,
+      before - DAY,
+    );
+    const selected = this._preview ?? this._day;
+    const index = selected === undefined ? -1 : days.indexOf(selected);
+    const day = index === -1 ? undefined : fmt.date.format(days[index]!);
+    const empty = !measured.length && !counted.length;
+    // Keep the focused pager mounted while a page is loading or empty.
+    return html`${this._toolbar(range)}
+      ${status}
+      ${
+        empty
+          ? status === nothing
+            ? html`<div class="notice">${localize('trend.empty')}
+                ${day ? this._selectedDate(day) : nothing}
+              </div>`
+            : nothing
+          : quiet
+            ? html`<div class="notice">${localize('week.none')}
+              ${day ? this._selectedDate(day) : nothing}
+              ${measured.length ? html`<small>${localize('week.saved')}</small>` : nothing}
+            </div>`
+            : this._charts(week, fmt, index, day ?? range)
+      }
+    `;
+  }
+
+  private _selectedDate(day: string) {
+    const content = html`<bdi>${day}</bdi><span class="dismiss" aria-hidden="true">${controlSymbol('close', 11)}</span>`;
+    if (this._preview !== undefined) {
+      return html`<span class="date-info preview" aria-hidden="true">${content}</span>`;
+    }
+    // A real button beside the slider keeps both controls keyboard accessible.
+    return html`<button type="button" class="date-info clear"
+      aria-label=${`${localize('week.clear')}, ${day}`} @click=${this._clear}>${content}</button>`;
+  }
+
+  private _charts(
+    week: ReturnType<typeof petWeek>,
+    fmt: ReturnType<typeof formats>,
+    index: number,
+    period: string,
+  ) {
+    const { days, weights, counts, measured, counted } = week;
+    const { date, weightNumber, count } = fmt;
     const full = index === -1;
-    const period = full ? range : date.format(days[index]!);
-    const min = number.format(Math.min(...measured));
-    const max = number.format(Math.max(...measured));
-    const weight = weights?.[index];
-    const visits = counts?.[index];
-    const w =
-      full && measured.length
-        ? [min === max ? min : `${min}–${max}`, this.unit]
-            .filter(Boolean)
-            .join(' ')
-        : weight == null
-          ? missing
-          : weightText(weight);
-    const v = full
-      ? sum === undefined
-        ? missing
-        : partial
-          ? `${count.format(sum)} · ${localize('week.partial', partial)}`
-          : localize('week.total', { count: count.format(sum) })
-      : visits == null
-        ? missing
-        : count.format(visits);
+    const weight = full ? week.averageWeight : weights?.[index];
+    const visits = full ? week.visitsPerDay : counts?.[index];
+    const w = weight == null ? undefined : weightNumber.format(weight);
+    const v = visits == null ? undefined : count.format(visits);
+    const rate = full ? localize('week.rate') : '';
+    const missing = localize('trend.no_data');
+    const average = localize('week.average');
+    const visitsLabel = localize('week.visits');
+    const coverage = (known: number[]) =>
+      full && known.length && known.length < days.length
+        ? localize('week.partial', { known: known.length, days: days.length })
+        : '';
     const value = [
       period,
-      weights && `${localize('week.weight')} ${w}`,
-      counts && `${localize('week.visits')} ${v}`,
+      weights &&
+        [average, w ?? missing, w && this.unit, coverage(measured)]
+          .filter(Boolean)
+          .join(' '),
+      counts &&
+        [visitsLabel, v ?? missing, v && rate, coverage(counted)]
+          .filter(Boolean)
+          .join(' '),
     ]
       .filter(Boolean)
       .join(', ');
-    const marker = full
-      ? nothing
-      : svg`<path class="marker" d=${`M${x(index)} 0v44`} stroke-dasharray="2 3"/>`;
+    const history = localize('week.history', { name: this.name });
     const missingCell = html`<span role="img" aria-label=${missing}>—</span>`;
-    return html`${status}
-      <div class="period">
-        <strong>${period}</strong>
-        ${
-          full
-            ? nothing
-            : html`<button class="reset" @click=${() => {
-                this._day = undefined;
-                this.renderRoot
-                  .querySelector<HTMLElement>('.plot')
-                  ?.focus({ preventScroll: true });
-              }}>${localize('week.full')}</button>`
-        }
+    return html`
+      <div class="chart-pair" ?data-paired=${!!(weights && counts)}>
+        <div class="plot" role="slider" tabindex="0" aria-label=${history} ?data-inspecting=${!full}
+          aria-valuemin="0" aria-valuemax=${days.length} aria-valuenow=${index + 1} aria-valuetext=${value}
+          @pointerdown=${(e: PointerEvent) => this._scrub.start(e, days)}
+          @pointermove=${(e: PointerEvent) => this._scrub.move(e, days, this._day !== undefined && days.includes(this._day))}
+          @pointerup=${(e: PointerEvent) => this._scrub.end(e, days)}
+          @pointercancel=${() => this._scrub.cancel()}
+          @lostpointercapture=${() => this._scrub.cancel()}
+          @pointerleave=${() => this._scrub.leave()}
+          @keydown=${(ev: KeyboardEvent) => this._keys(ev, days, index)}>
+          ${weights ? tile(average, w, this.unit, weightLine(weights, measured, index), measured.length, days.length) : nothing}
+          ${counts ? tile(visitsLabel, v, rate, visitBars(counts, counted, index), counted.length, days.length) : nothing}
+        </div>
+        ${full ? nothing : this._selectedDate(period)}
       </div>
-      <div class="plot" role="slider" tabindex="0" aria-label=${localize('week.history', { name: this.name })}
-        aria-valuemin="0" aria-valuemax=${days.length} aria-valuenow=${index + 1} aria-valuetext=${value}
-        @click=${(ev: MouseEvent) => this._select(ev, days)}
-        @keydown=${(ev: KeyboardEvent) => this._keys(ev, days, index)}>
-        ${
-          !weights
-            ? nothing
-            : html`<div class="metric">${localize('week.weight')}<b>${w}</b></div>
-          ${!measured.length ? nothing : svg`<svg class="line" viewBox="0 0 308 44" preserveAspectRatio="none" aria-hidden="true">${marker}${line(weights, measured, index)}</svg>`}`
-        }
-        ${
-          !counts
-            ? nothing
-            : html`<div class="metric">${localize('week.visits')}<b>${v}</b></div>
-          ${!counted.length ? nothing : svg`<svg class="bars" viewBox="0 0 308 44" preserveAspectRatio="none" aria-hidden="true">${marker}${bars(counts, counted, index)}</svg>`}`
-        }
-        <div class="days">${days.map((day, i) => html`<span ?data-selected=${index === i}>${dayFormat.format(day)}</span>`)}</div>
-      </div>
+      ${guard(
+        [week, this.unit, history, fmt, average, visitsLabel],
+        () => html`
       <details>
         <summary>${localize('week.daily')}${controlSymbol('chevron', 11)}</summary>
-        <table aria-label=${localize('week.history', { name: this.name })}>
+        <table aria-label=${history}>
           <thead><tr><th scope="col">${localize('week.day')}</th>
-          ${weights ? html`<th scope="col">${localize('week.average')}</th>` : nothing}
-          ${counts ? html`<th scope="col">${localize('week.visits')}</th>` : nothing}</tr></thead>
+          ${weights ? html`<th scope="col">${average}</th>` : nothing}
+          ${counts ? html`<th scope="col">${visitsLabel}</th>` : nothing}</tr></thead>
           <tbody>${days.map(
             (day, i) => html`<tr><th scope="row">${date.format(day)}</th>
-          ${weights ? html`<td>${weights[i] == null ? missingCell : weightText(weights[i]!)}</td>` : nothing}
+          ${weights ? html`<td>${weights[i] == null ? missingCell : [weightNumber.format(weights[i]!), this.unit].filter(Boolean).join(' ')}</td>` : nothing}
           ${counts ? html`<td>${counts[i] == null ? missingCell : count.format(counts[i]!)}</td>` : nothing}</tr>`,
           )}</tbody>
         </table>
-      </details>`;
+      </details>`,
+      )}
+    `;
   }
 }

@@ -6,7 +6,11 @@ import {
   isLitterRobotCleaning,
   isLitterRobotSettled,
 } from '@common/litterrobot-status';
-import { type PetTrend, readPetTrend } from '@delegates/utils/pet-trend';
+import {
+  type HistoryLength,
+  type PetTrend,
+  readPetTrend,
+} from '@delegates/utils/pet-trend';
 import {
   type Activity,
   readActivity,
@@ -166,6 +170,10 @@ export interface WeekAsked {
 
   /** What they measure */
   metric: PetMetric;
+
+  /** Omitted by the standalone seven-day trends. */
+  length?: HistoryLength;
+  before?: number;
 }
 
 /** What the week depends on. */
@@ -173,8 +181,9 @@ interface WeekQuestion {
   entities: string[];
   metric: PetMetric;
 
-  /** The server's calendar day; the week is the seven days before it */
-  today: number;
+  /** Exclusive end and size of this page, both part of the shared cache key. */
+  before: number;
+  length: HistoryLength;
 
   /** The server's time zone, which sorts the recorder's days onto the week's */
   zone: string | undefined;
@@ -187,19 +196,20 @@ interface WeekQuestion {
 }
 
 /**
- * The pets' last seven days. Their days are over, so a week is kept a while
+ * The pets' completed days. A page is kept a while
  * for every card that shows it: it only changes if the recorder had yet to
  * compile yesterday when it was read.
  */
 export const PET_WEEK: RecorderView<WeekAsked, WeekQuestion, PetTrend> = {
   name: 'week',
-  question: (hass, { entities, metric }) => {
+  question: (hass, { entities, metric, length = 7, before }) => {
     if (!entities.length) return undefined;
     const zone = recorderTimeZone(hass);
     return {
       entities,
       metric,
-      today: calendarDay(Date.now(), zone),
+      before: before ?? calendarDay(Date.now(), zone),
+      length,
       zone,
       units: entities.map(
         (id) => hass.states?.[id]?.attributes.unit_of_measurement,
@@ -207,7 +217,7 @@ export const PET_WEEK: RecorderView<WeekAsked, WeekQuestion, PetTrend> = {
     };
   },
   keepMs: 300_000,
-  read: (hass, { entities, metric, today, zone }) =>
-    readPetTrend(hass, entities, metric, today, zone),
+  read: (hass, { entities, metric, before, zone, length }) =>
+    readPetTrend(hass, entities, metric, before, zone, length),
   sensors: ({ entities }) => entities,
 };

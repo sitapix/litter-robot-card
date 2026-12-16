@@ -31,7 +31,11 @@ export function weeklyVisits(values: (number | null)[] = []) {
   return { counted, sum, partial };
 }
 
-/** Keep gaps distinct from zeros. A counter at zero today says nothing about last week. */
+/**
+ * Charts consume daily series regardless of their source. Average the known
+ * days of each metric independently. A recorder mean is not a weigh-in and
+ * a missing visit bucket is not evidence of zero visits.
+ */
 export function petWeek(weight?: PetSeries, visits?: PetSeries) {
   const days = weight?.days ?? visits?.days ?? [];
   // At midnight one recorder read can finish before the other.
@@ -45,7 +49,11 @@ export function petWeek(weight?: PetSeries, visits?: PetSeries) {
   const counts = aligned(visits);
   const measured = known(weights);
   const { counted, sum, partial } = weeklyVisits(counts);
-  // An unchanged value on file is not evidence of seven new weigh-ins.
+  const averageWeight = measured.length
+    ? measured.reduce((total, n) => total + n, 0) / measured.length
+    : undefined;
+  const visitsPerDay = sum === undefined ? undefined : sum / counted.length;
+  // An unchanged value on file is not evidence of new weigh-ins.
   const quiet =
     !partial &&
     sum === 0 &&
@@ -53,5 +61,16 @@ export function petWeek(weight?: PetSeries, visits?: PetSeries) {
       !measured.length ||
       (measured.length === days.length &&
         measured.every((n) => n === measured[0])));
-  return { days, weights, counts, measured, counted, sum, partial, quiet };
+  return {
+    days,
+    weights,
+    counts,
+    measured,
+    counted,
+    sum,
+    partial,
+    quiet,
+    averageWeight,
+    visitsPerDay,
+  };
 }

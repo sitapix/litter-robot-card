@@ -59,6 +59,8 @@ export const designTokens = css`
     --_lr-target: 44px;
     /* Green is a fill for healthy levels and switches that are on. */
     --_lr-visits: #00766d;
+    --_lr-weight-line: #0667f9;
+    --_lr-visit-bar: #cf6500;
     --_lr-green: #34c759;
     --_lr-knob: #fff;
     --_lr-warning: #c55300;
@@ -225,6 +227,8 @@ export const designTokens = css`
     );
     --_lr-tint: var(--litter-robot-accent-color, #0091ff);
     --_lr-visits: #59d8c5;
+    --_lr-weight-line: #187bff;
+    --_lr-visit-bar: #ffa619;
     --_lr-green: #30d158;
     --_lr-warning: #ff9230;
     --_lr-caution: #ffd600;

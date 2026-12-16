@@ -1,11 +1,48 @@
-import { readPetTrend } from '@delegates/utils/pet-trend';
+import { DAY, pageEnd, readPetTrend } from '@delegates/utils/pet-trend';
 import type { HomeAssistant } from '@hass/types';
 import { describe, expect, it, vi } from 'vitest';
 
-describe('seven-day pet history', () => {
+describe('completed days of pet history', () => {
   const zone = 'America/Chicago';
   const today = Date.UTC(2026, 10, 4);
   const stamp = (iso: string) => Date.parse(iso);
+
+  it.each([7, 30] as const)(
+    'keeps rolling %i-day pages adjacent at their boundaries',
+    (length) => {
+      expect(pageEnd(today, length, today - DAY)).toBe(today);
+      expect(pageEnd(today, length, today - length * DAY)).toBe(today);
+      expect(pageEnd(today, length, today - (length + 1) * DAY)).toBe(
+        today - length * DAY,
+      );
+      expect(pageEnd(today, length, today - 2 * length * DAY)).toBe(
+        today - length * DAY,
+      );
+    },
+  );
+
+  it('keeps all thirty slots and drops records outside a historical page', async () => {
+    const callWS = vi.fn().mockResolvedValue({
+      visits: [
+        { start: stamp('2026-10-04T05:00Z'), change: 20 },
+        { start: stamp('2026-11-02T06:00Z'), change: 0 },
+        { start: stamp('2026-11-03T06:00Z'), change: 4 },
+        { start: stamp('2026-11-04T06:00Z'), change: 9 },
+      ],
+    });
+    const page = await readPetTrend(
+      { callWS } as unknown as HomeAssistant,
+      ['visits'],
+      'visits',
+      today,
+      zone,
+      30,
+    );
+    expect(page.days).toHaveLength(30);
+    expect(page.days[0]).toBe(Date.UTC(2026, 9, 5));
+    expect(page.readings['visits']).toEqual([...Array(28).fill(null), 0, 4]);
+    expect(callWS).toHaveBeenCalledTimes(1);
+  });
 
   it('puts recorder midnights on the right calendar day across the fall clock change', async () => {
     const callWS = vi.fn().mockResolvedValue({

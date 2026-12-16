@@ -62,13 +62,83 @@ test('the activity sheet leaves the card in place and returns focus', async ({
   await expect(chart).toHaveAttribute('aria-valuenow', '7');
   await pet.getByText('Daily breakdown').click();
   await expect(pet.locator('tbody tr')).toHaveCount(7);
-  await pet.getByText('Full week').click();
+  await pet.getByRole('button', { name: 'Clear date selection' }).click();
   await expect(chart).toHaveAttribute('aria-valuenow', '0');
   await expect(chart).toBeFocused();
   expect(await card.boundingBox()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();
+});
+
+test('both tiles scrub the same rolling 30 days and keep the calendar apart', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mount(page, robot, { dark: true }, 358);
+  await page.locator('.details-toggle').click();
+  const pet = page.locator('.with-week').first();
+  await pet.locator('summary').first().click();
+  const thirty = pet.getByRole('button', { name: '30 days', exact: true });
+  await thirty.click();
+  const rangePosition = await thirty.boundingBox();
+  const chart = pet.getByRole('slider');
+  await expect(chart).toHaveAttribute('aria-valuemax', '30');
+  const line = await pet.locator('.line').boundingBox();
+  const bars = await pet.locator('.bars').boundingBox();
+  expect(line!.y).toBe(bars!.y);
+  expect(line!.x + line!.width).toBeCloseTo(bars!.x, 1);
+  const next = await pet.locator('.next').boundingBox();
+  const calendar = await pet.locator('.calendar').boundingBox();
+  expect(calendar!.x - next!.x - next!.width).toBeGreaterThan(80);
+  const start = line!.x + 2;
+  const end = line!.x + line!.width - 2;
+  const y = line!.y + 30;
+  await page.mouse.move(start, y);
+  await expect(chart).toHaveAttribute('aria-valuenow', '1');
+  await expect(pet.locator('.date-info.preview')).toBeVisible();
+  await expect(pet.locator('.clear')).toHaveCount(0);
+  expect(await thirty.boundingBox()).toEqual(rangePosition);
+  await page.mouse.down();
+  await page.mouse.move(end, y, { steps: 6 });
+  await page.mouse.up();
+  await page.mouse.move(1, 1);
+  await expect(chart).toHaveAttribute('aria-valuenow', '30');
+  await expect(chart.locator('.point')).toBeVisible();
+  await expect(chart.locator('rect[data-selected]')).toHaveCount(1);
+  await expect(chart.locator('.marker')).toHaveCount(2);
+  const clear = pet.getByRole('button', { name: 'Clear date selection' });
+  await expect(clear).toBeVisible();
+  const dateBox = await clear.locator('bdi').boundingBox();
+  const label = await chart.locator('.metric > span').first().boundingBox();
+  expect(
+    Math.abs(dateBox!.y + dateBox!.height / 2 - label!.y - label!.height / 2),
+  ).toBeLessThan(2);
+  expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await thirty.boundingBox()).toEqual(rangePosition);
+  await page.mouse.click(bars!.x + bars!.width - 2, bars!.y + 30);
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  await chart.press('End');
+  await chart.press('Escape');
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const date = await pet.locator('input[type=date]').getAttribute('max');
+  await pet.locator('input[type=date]').fill(date!);
+  await expect(chart).toHaveAttribute('aria-valuenow', '30');
+  await pet.getByRole('button', { name: '7 days', exact: true }).click();
+  await expect(chart).toHaveAttribute('aria-valuenow', '7');
+  await expect(pet.locator('input[type=date]')).toHaveValue(date!);
+  await thirty.click();
+  await expect(chart).toHaveAttribute('aria-valuenow', '30');
+  await page.locator('.with-week').nth(1).locator('summary').first().click();
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  await expect(chart).not.toBeFocused();
+  await chart.press('End');
+  await pet.locator('.previous').click();
+  await expect(pet.getByText('No readings')).toBeVisible();
+  await pet.locator('.next').click();
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  await expect(pet.locator('.next')).toBeDisabled();
 });
 
 test('phone sheets fill the screen and keep Close in the same place', async ({

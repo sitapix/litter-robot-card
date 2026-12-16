@@ -5,6 +5,17 @@ describe('a pet’s week', () => {
   const days = [1, 2, 3, 4, 5, 6, 7];
   const weight = { days, values: days.map(() => 4.2) };
 
+  it('averages each series over its own recorded days, including visit zeros', () => {
+    const page = petWeek(
+      { days, values: [4, null, 4, null, null, null, 4.6] },
+      { days, values: [null, 0, null, null, 3, null, null] },
+    );
+    expect(page.averageWeight).toBeCloseTo(4.2);
+    expect(page.visitsPerDay).toBe(1.5);
+    expect(petWeek().averageWeight).toBeUndefined();
+    expect(petWeek().visitsPerDay).toBeUndefined();
+  });
+
   it('distinguishes complete zeros, partial zeros and missing visits', () => {
     const zeros = days.map(() => 0);
     const complete = petWeek(weight, { days, values: zeros });
