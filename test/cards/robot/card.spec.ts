@@ -257,6 +257,52 @@ describe('card.ts', () => {
     expect(root.querySelectorAll('litter-robot-row')).toHaveLength(2);
   });
 
+  it('tracks a cycle while its button is gone and releases it on the robot’s report', async () => {
+    let finish!: () => void;
+    const sending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const callService = vi.fn(() => sending);
+    const status = 'sensor.lr_status';
+    const report = async (state: string) => {
+      card.hass = {
+        ...mockHass,
+        states: { ...mockHass.states, [status]: createState(status, state) },
+        callService,
+      } as unknown as HomeAssistant;
+      await card.updateComplete;
+    };
+    const show = async (show_actions: boolean) => {
+      card.setConfig({ device_id: 'lr-1', show_actions });
+      await card.updateComplete;
+      const panel = card.shadowRoot!.querySelector('litter-robot-status-panel');
+      if (!panel) return;
+      await panel.updateComplete;
+      const item = panel.shadowRoot!.querySelector(
+        'litter-robot-status-panel-item',
+      )!;
+      await item.updateComplete;
+      return item.shadowRoot!.querySelector('button')!;
+    };
+    const host = await fixture('<div></div>');
+    host.append(card);
+    await report('rdy');
+    (await show(true))!.click();
+    expect(await show(false)).toBeUndefined();
+    const waiting = (await show(true))!;
+    expect(waiting.dataset['phase']).toBe('sending');
+    waiting.click();
+    expect(callService).toHaveBeenCalledOnce();
+    await show(false);
+    finish();
+    await sending;
+    expect((await show(true))!.dataset['phase']).toBe('sent');
+    await show(false);
+    await report('ccp');
+    await report('rdy');
+    expect((await show(true))!.getAttribute('aria-disabled')).toBe('false');
+  });
+
   describe('setConfig', () => {
     it('should set the configuration', () => {
       const config: Config = { device_id: 'lr-2' };

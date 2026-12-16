@@ -11,6 +11,7 @@ import type { CustomCardSuggestion } from '@hass/data/lovelace_custom_cards';
 import { getDevice } from '@hass/delegates/retrievers/device';
 import type { HomeAssistant } from '@hass/types';
 import { herdKitties } from './herd-kitties';
+import { scoopDroppings } from './scoop-droppings';
 
 /** Prefer a robot whose entities are still unused on this dashboard. */
 export const suggestedRobot = (
@@ -21,7 +22,7 @@ export const suggestedRobot = (
   const robots = Object.values(hass.devices).filter(
     (device) =>
       device.identifiers?.some(([domain]) => domain === LITTERROBOT_PLATFORM) &&
-      device.model?.includes('Litter-Robot'),
+      scoopDroppings(hass, { device_id: device.id }),
   );
   if (robots.length < 2) return robots[0]?.id ?? '';
   const deviceOf = (id: string) => hass.entities[id]?.device_id;
@@ -61,21 +62,18 @@ export const getEntitySuggestion = (
   entityId: string,
 ): CustomCardSuggestion[] | null => {
   const entity = hass.entities[entityId];
-  if (!entity?.device_id) return null;
+  if (!entity?.device_id || entity.platform !== LITTERROBOT_PLATFORM)
+    return null;
   if (isPetImageEntity(entity) || isLitterRobotPetEntity(hass, entity))
     return null;
-
-  const device = getDevice(hass, entity.device_id);
-  if (!device) return null;
-
-  const isLitterRobot = device.identifiers.some(
-    ([integration]) => integration === LITTERROBOT_PLATFORM,
-  );
-  if (!isLitterRobot) return null;
+  if (!scoopDroppings(hass, { device_id: entity.device_id })) return null;
 
   // the picker may ask before any card has been given the house
   setLanguage(viewerLanguage(hass));
-  const config = { type: 'custom:litter-robot-card', device_id: device.id };
+  const config = {
+    type: 'custom:litter-robot-card',
+    device_id: entity.device_id,
+  };
   return [
     { label: localize('suggestion.full'), config },
     {

@@ -32,8 +32,11 @@ export class SentRequest implements ReactiveController {
   private _hold?: ReturnType<typeof setTimeout>;
   private _released: (() => void) | undefined;
 
-  constructor(private readonly _host: ReactiveControllerHost) {
-    _host.addController(this);
+  constructor(
+    host: ReactiveControllerHost,
+    private readonly _update = () => host.requestUpdate(),
+  ) {
+    host.addController(this);
   }
 
   hostDisconnected(): void {
@@ -87,6 +90,6 @@ export class SentRequest implements ReactiveController {
 
   private _set(phase: RequestPhase): void {
     this.phase = phase;
-    this._host.requestUpdate();
+    this._update();
   }
 }

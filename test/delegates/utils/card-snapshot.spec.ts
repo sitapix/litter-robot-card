@@ -30,6 +30,27 @@ describe('card-snapshot.ts', () => {
   });
 
   describe('robotSnapshot', () => {
+    it('leaves feeder controls out of both single and grouped cards', () => {
+      const home = hass(
+        household({
+          box: { status: 'sensor.box_status' },
+          food: {
+            model: 'Feeder-Robot',
+            night_light_switch: 'switch.food_light',
+            panel_lockout: 'switch.food_lock',
+            power_status: 'binary_sensor.food_power',
+          },
+        }),
+      );
+      const feeder = { device_id: 'food' };
+      expect(only(robotSnapshot(home, feeder)).duty).toBeUndefined();
+      const group = robotSnapshot(home, {
+        robots: [feeder, { device_id: 'box' }],
+      });
+      expect(only(group).duty).toBeUndefined();
+      expect(group.watched.filter(Boolean)).toEqual(['sensor.box_status']);
+    });
+
     it('keeps three robots in the configured order and rejects a cat as a robot', () => {
       const home = hass(
         household(

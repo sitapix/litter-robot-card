@@ -145,7 +145,7 @@
   "editor.device": "Litter-Robot-apparaat",
   "editor.help.actions": "Home Assistant biedt voor deze robot {buttons}.",
   "editor.help.both": "‘{cycle}’ en ‘{drawer}’",
-  "editor.help.cycle": "‘{cycle}’",
+  "editor.help.single": "‘{button}’",
   "editor.help.lr4": "De LR4 controleert de lade automatisch. Daarom is er geen knop ‘{drawer}’.",
   "editor.help.menu": "Open ⋯ voor {buttons}.",
   "editor.help.hidden": "De actieknoppen zijn verborgen. Zet ze aan onder ‘{section}’.",

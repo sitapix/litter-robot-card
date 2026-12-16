@@ -145,7 +145,7 @@
   "editor.device": "Litter-Robot-Gerät",
   "editor.help.actions": "Home Assistant bietet für diesen Roboter {buttons} an.",
   "editor.help.both": "„{cycle}“ und „{drawer}“",
-  "editor.help.cycle": "„{cycle}“",
+  "editor.help.single": "„{button}“",
   "editor.help.lr4": "Der LR4 prüft die Schublade automatisch. Deshalb gibt es keine Taste „{drawer}“.",
   "editor.help.menu": "Unter ⋯ findest du {buttons}.",
   "editor.help.hidden": "Die Aktionstasten sind ausgeblendet. Unter „{section}“ kannst du sie einblenden.",

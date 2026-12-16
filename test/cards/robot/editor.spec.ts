@@ -319,12 +319,28 @@ describe('editor.ts', () => {
       ...household(
         {
           hall: { ...robot, litter_box: 'vacuum.hall' },
-          office: { ...robot, name: 'Office', status: 'sensor.office_status' },
+          office: {
+            ...robot,
+            name: 'Office',
+            status: 'sensor.office_status',
+            next_filter_replacement: 'sensor.office_filter',
+            waste_drawer: 'sensor.office_drawer',
+          },
+          feeder: {
+            model: 'Feeder-Robot',
+            panel_lockout: 'switch.food_lock',
+            night_light_switch: 'switch.food_light',
+          },
         },
         [{ id: 'ada', name: 'Ada', visits: 'sensor.ada_visits' }],
       ),
     };
     const robots = [{ device_id: 'hall' }, { device_id: 'office' }];
+    const stats = ['next_filter_replacement', 'waste_drawer'] as const;
+    const grouped = form({ robots, stats: [...stats] });
+    expect(grouped.data.stats).toEqual(stats);
+    expect(schemaNames(grouped.schema)).toContain('show_filter_reminder');
+    expect(sectionFields(grouped.schema, 'robot_office')[0]?.hint).toBe('');
     const { schema } = form({ robots });
     expect(schema[0]).toMatchObject({
       selector: {
@@ -348,6 +364,39 @@ describe('editor.ts', () => {
     });
     await change('title', '  ', 'robot_office');
     expect(savedConfig()).toEqual({ robots });
+  });
+
+  it('keeps a single robot selectable with only its drawer action enabled', async () => {
+    editor.hass = {
+      ...hass,
+      ...household({
+        office: {
+          name: 'Office',
+          model: 'Litter-Robot 5',
+          reset_waste_drawer: 'button.drawer',
+          waste_drawer: 'sensor.drawer',
+        },
+      }),
+    };
+    const { schema } = form({ device_id: 'office' });
+    expect(schema[0]).toMatchObject({
+      name: 'device_id',
+      hint: 'Home Assistant offers “Mark drawer empty” for this robot.',
+      selector: {
+        select: {
+          options: [{ value: 'office', label: 'Office · Litter-Robot 5' }],
+        },
+      },
+    });
+    expect(schemaNames(schema)).toContain('show_actions');
+    editor.setConfig({ device_id: '' });
+    const change = await mountEditor(editor);
+    const picker = editor.shadowRoot!.querySelector<HTMLSelectElement>(
+      '[data-field=device_id] select',
+    )!;
+    expect(picker.value).toBe('');
+    await change('device_id', 'office');
+    expect(savedConfig()).toEqual({ device_id: 'office' });
   });
 
   it('returns to the standard single card even when removing the first robot', async () => {

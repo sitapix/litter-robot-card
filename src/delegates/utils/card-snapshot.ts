@@ -217,10 +217,7 @@ export const robotSnapshot = (
       const settings = names
         ? rowConfig(card, robot, names.get(robot.device_id)!.full)
         : (card as SingleConfig);
-      const report = scoopDroppings(hass, settings);
-      // A pet device ID in a list should never draw a robot picture.
-      const found = !names || (report && dutyEntityIds(report).length > 0);
-      const duty = kept(old?.duty, found ? report : undefined);
+      const duty = kept(old?.duty, scoopDroppings(hass, settings));
       return kept(old, {
         name: title(settings) || (duty?.name ?? ''),
         config: settings,

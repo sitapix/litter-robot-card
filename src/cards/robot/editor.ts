@@ -43,7 +43,7 @@ import { editorStyles } from '@cards/editors/styles';
 import { faceActions } from '@common/action-reading';
 import { viewerLanguage } from '@common/frontend-hass';
 import { localize, setLanguage, type TranslationKey } from '@common/localize';
-import { LITTERROBOT_PLATFORM } from '@common/pet-entities';
+import { LITTERROBOT_PLATFORM, robotVacuums } from '@common/pet-entities';
 import {
   identifyModelKey,
   MODEL_LABELS,
@@ -195,19 +195,28 @@ const actionHint = (
   duty: DutyReport,
   model?: ModelKey,
 ): string => {
+  const actions = faceActions(duty);
+  if (!actions.length) return '';
   if (!data.show_actions && !data.show_controls) {
     return localize('editor.help.hidden', {
       section: localize('editor.controls'),
     });
   }
-  const drawer = faceActions(duty).includes('reset_waste_drawer');
-  if (data.show_actions && model === 'lr4' && !drawer) {
+  if (
+    data.show_actions &&
+    model === 'lr4' &&
+    !actions.includes('reset_waste_drawer')
+  ) {
     return localize('editor.help.lr4', { drawer: localize('action.drawer') });
   }
   const cycle = localize('action.cycle');
-  const buttons = drawer
-    ? localize('editor.help.both', { cycle, drawer: localize('action.drawer') })
-    : localize('editor.help.cycle', { cycle });
+  const drawer = localize('action.drawer');
+  const buttons =
+    actions.length === 2
+      ? localize('editor.help.both', { cycle, drawer })
+      : localize('editor.help.single', {
+          button: actions.includes('vacuum') ? cycle : drawer,
+        });
   return localize(
     data.show_actions ? 'editor.help.actions' : 'editor.help.menu',
     { buttons },
@@ -231,17 +240,16 @@ const fieldHelpers = (
   duty?: DutyReport,
 ): Partial<Record<keyof Config, string>> => {
   const model = identifyModelKey(duty?.model, duty?.serial_number);
-  let device = duty ? actionHint(data, duty, model) : '';
-  if (model && data.picture !== 'none' && model !== picture) {
-    device +=
-      '\n' +
-      localize('editor.help.override', {
-        robot: MODEL_LABELS[model],
-        picture: MODEL_LABELS[picture],
-      });
-  }
+  const device = duty ? actionHint(data, duty, model) : '';
+  const override =
+    model && data.picture !== 'none' && model !== picture
+      ? localize('editor.help.override', {
+          robot: MODEL_LABELS[model],
+          picture: MODEL_LABELS[picture],
+        })
+      : '';
   return {
-    device_id: device,
+    device_id: [device, override].filter(Boolean).join('\n'),
     layout: grouped(data)
       ? localize('editor.shared_activity')
       : viewOf(data).compact
@@ -263,14 +271,6 @@ const formData = (config: Config, stats: StatItem[]): Config => ({
   controls_style: controlsStyleOf(config),
 });
 
-const dutyFor = (
-  hass: HomeAssistant,
-  config: Config,
-): DutyReport | undefined => {
-  const duty = scoopDroppings(hass, config);
-  return duty?.litter_box ? duty : undefined;
-};
-
 /** What each closed section says follows the same rules as the fields inside. */
 const summaries = (
   config: Config,
@@ -286,7 +286,7 @@ const summaries = (
     ? localize(`editor.gauges.${choiceOf(config, 'gauges')}`)
     : '',
   controls: pair(
-    view.actions,
+    view.actions && offered.has('show_actions'),
     view.controls,
     'editor.actions_only',
     'editor.controls_only',
@@ -336,6 +336,8 @@ const robotPicker = (
   );
   const needsDevice =
     available.length > 0 && selected.some((row) => !choices.has(row.device_id));
+  // Home Assistant's filtered device selector cannot list a robot without a vacuum.
+  const vacuums = robotVacuums(hass);
   const device: EditorField = multiple
     ? {
         name: 'robots',
@@ -348,17 +350,31 @@ const robotPicker = (
           needsDevice ? 'editor.assign_hint' : 'editor.robot_order',
         ),
       }
-    : {
-        name: 'device_id',
-        label: localize('editor.device'),
-        required: true,
-        selector: {
-          device: {
-            filter: { integration: LITTERROBOT_PLATFORM },
-            entity: { domain: 'vacuum' },
+    : [...choices].some((id) => !vacuums.has(id))
+      ? {
+          ...selectSchema(
+            'device_id',
+            localize('editor.device'),
+            config.device_id
+              ? options
+              : [
+                  { value: '', label: localize('editor.assign_device') },
+                  ...options,
+                ],
+          ),
+          required: true,
+        }
+      : {
+          name: 'device_id',
+          label: localize('editor.device'),
+          required: true,
+          selector: {
+            device: {
+              filter: { integration: LITTERROBOT_PLATFORM },
+              entity: { domain: 'vacuum' },
+            },
           },
-        },
-      };
+        };
   const sections: EditorSection[] = [];
   const bySection = new Map<string, RobotConfig>();
   for (const [index, robot] of (config.robots ?? []).entries()) {
@@ -449,7 +465,7 @@ export const robotForm = (
   config: Config,
 ): EditorForm<Config> => {
   const selected = robotsOf(config);
-  const reports = selected.map((robot) => dutyFor(hass, robot));
+  const reports = selected.map((robot) => scoopDroppings(hass, robot));
   const duty = config.robots ? undefined : reports[0];
   const available = reports.filter((report) => report !== undefined);
   const { options } = statChoices(...available);

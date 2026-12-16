@@ -1,6 +1,7 @@
 import {
   buttonReset,
   disclosureChevron,
+  focusRing,
   pressDim,
   pressDimActive,
 } from '@cards/components/button-styles';
@@ -66,12 +67,9 @@ export const detailsStyles = css`
   }
 
   .details-toggle:focus-visible {
-    outline: 2px solid var(--_lr-tint);
+    ${focusRing}
     outline-offset: -2px;
-    border-radius:8px;
-  }
-  @media (pointer:coarse) {
-    .details-toggle[aria-haspopup]:focus-visible {outline-color:transparent}
+    border-radius: 8px;
   }
 
   @media (forced-colors: active) {

@@ -6,12 +6,14 @@ import { html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import './status-panel-item';
+import type { ActionRequests } from './action-requests';
 import { statusPanelStyles as styles } from './styles';
 
 /** The robot's action buttons: clean now, and reset the waste drawer. */
 @customElement('litter-robot-status-panel')
 export class LitterRobotStatusPanel extends HassElement {
   static override readonly styles = styles;
+  @property({ attribute: false }) requests?: ActionRequests;
   /** The robot's entities: the litter box, the drawer's reset, and its status. */
   @property({ attribute: false })
   duty: Partial<
@@ -36,6 +38,7 @@ export class LitterRobotStatusPanel extends HassElement {
         (type) =>
           html`<litter-robot-status-panel-item
             item-type=${type}
+            .request=${this.requests?.get(type)}
             .hass=${this.hass}
             .duty=${this.duty}
           ></litter-robot-status-panel-item>`,

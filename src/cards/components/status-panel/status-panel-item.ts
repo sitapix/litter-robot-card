@@ -1,6 +1,5 @@
 import { renderSign } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
-import { SentRequest } from '@cards/components/sent-request';
 import {
   type ActionDuty,
   type ActionKind,
@@ -14,6 +13,7 @@ import { dutyStatus } from '@common/litterrobot-status';
 import { moreInfo } from '@hass/events/more-info';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { ActionRequest } from './action-requests';
 import { statusPanelItemStyles as styles } from './styles';
 
 /** How long a press must last to count as a hold. */
@@ -25,7 +25,7 @@ const HOLD_SLOP = 10;
 /**
  * One action button: tap runs the action, hold opens the entity's more-info
  * dialog. What it shows and whether a tap runs is `actionReading`'s to say;
- * the button keeps its request and times the hold. Long presses do not fire
+ * the button shows its robot's request and times the hold. Long presses do not fire
  * `contextmenu` in every webview, so the hold is timed from the pointer
  * events.
  */
@@ -44,7 +44,16 @@ export class LitterRobotStatusPanelItem extends HassElement {
   @property({ attribute: false })
   duty: ActionDuty = {};
 
-  private readonly _request = new SentRequest(this);
+  @property({ attribute: false })
+  request?: ActionRequest;
+
+  private _own?: ActionRequest;
+  private get _request(): ActionRequest {
+    if (this.request) return this.request;
+    this._own ??= new ActionRequest(this);
+    return this._own;
+  }
+
   private _holdTimer: ReturnType<typeof setTimeout> | undefined;
   private _held = false;
   private _pressedAt?: { x: number; y: number };
@@ -71,23 +80,16 @@ export class LitterRobotStatusPanelItem extends HassElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._cancelHold();
+    if (this._request.button === this) this._request.button = undefined;
   }
 
-  private _statusAtTap: string | undefined;
-
-  /**
-   * What the button said about a request stops being true once the robot
-   * reports something new: a "Requested" has been answered, and a "couldn't
-   * send" may have gone through after all.
-   */
   protected override willUpdate(): void {
-    const { phase } = this._request;
-    if (
-      (phase === 'sent' || phase === 'error') &&
-      dutyStatus(this.duty, this.hass?.states) !== this._statusAtTap
-    ) {
-      this._request.reset();
-    }
+    if (!this.isConnected) return;
+    this._request.button = this;
+    this._request.observe(
+      this.entity,
+      dutyStatus(this.duty, this.hass?.states),
+    );
   }
 
   private _startHold(ev: PointerEvent): void {
@@ -134,20 +136,7 @@ export class LitterRobotStatusPanelItem extends HassElement {
       this._held = false;
       return;
     }
-    const { locked, status, entity, call, holdMs } = this._reading;
-    if (locked) return;
-    this._statusAtTap = status;
-    haptic('light');
-    await this._request.send(
-      () =>
-        this.hass.callService(call.domain, call.service, { entity_id: entity }),
-      {
-        holdMs,
-        current: () => entity === this.entity,
-        // played with the checkmark it confirms
-        settled: (failed) => haptic(failed ? 'failure' : 'success'),
-      },
-    );
+    await this._request.run(this.hass, this._reading);
   }
 
   override render(): TemplateResult | typeof nothing {

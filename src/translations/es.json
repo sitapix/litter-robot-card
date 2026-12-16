@@ -145,7 +145,7 @@
   "editor.device": "Dispositivo Litter-Robot",
   "editor.help.actions": "Home Assistant ofrece {buttons} para este robot.",
   "editor.help.both": "«{cycle}» y «{drawer}»",
-  "editor.help.cycle": "«{cycle}»",
+  "editor.help.single": "«{button}»",
   "editor.help.lr4": "El LR4 comprueba el cajón automáticamente, por eso no tiene el botón «{drawer}».",
   "editor.help.menu": "Abre ⋯ para acceder a {buttons}.",
   "editor.help.hidden": "Los botones de acción están ocultos. Actívalos en «{section}».",

@@ -14,6 +14,7 @@ import { cardTitleStyles } from '@cards/components/design-tokens';
 import { HassElement } from '@cards/components/hass-element';
 import type { LocalizedElement } from '@cards/components/localized-element';
 import { StatusClock } from '@cards/components/status-clock';
+import { ActionRequests } from '@cards/components/status-panel/action-requests';
 import { styles } from '@cards/robot/styles';
 import { faceActions } from '@common/action-reading';
 import { visibleLevels } from '@common/duty-entities';
@@ -42,6 +43,7 @@ import { robotPicture } from './picture';
  */
 export class RobotFace {
   private readonly _clock: StatusClock;
+  private readonly _requests: ActionRequests;
   private readonly _controls: RobotControls;
   private _hass!: HomeAssistant;
   private _config!: Config;
@@ -50,7 +52,8 @@ export class RobotFace {
   private _device: string | undefined;
   constructor(private readonly _host: LocalizedElement) {
     this._clock = new StatusClock(_host);
-    this._controls = new RobotControls(_host);
+    this._requests = new ActionRequests(_host);
+    this._controls = new RobotControls(_host, this._requests);
   }
 
   /**
@@ -224,6 +227,7 @@ export class RobotFace {
     this._hass = hass;
     this._config = config;
     this._rows = view.rows;
+    this._requests.observe(duty, hass.states);
     // a hopper reading that drops out keeps the picture, for the same robot
     const device = config.device_id;
     this._hopperFitted = hopperFitted(
@@ -359,6 +363,7 @@ export class RobotFace {
   private _renderActions(duty: DutyReport): TemplateResult | typeof nothing {
     if (!faceActions(duty).length) return nothing;
     return html`<litter-robot-status-panel
+      .requests=${this._requests}
       .hass=${this._hass}
       .duty=${duty}
     ></litter-robot-status-panel>`;

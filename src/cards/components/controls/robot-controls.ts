@@ -1,6 +1,7 @@
 import { controlsLabel } from '@/cards/components/controls/controls-entity';
 import '@/cards/components/controls/controls-sheet';
 import { choiceOf } from '@/config/choice';
+import type { ActionRequests } from '@cards/components/status-panel/action-requests';
 import { deviceControls } from '@common/device-controls';
 import type { RobotReading } from '@delegates/utils/card-snapshot';
 import type { HomeAssistant } from '@hass/types';
@@ -49,7 +50,10 @@ export class RobotControls implements ReactiveController {
   private _device: string | undefined;
   private readonly _trigger = createRef<ControlsEntity>();
 
-  constructor(private readonly _host: ReactiveControllerHost) {
+  constructor(
+    private readonly _host: ReactiveControllerHost,
+    private readonly _requests: ActionRequests,
+  ) {
     _host.addController(this);
   }
 
@@ -99,6 +103,7 @@ export class RobotControls implements ReactiveController {
         .label=${label}
         .hass=${hass}
         .duty=${duty}
+        .requests=${this._requests}
         .controls=${controls}
         @close-controls=${inCard ? this._closed : undefined}
       ></litter-robot-controls-entity>`,

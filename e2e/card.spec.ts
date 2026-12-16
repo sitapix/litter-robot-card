@@ -62,6 +62,16 @@ test('two robots share one activity sheet and have separate controls', async ({
     page.getByRole('heading', { name: 'Device controls for Hall Robot' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Start cycle' }).click();
+  await page.keyboard.press('Escape');
+  await hall.click();
+  const requested = page.getByRole('button', { name: 'Requested' });
+  await expect(requested).toBeDisabled();
+  await requested.press('Enter');
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: `Device controls for ${ROBOT_NAME}` })
+    .click();
+  await expect(page.getByRole('button', { name: 'Start cycle' })).toBeEnabled();
   expect((await calls(page)).services).toEqual([
     ['vacuum', 'start', { entity_id: entityOf('litter_box', HALL) }],
   ]);
@@ -218,6 +228,17 @@ test('both tiles scrub the same rolling 30 days and keep the calendar apart', as
 
 test.describe('touch interaction in the activity sheet', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 620 } });
+
+  test('shows keyboard focus on the activity button even on a touch screen', async ({
+    page,
+  }) => {
+    await mount(page, robot, {}, 320);
+    await page.keyboard.press('Shift+Tab');
+    const activity = page.locator('.details-toggle:focus-visible');
+    await expect(activity).toBeFocused();
+    await expect(activity).toHaveCSS('outline-style', 'solid');
+    await expect(activity).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+  });
 
   test('a diagonal scrub changes the day without pulling or scrolling the sheet', async ({
     page,

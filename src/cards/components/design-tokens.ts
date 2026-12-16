@@ -24,14 +24,10 @@ export const designTokens = css`
       var(--primary-text-color) 54%,
       transparent
     );
-    /*
-     * Reserve this lower contrast for a status that needs no action.
-     * It reaches about 2.5:1 on either surface and switches to the full
-     * text colour when the viewer asks for more contrast.
-     */
+    /* Keep quiet status text above 4.5:1 on both default surfaces. */
     --_lr-label-quiet: color-mix(
       in srgb,
-      var(--primary-text-color) 42%,
+      var(--primary-text-color) 64%,
       transparent
     );
     --_lr-fill: color-mix(
@@ -181,7 +177,7 @@ export const designTokens = css`
     );
     --_lr-label-quiet: color-mix(
       in srgb,
-      var(--primary-text-color) 30%,
+      var(--primary-text-color) 52%,
       transparent
     );
     --_lr-press-filter: brightness(1.35);

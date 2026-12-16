@@ -9,6 +9,14 @@ import { compactStyles } from './compact-styles';
 import { detailsStyles } from './details-styles';
 import { fullStyles } from './full-styles';
 
+/** A half-width section can give the name a full line below the menu. */
+const stackedHeading = css`
+  grid-template:
+    '. controls' max(var(--_lr-target), var(--_lr-thumb, 0px) * 1.25)
+    'name name' auto
+    'status status' auto / minmax(0, 1fr) auto;
+`;
+
 /** Both faces share a heading, status stack, thumbnail and controls overlay. */
 export const styles = css`
   :host {
@@ -230,7 +238,7 @@ export const styles = css`
 
   /* In a narrow column a stack of warnings needs the width of the photo
      too. Keep the title beside the thumbnail and start the status below it. */
-  @container lr-card (width < 16rem) and (width < ${ROOMY}) {
+  @container lr-card (14rem <= width < 16rem) and (width < ${ROOMY}) {
     :is(.hero:has(.robot-image-stack), .compact.with-image):has(.chip:not(.quiet))
       .card-title {
       min-block-size: calc(var(--_lr-thumb) * 1.25);
@@ -240,6 +248,28 @@ export const styles = css`
     :is(.hero:has(.robot-image-stack), .compact.with-image):has(.chip:not(.quiet))
       .card-title-status {
       margin-inline-start: calc(-1 * (var(--_lr-thumb) + var(--_lr-column-gap)));
+    }
+  }
+
+  /* In a half-width section the thumbnail and menu share the top line.
+     The name and status can then use the full width below them. */
+  @container lr-card (width < 14rem) and (width < ${ROOMY}) {
+    :is(.hero:has(.robot-image-stack), .compact.with-image) .heading {
+      margin-inline-start: calc(-1 * (var(--_lr-thumb) + var(--_lr-column-gap)));
+      ${stackedHeading}
+    }
+    :is(.hero:has(.robot-image-stack), .compact.with-image)
+      .heading:has(> litter-robot-controls-entity) .card-title {
+      min-block-size: 0;
+    }
+  }
+  /* With large text even the menu alone needs its own line. */
+  @container lr-card (width < 9rem) and (width < ${ROOMY}) {
+    .heading:has(> litter-robot-controls-entity) {
+      ${stackedHeading}
+    }
+    .heading:has(> litter-robot-controls-entity) .card-title {
+      min-block-size: 0;
     }
   }
 

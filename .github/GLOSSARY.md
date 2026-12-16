@@ -88,4 +88,4 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Action reading** (`actionReading()`) — What an action button says and does: its words and sign, whether it is busy or locked, whether it is the main button, and the service a tap calls. Worked out from the robot's status and the button's own request.
 
-- **Sent request** (`SentRequest`) — An action button's request (start a cycle, reset the drawer): sending, then sent or failed. Unlike a pending setting, it has no value to show.
+- **Sent request** (`SentRequest`) — An action button's request (start a cycle, reset the drawer) goes from sending to sent or failed. The robot face keeps one per action in `ActionRequests` so closing the menu leaves the request in place.

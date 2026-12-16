@@ -2,6 +2,7 @@ import '@/cards/components/controls/controls-entity-row';
 import type { DutyReport } from '@/types/types';
 import { controlSymbol } from '@cards/components/control-symbol';
 import { HassElement } from '@cards/components/hass-element';
+import type { ActionRequests } from '@cards/components/status-panel/action-requests';
 import type {
   DeviceControls,
   NightLight,
@@ -36,6 +37,7 @@ export class LitterRobotControlsEntity
 {
   static override readonly styles = [panelFrameStyles, styles, groupStyles];
   @property({ attribute: false }) duty: Partial<DutyReport> = {};
+  @property({ attribute: false }) requests?: ActionRequests;
   @property({ type: Boolean, reflect: true }) panel = false;
   @property({ type: Boolean }) expanded = false;
   @property({ attribute: false }) label?: string;
@@ -95,6 +97,7 @@ export class LitterRobotControlsEntity
           entity,
           html`<litter-robot-status-panel-item
             item-type=${type}
+            .request=${this.requests?.get(type)}
             .hass=${this.hass}
             .duty=${this.duty}
           ></litter-robot-status-panel-item>`,
@@ -201,6 +204,7 @@ export class LitterRobotControlsEntity
       // first, as on the card's face: they are what the card is most used for
       controls.actions.length
         ? html`<litter-robot-status-panel
+            .requests=${this.requests}
             .hass=${this.hass}
             .duty=${this.duty}
           ></litter-robot-status-panel>`

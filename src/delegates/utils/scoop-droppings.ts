@@ -5,13 +5,14 @@ import {
   WEEKDAYS,
   type Weekday,
 } from '@/types/types';
-import { dutyEntityIds } from '@common/duty-entities';
 import { localize } from '@common/localize';
 import {
   deviceName,
+  LITTERROBOT_PLATFORM,
   litterRobotEntities,
   robotVacuums,
 } from '@common/pet-entities';
+import { identifyModelKey } from '@common/robot-model';
 import { computeDomain } from '@hass/common/entity/compute_domain';
 import type { EntityRegistryDisplayEntry } from '@hass/data/entity/entity_registry';
 import { getDevice } from '@hass/delegates/retrievers/device';
@@ -108,7 +109,7 @@ const file = (
  * `herdKitties`.
  * @param {HomeAssistant} hass - The Home Assistant instance
  * @param {Config} config - The card config
- * @returns {DutyReport | undefined} The robot, or `undefined` without its device
+ * @returns {DutyReport | undefined} The report when the device is a Litter-Robot
  */
 export const scoopDroppings = (
   hass: HomeAssistant,
@@ -124,11 +125,32 @@ export const scoopDroppings = (
     serial_number: device.serial_number ?? null,
   };
 
+  let registered = false;
   for (const entity of litterRobotEntities(hass)) {
-    if (entity.device_id === config.device_id) file(entity, report);
+    if (entity.device_id !== config.device_id) continue;
+    registered = true;
+    file(entity, report);
   }
 
-  return report;
+  // Feeder-Robots share the night light, panel lock and power keys. A
+  // litter box can still be identified when its vacuum is disabled.
+  if (
+    report.litter_box ||
+    report.status ||
+    report.waste_drawer ||
+    report.litter_level
+  )
+    return report;
+  const whisker =
+    registered ||
+    device.identifiers?.some(([domain]) => domain === LITTERROBOT_PLATFORM);
+  if (
+    whisker &&
+    (/^litter[- ]?robot\b/i.test(report.model ?? '') ||
+      identifyModelKey(undefined, report.serial_number))
+  )
+    return report;
+  return undefined;
 };
 
 /**
@@ -142,10 +164,7 @@ export const robotDevices = (hass: HomeAssistant): string[] => {
   for (const { device_id } of litterRobotEntities(hass)) {
     if (device_id) ids.add(device_id);
   }
-  return [...ids].filter((device_id) => {
-    const report = scoopDroppings(hass, { device_id });
-    return !!report && dutyEntityIds(report).length > 0;
-  });
+  return [...ids].filter((device_id) => scoopDroppings(hass, { device_id }));
 };
 
 /** Keep names distinct on the face, the controls and the activity log. For

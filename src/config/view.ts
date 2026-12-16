@@ -1,3 +1,4 @@
+import { faceActions } from '@common/action-reading';
 import { resolveStatSlots, statChoices } from '@common/stat-slots';
 import {
   graphEntities,
@@ -210,6 +211,7 @@ export const offeredSettings = (
   const any = (has: (duty: DutyReport) => boolean) =>
     !reports.length || reports.some(has);
   const bothLevels = any((duty) => !!(duty.litter_level && duty.waste_drawer));
+  const hasActions = any((duty) => faceActions(duty).length > 0);
   const list = switchOf(config, 'show_pets') && (!pets || pets.length > 0);
   const hasActivity =
     any((duty) => !!duty.status) ||
@@ -252,9 +254,9 @@ export const offeredSettings = (
       ),
     ],
     ['show_filter_reminder', any((duty) => !!duty.next_filter_replacement)],
-    ['show_actions', true],
+    ['show_actions', hasActions],
     // which button leads only shows on the action buttons
-    ['button_style', view.actions],
+    ['button_style', hasActions && view.actions],
     ['show_controls', true],
     // where the controls open only matters with the ⋯ button that opens them
     ['controls_style', view.controls],

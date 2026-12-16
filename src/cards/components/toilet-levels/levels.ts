@@ -24,7 +24,7 @@ export class LitterRobotLevels extends HassElement {
     }
     /* The longest reading can claim at most the whole row. Measure the
        row here so the gauges keep their intrinsic widths when wrapping. */
-    :host([layout='large']) .levels:not(.tanks) {
+    :host(:not([layout='stacked'])) .levels:not(.tanks) {
       container-type: inline-size;
     }
     litter-robot-gauge {
@@ -67,7 +67,7 @@ export class LitterRobotLevels extends HassElement {
     @container (width < 22.5rem) {
       :host([layout='inline']) {
         --_lr-inline-grid: 'label' auto 'reading' auto 'rail' auto / 1fr;
-        --_lr-reading-reserve: 6rem;
+        --_lr-reading-reserve: min(6rem, 100cqi);
         --_lr-inline-align: start;
       }
     }

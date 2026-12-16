@@ -62,7 +62,85 @@ test('grouped robots fit on one card with their own gauges and optional buttons'
   );
   await expect(page.locator('litter-robot-row')).toHaveCount(2);
   await expect(page.locator('litter-robot-status-panel')).toHaveCount(2);
-  await checkWidths(page, 200);
+  await checkWidths(page, 156);
+});
+
+test('half-width rows keep each word of a robot name together at larger text sizes', async ({
+  page,
+}) => {
+  const robots = [{ device_id: ROBOT }, { device_id: HALL }];
+  for (const [size, options] of [
+    ['100%', {}],
+    ['125%', {}],
+    ['150%', {}],
+    ['150%', { picture: 'none' }],
+    ['150%', { show_controls: false }],
+  ] as const) {
+    await mount(page, { robots, ...options }, { count: 2 }, 156);
+    const names = page.locator('litter-robot-row .card-title');
+    await expect(names).toHaveCount(2);
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = value;
+    }, size);
+    const split = await names.evaluateAll((items) =>
+      items.flatMap((item) => {
+        const text = document
+          .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+          .nextNode()!;
+        const range = document.createRange();
+        return [...text.textContent!.matchAll(/\S+/g)].flatMap(
+          ({ 0: word, index }) => {
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return range.getClientRects().length > 1 ? [word] : [];
+          },
+        );
+      }),
+    );
+    expect(split, size).toEqual([]);
+    const overflow = await page
+      .locator('.levels')
+      .evaluateAll((rows) =>
+        rows.some((row) => row.scrollWidth > row.clientWidth + 1),
+      );
+    expect(overflow, size).toBe(false);
+  }
+});
+
+test('quiet status text stays legible on both card surfaces', async ({
+  page,
+}) => {
+  for (const dark of [false, true]) {
+    await mount(page, { device_id: ROBOT }, { dark });
+    const surface = await page
+      .locator('ha-card')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const contrast = await page
+      .locator('.chip.quiet')
+      .first()
+      .evaluate((chip, background) => {
+        // Composite the translucent text on the card before comparing luminance.
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        const luminance = (color: string) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const linear = (byte: number) => {
+            const c = byte / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          };
+          const rgb = ctx.getImageData(0, 0, 1, 1).data;
+          return (
+            0.2126 * linear(rgb[0]!) +
+            0.7152 * linear(rgb[1]!) +
+            0.0722 * linear(rgb[2]!)
+          );
+        };
+        const base = luminance(background);
+        const ink = luminance(getComputedStyle(chip).color);
+        return (Math.max(base, ink) + 0.05) / (Math.min(base, ink) + 0.05);
+      }, surface);
+    expect(contrast, dark ? 'dark' : 'light').toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test('the compact card fits a thumbnail and both tanks', async ({ page }) => {

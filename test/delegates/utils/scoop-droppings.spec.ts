@@ -194,7 +194,13 @@ describe('scoop-droppings.ts', () => {
     const reportOf = (entities: [string, string | undefined][]) =>
       scoopDroppings(
         {
-          devices: { [deviceId]: { id: deviceId, name: 'Living Room LR' } },
+          devices: {
+            [deviceId]: {
+              id: deviceId,
+              name: 'Living Room LR',
+              model: 'Litter-Robot 5',
+            },
+          },
           entities: Object.fromEntries(
             entities.map(([entity_id, translation_key]) => [
               entity_id,
