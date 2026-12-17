@@ -77,6 +77,18 @@ test.beforeEach(async ({ page, baseURL }) => {
 const named = (page: Page) => (name: string) =>
   page.getByRole('button', { name, exact: true });
 
+// Home Assistant can show the options before the picker has finished opening.
+const choose = async (page: Page, name: string) => {
+  const search = page.getByPlaceholder('Search', { exact: true });
+  await expect(search).toBeFocused();
+  await search.fill(name);
+  const option = page.getByRole('listbox').getByRole('option');
+  await expect(option).toHaveCount(1);
+  await expect(option).toHaveAccessibleName(new RegExp(name));
+  await search.press('ArrowDown');
+  await page.keyboard.press('Enter');
+};
+
 const addCard = async (page: Page, name: string) => {
   const button = named(page);
   await page.goto('/lovelace/0?edit=1');
@@ -168,7 +180,7 @@ test('edit the pet demo in Home Assistant and keep the graph and list settings',
   await giveHousehold(page, house({ count: 0 }));
   const pets = editor.locator('[data-field=pets]');
   await pets.getByRole('button', { name: 'Add' }).click();
-  await page.getByRole('option', { name: 'Ada' }).click();
+  await choose(page, 'Ada');
   await expect(pets.getByRole('toolbar')).toContainText('Ada');
   await title.fill('Cat history');
   await checkSaved(`${yaml.replace("title: 'On'", 'title: Cat history')}
@@ -198,7 +210,7 @@ for (const [layout, options] of [
     await expect(editor.locator('ha-device-picker')).toBeVisible();
     await giveHousehold(page, house({ diagnostics: true }));
     await editor.getByRole('button', { name: /YOUR_DEVICE_ID/ }).click();
-    await page.getByRole('option', { name: ROBOT_NAME }).click();
+    await choose(page, ROBOT_NAME);
     await expect(
       editor.getByRole('button', { name: new RegExp(ROBOT_NAME) }),
     ).toBeVisible();
@@ -216,7 +228,7 @@ for (const [layout, options] of [
     await giveHousehold(page, household);
     const picker = editor.locator('[data-field=robots]');
     await picker.getByRole('button', { name: 'Add' }).click();
-    await page.getByRole('option', { name: /Hall Robot/ }).click();
+    await choose(page, sample(2).name);
     await expect(
       editor.locator('[data-section=robot_hall-device]'),
     ).toBeVisible();
