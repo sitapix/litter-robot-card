@@ -15,12 +15,11 @@ main {
   text-align: center;
 }
 .desktop {
-  grid-template-columns: 474px 406px 350px;
-  grid-template-rows: minmax(272px, auto) minmax(202px, auto) minmax(
-      248px,
-      auto
-    );
-  grid-template-areas: 'full compact pets' 'full accent pets' 'tanks accent single';
+  grid-template-columns: 452px 404px 432px;
+  grid-template-areas: 'full group charts' 'tanks single compact';
+}
+.desktop figcaption {
+  margin-block: auto;
 }
 figure {
   display: flex;
@@ -53,43 +52,43 @@ img {
   color: white;
   background: #394659;
 }
-.accent {
-  grid-area: accent;
+.group {
+  grid-area: group;
   background: #ffe1c1;
   color: #672805;
+  font-size: 36px;
 }
 .single {
   grid-area: single;
 }
-.pets {
-  grid-area: pets;
+.charts {
+  grid-area: charts;
   align-items: start;
   padding-top: 0;
   background: #c5dfff;
 }
-.pets figcaption {
-  font-size: 42px;
+.charts figcaption {
+  font-size: 36px;
   line-height: 1.03;
-  margin: 23px 10px 0;
-  width: 100px;
+  margin: 20px 10px 0;
+  width: 140px;
   text-align: left;
 }
-.pets div {
+.charts div {
   position: relative;
+}
+.charts img:last-child {
+  border-radius: 20px;
 }
 .peek {
   position: absolute;
-  width: 350px;
-  left: -20px;
+  width: 320px;
+  right: -20px;
   bottom: calc(100% - 14px);
 }
 .mobile {
   grid-template-columns: 340px 340px;
-  grid-template-rows: minmax(672px, auto) minmax(232px, auto) minmax(
-      214px,
-      auto
-    ) minmax(232px, auto) auto;
-  grid-template-areas: 'full full' 'compact pets' 'accent pets' 'accent single' 'tanks tanks';
+  grid-template-areas: 'full full' 'group charts' 'compact single' 'tanks tanks';
   gap: 14px;
 }
 .mobile figure {
@@ -99,22 +98,16 @@ img {
   padding: 28px;
   font-size: 48px;
 }
-.mobile .accent figcaption {
-  width: 200px;
-  font-size: 42px;
-  line-height: 1;
-  margin-top: 8px;
-}
-.mobile .pets {
+.mobile .charts {
   padding-top: 0;
 }
-.mobile .pets figcaption {
-  font-size: 36px;
-  margin-top: 17px;
+.mobile .charts figcaption {
+  font-size: 31px;
+  margin-top: 16px;
 }
 .mobile .peek {
-  width: 296px;
-  left: -15px;
+  width: 268px;
+  right: -16px;
   bottom: calc(100% - 13px);
 }
 .mobile .tanks {

@@ -4,6 +4,7 @@ import { DETAILS, MODEL_KEYS, STAT_ITEMS } from '@type/config';
 import { expect, it, vi } from 'vitest';
 import { globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { fromLink, linkOf } from '../../demo/draft';
 import { MAX_PRESET_COUNT } from '../../demo/house';
 import { checkExamples } from './examples';
 
@@ -92,7 +93,20 @@ it('keeps every published page, heading and alias reachable', () => {
 
 function checkPreset(doc: Document, hash: string) {
   const preset = new URLSearchParams(hash);
+  // Each robot uses the same controls. Check that the demo keeps the row
+  // order and individual choices when it writes the link back.
+  const group =
+    preset.get('card') === 'group'
+      ? new URLSearchParams(
+          linkOf(fromLink(hash), { offered: new Set(), absent: new Set() }),
+        )
+      : undefined;
   for (const [name, value] of preset) {
+    if (group && (name === 'order' || /^r\d+\./.test(name))) {
+      expect(doc.getElementById('robot-list'), hash).not.toBeNull();
+      expect(group.get(name), hash).toBe(value);
+      continue;
+    }
     // The Multiple preview creates its rows from the preset on load.
     if (name === 'count') {
       expect(doc.getElementById('robot-list'), hash).not.toBeNull();

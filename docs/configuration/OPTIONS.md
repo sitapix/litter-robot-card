@@ -33,7 +33,9 @@ details: sheet
 
 Set `title`, `color`, `artwork`, `hopper_artwork` and `cleaning_entity` inside the entry for the robot they describe. Keep the layout, actions, activity, stats and graph settings at the top level. A list with one entry uses the single-robot layout. The editor saves that selection as a top-level `device_id`.
 
-[Try this combination in the demo](../demo/index.html#card=group&count=3). A group starts with thumbnails, side-by-side bars and a **⋯** menu on each row. Set `show_actions: true` to show action buttons on the rows. Controls open in a popup by default, including when `controls_style` is `card`. You can also choose `sheet` or `popover`.
+[Try this combination in the demo](../demo/index.html#card=group&order=2,1,3&r2.waste=24&r2.status=ccp&r2.title=Hall&title=Laundry+room&r3.hopper=ready&r3.title=Office). A group starts with thumbnails, side-by-side bars and a **⋯** menu on each row. Set `show_actions: true` to show action buttons on the rows. Controls open in a popup by default, including when `controls_style` is `card`. You can also choose `sheet` or `popover`.
+
+<img src="../assets/grouped-card.webp" width="440" alt="Hall is cleaning while Laundry room and Office are ready. Each Litter-Robot has its own litter and waste gauges above a shared Activity &amp; details button." />
 
 Full includes one [activity panel](../FEATURES.md#activity-and-pets) with the household’s pets and visits. Each completed cycle names the robot that ran it. Each robot shows the selected stats it supports. Compact leaves the panel out.
 

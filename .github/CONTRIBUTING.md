@@ -104,7 +104,7 @@ Use a sentence for a simple state or setting. For an interactive example, set up
 
 The README and quick starts share the desktop and mobile card previews and the pet list in [docs/assets](../docs/assets/). Reuse those files or link to the guide that shows the feature. Add a screenshot only when readers need a visual comparison or help finding a control. Use WebP and remove images that have no links left.
 
-When a preview would mislead readers, run `pnpm screenshots`. It builds the demo and refreshes both galleries, the pet list, the visual editor and the device controls. It writes only changed files. Small spacing or color changes can wait.
+When a preview would mislead readers, run `pnpm screenshots`. It builds the demo and refreshes both galleries, the grouped card, the interactive pet charts, the pet list, the visual editor and the device controls. It writes only changed files. Small spacing or color changes can wait.
 
 Install Playwright’s Chromium (`pnpm exec playwright install chromium`) and `cwebp` (`brew install webp` on macOS) once. The [capture script](../scripts/screenshots/render.mjs) uses a fixed date, the demo household and [local photos](../scripts/screenshots/photos/) credited in the [README](../README.md#acknowledgments). It needs no running server or Home Assistant instance. Gallery captions use From the Stars when installed and fall back to the system font.
 

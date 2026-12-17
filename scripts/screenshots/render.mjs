@@ -9,12 +9,16 @@ const photos = join(import.meta.dirname, 'photos');
 const output = new Map();
 const errors = [];
 
+const group =
+  'card=group&order=2,1,3&r2.waste=24&r2.status=ccp&r2.title=Hall&title=Laundry+room&r3.hopper=ready&r3.title=Office';
+
 // Gallery tile, caption, shared demo preset, desktop and optional mobile widths.
 const views = [
   [
     'full',
     'Full layout',
     'title=Litter-Robot+5&hopper=ready&litter=100&waste=0',
+    362,
     398,
   ],
   [
@@ -23,13 +27,8 @@ const views = [
     'card=compact&model=lre&title=Litter-Robot+Evo&picture=small&color=black&status=ccp&litter=78&waste=24',
     304,
   ],
-  [
-    'accent',
-    'Custom accent',
-    'model=lr4&title=Litter-Robot+4&picture_side=end&color=black&button_style=filled&accent=orange&litter=93&waste=32',
-    336,
-  ],
-  ['pets', 'Pet card', 'card=pets&theme=dark&weight=off', 312],
+  ['group', 'Grouped card', group, 440],
+  ['charts', 'Pet charts', `${group}&theme=dark&show_activity=false`, 440],
   [
     'single',
     'Single gauge',
@@ -41,7 +40,7 @@ const views = [
     'tanks',
     'Tank gauges',
     'card=compact&theme=dark&title=Laundry+room&model=lr5-pro&litter=88&waste=37',
-    392,
+    306,
     296,
   ],
 ];
@@ -55,8 +54,7 @@ const capture = async (locator) => {
   return locator.screenshot({ animations: 'disabled', omitBackground: true });
 };
 
-const save = async (name, locator) => {
-  const png = await capture(locator);
+const save = (name, png) => {
   const webp = execFileSync(
     'cwebp',
     ['-quiet', '-q', '94', '-m', '6', '-sharp_yuv', '-o', '-', '--', '-'],
@@ -78,9 +76,10 @@ async function preview(page, view, width) {
   return frame;
 }
 
-// Pass profile photos to the real pet card through the image entities.
+// Pass profile photos to the cards through the image entities.
 async function showPets(frame, pets) {
-  await frame.locator('litter-robot-pet-card').evaluate((card, pets) => {
+  const target = frame.locator('litter-robot-card, litter-robot-pet-card');
+  await target.evaluate((card, pets) => {
     const hass = window.demo.home.hass();
     const devices = {};
     const entities = {};
@@ -88,7 +87,6 @@ async function showPets(frame, pets) {
     for (const [name, weight, visits] of pets) {
       const id = name.toLowerCase();
       const device = `pet-${id}`;
-      devices[device] = { id: device, name };
       const add = (entity, state, attributes, key) => {
         entities[entity] = {
           entity_id: entity,
@@ -103,14 +101,25 @@ async function showPets(frame, pets) {
           attributes,
         };
       };
+      add(`image.${id}`, new Date().toISOString(), {
+        entity_picture: `/photos/${id}.jpg`,
+      });
+      // Ada and Bo already have devices and readings in the demo.
+      if (weight === undefined) continue;
+      devices[device] = { id: device, name };
       add(`sensor.${id}_weight`, weight, {
         device_class: 'weight',
         unit_of_measurement: 'lb',
       });
       add(`sensor.${id}_visits_today`, visits, {}, 'visits_today');
-      add(`image.${id}`, new Date().toISOString(), {
-        entity_picture: `/photos/${id}.jpg`,
-      });
+    }
+    if (card.localName === 'litter-robot-card') {
+      card.hass = {
+        ...hass,
+        entities: { ...hass.entities, ...entities },
+        states: { ...hass.states, ...states },
+      };
+      return;
     }
     // The demo's recorder uses the current weight as the centre of the week.
     Object.assign(hass.states, states);
@@ -121,34 +130,52 @@ async function showPets(frame, pets) {
   ).toBeVisible();
 }
 
+async function petCharts(page, frame) {
+  await frame.locator('.details-toggle').click();
+  await showPets(frame, [['Ada'], ['Bo']]);
+  const pet = frame.locator('.with-week').filter({ hasText: 'Ada' });
+  await pet.locator('summary').first().click();
+  await pet.getByRole('button', { name: '30 days', exact: true }).click();
+  const charts = pet.getByRole('slider');
+  await expect(charts).toHaveAttribute('aria-valuemax', '30');
+  const calendar = pet.locator('input[type=date]');
+  await calendar.fill('2026-12-04');
+  await calendar.blur();
+  await page.mouse.move(0, 0);
+  await expect(
+    pet.getByRole('button', { name: 'Clear date selection' }),
+  ).toHaveText(/Dec 4/);
+  await expect(charts.locator('.point')).toBeVisible();
+  await expect(charts.locator('rect[data-selected]')).toBeVisible();
+  return page.getByRole('dialog');
+}
+
 async function galleries(page, poster) {
   const tiles = { desktop: [], mobile: [] };
   for (const [key, caption, preset, width, mobileWidth] of views) {
     const frame = await preview(page, preset, width);
-    if (key === 'pets') {
-      await showPets(frame, [
-        ['Ada', 9.4, 3],
-        ['Bo', 10.4, 4],
-      ]);
-      await expect(frame.locator('.plot svg')).toHaveCount(2);
-      await expect(frame.locator('.pet-avatar img:visible')).toHaveCount(4);
+    if (key === 'group' || key === 'charts') {
+      await expect(frame.locator('litter-robot-row')).toHaveCount(3);
     }
-    const tile = async () => {
+    const subject = key === 'charts' ? await petCharts(page, frame) : frame;
+    const tile = (png) => {
       const cat =
-        key === 'pets'
+        key === 'charts'
           ? `<img class="peek" src="${origin}/photos/peek.webp">`
           : '';
-      const png = await capture(frame);
       return `<figure class="${key}"><figcaption>${caption}</figcaption>
         <div>${cat}<img src="data:image/png;base64,${png.toString('base64')}"></div></figure>`;
     };
-    const desktop = await tile();
+    const png = await capture(subject);
+    if (key === 'group') save('grouped-card', png);
+    if (key === 'charts') save('pet-charts', png);
+    const desktop = tile(png);
     tiles.desktop.push(desktop);
     if (mobileWidth) {
       await frame.evaluate((el, width) => {
         el.style.inlineSize = `${width}px`;
       }, mobileWidth);
-      tiles.mobile.push(await tile());
+      tiles.mobile.push(tile(await capture(subject)));
     } else {
       tiles.mobile.push(desktop);
     }
@@ -161,9 +188,9 @@ async function galleries(page, poster) {
       path: join(import.meta.dirname, 'gallery.css'),
     });
     await poster.evaluate(() => document.fonts.ready);
-    await save(
+    save(
       layout === 'mobile' ? 'card-variations-mobile' : 'card-variations',
-      poster.locator('main'),
+      await capture(poster.locator('main')),
     );
   }
 }
@@ -180,7 +207,7 @@ async function petList(page) {
     el.style.cssText +=
       ';box-sizing:content-box;padding:28px;background:var(--bg);--ha-card-border-width:0px';
   });
-  await save('pet-card', frame);
+  save('pet-card', await capture(frame));
 }
 
 async function controls(page) {
@@ -204,7 +231,7 @@ async function controls(page) {
     section + section { background:#0b0b0d; color:white }
     img { display:block; margin-top:12px }
   </style>${panels.join('')}`);
-  await save('device-controls', page.locator('body'));
+  save('device-controls', await capture(page.locator('body')));
 }
 
 async function editor(page) {
@@ -242,7 +269,7 @@ async function editor(page) {
       .locator('path')
       .evaluate((path, d) => path.setAttribute('d', d), mdi[key]);
   }
-  await save('editor', page.locator('body'));
+  save('editor', await capture(page.locator('body')));
 }
 
 try {

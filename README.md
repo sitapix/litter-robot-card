@@ -63,7 +63,7 @@
   />
   <img
     src="docs/assets/card-variations.webp"
-    alt="Full and compact robot cards with bars, tank gauges, a custom accent and a drawer warning. The pet card shows photos and visit trends."
+    alt="Full and compact cards, three Litter-Robots sharing one activity panel, and Ada’s 30-day weight and visit charts with the same day selected."
   />
 </picture>
 
@@ -133,6 +133,21 @@ controls_style: popup
 ### One pet list for several robots
 
 Under **Litter-Robots**, select **Add** for each robot you want on the card. Drag the robots into display order. [Each robot gets its own row](docs/configuration/OPTIONS.md#robots) with status, levels and a **⋯** menu for its controls. On Full, open **Activity & details** to see which robot completed each cycle. Each cat’s visits and weight appear once for the household.
+
+Open a cat’s row and choose **7D** or **30D**. Tap a day on either chart to see that day’s average weight and visit count together.
+
+<p>
+  <img
+    src="docs/assets/grouped-card.webp"
+    width="366"
+    alt="Hall is cleaning while Laundry room and Office are ready. Each Litter-Robot has its own litter and waste gauges above a shared Activity &amp; details button."
+  />
+  <img
+    src="docs/assets/pet-charts.webp"
+    width="400"
+    alt="Ada’s 30-day charts with December 4 selected on both the weight line and the visit bars. Her average weight was 9.34 lb and she made 6 visits."
+  />
+</p>
 
 To keep your cats on a separate dashboard, [add **Litter-Robot Pet Card**](docs/PET-QUICK-START.md) and [hide the pet list and graphs](docs/configuration/LAYOUT.md#hide-pets) on the robot card.
 

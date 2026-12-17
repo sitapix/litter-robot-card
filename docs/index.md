@@ -11,7 +11,7 @@ Check your Litter-Robot’s status and start a cycle from your Home Assistant da
   />
   <img
     src="assets/card-variations.webp"
-    alt="Full and compact robot cards with bars, tank gauges, a custom accent and a drawer warning. The pet card shows photos and visit trends."
+    alt="Full and compact cards, three Litter-Robots sharing one activity panel, and Ada’s 30-day weight and visit charts with the same day selected."
   />
 </picture>
 
@@ -40,3 +40,5 @@ Save the card. Look for your robot’s name, its [status](FEATURES.md#robot-stat
 ## Activity and pets
 
 Open the [activity panel](FEATURES.md#activity-panel) to check today’s completed cycles and visits. With several robots, [add them to the same card](configuration/OPTIONS.md#robots) to share one pet list and activity panel. [Try three different models in the demo](demo/index.html#card=group&count=3).
+
+Open a cat’s row to [compare weight and visits](FEATURES.md#pet-graphs) over 7 or 30 days. Select a day on one chart to see it on both.

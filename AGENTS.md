@@ -31,7 +31,7 @@ Use `pnpm`, never `npm` or `yarn`. CI reads the Node.js version range and pinned
 | `pnpm compat`                            | Build and check JavaScript features against `browserslist` in `package.json` with ES Check     |
 | `pnpm size`                              | Checks the built bundle against its budget in `scripts/check-bundle-size.mjs` (build it first) |
 | `pnpm docs:build`                        | Builds the docs and demo, then checks examples, entries, links and published URLs              |
-| `pnpm screenshots`                       | Rebuilds the demo and refreshes the five shared WebP previews in `docs/assets/`                |
+| `pnpm screenshots`                       | Rebuilds the demo and refreshes the shared WebP previews in `docs/assets/`                     |
 | `pnpm demo:dev`                          | Serves the demo page with live reload                                                          |
 | `pnpm deps:update`                       | Updates dependencies to their latest releases                                                  |
 
