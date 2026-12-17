@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { load, YAML11_SCHEMA } from 'js-yaml';
 import { randomUUID } from 'node:crypto';
 import {
@@ -102,14 +102,15 @@ const saveAndReopen = async (page: Page, tag: string) => {
   await button('Edit').last().click();
 };
 
-// Give the real visual editor sample devices without a Whisker account.
-const giveHousehold = (editor: Locator, household: House) =>
-  editor.evaluate((el, data) => {
-    const card = el as HTMLElement & { hass: House };
-    const { hass } = card;
+// Home Assistant replaces the editor's hass on each update. Give the app
+// the sample devices so an update cannot remove them from an open picker.
+const giveHousehold = (page: Page, household: House) =>
+  page.locator('home-assistant').evaluate((el, data) => {
+    const app = el as HTMLElement & { hass: House };
+    const { hass } = app;
     for (const device of Object.values(data.devices))
       Object.assign(device, { config_entries: [] });
-    card.hass = {
+    app.hass = {
       ...hass,
       devices: { ...hass.devices, ...data.devices },
       entities: { ...hass.entities, ...data.entities },
@@ -164,7 +165,7 @@ test('edit the pet demo in Home Assistant and keep the graph and list settings',
   expect(yaml).toContain('show_pets: false');
   const title = editor.getByRole('textbox', { name: 'Card title' });
   await expect(title).toHaveValue('On');
-  await giveHousehold(editor, house({ count: 0 }));
+  await giveHousehold(page, house({ count: 0 }));
   const pets = editor.locator('[data-field=pets]');
   await pets.getByRole('button', { name: 'Add' }).click();
   await page.getByRole('option', { name: 'Ada' }).click();
@@ -195,10 +196,7 @@ for (const [layout, options] of [
       `card=${layout}&title=Laundry&${options}`,
     );
     await expect(editor.locator('ha-device-picker')).toBeVisible();
-    await giveHousehold(
-      page.locator('home-assistant'),
-      house({ diagnostics: true }),
-    );
+    await giveHousehold(page, house({ diagnostics: true }));
     await editor.getByRole('button', { name: /YOUR_DEVICE_ID/ }).click();
     await page.getByRole('option', { name: ROBOT_NAME }).click();
     await expect(
@@ -215,7 +213,7 @@ for (const [layout, options] of [
     // A second robot joins the household after the single card was saved.
     await named(page)('Show visual editor').click();
     const household = house({ count: 2, diagnostics: true });
-    await giveHousehold(editor, household);
+    await giveHousehold(page, household);
     const picker = editor.locator('[data-field=robots]');
     await picker.getByRole('button', { name: 'Add' }).click();
     await page.getByRole('option', { name: /Hall Robot/ }).click();
@@ -223,7 +221,7 @@ for (const [layout, options] of [
       editor.locator('[data-section=robot_hall-device]'),
     ).toBeVisible();
     await saveAndReopen(page, 'litter-robot-card');
-    await giveHousehold(editor, household);
+    await giveHousehold(page, household);
     await picker.getByRole('button', { name: /^Remove Hall Robot/ }).click();
     await expect(title).toHaveValue('Upstairs');
     await saveAndReopen(page, 'litter-robot-card');
@@ -250,11 +248,11 @@ test('assign and edit the demo robots without changing other settings', async ({
   await expect(editor.locator('[data-field=robots]')).toBeVisible();
 
   const household = house({ count: 4 });
+  await giveHousehold(page, household);
   let expected = yaml;
   for (const [index, number] of [1, 2, 4, 3].entries()) {
     const id = sample(number).robot;
     const placeholder = `YOUR_DEVICE_ID_${index + 1}`;
-    await giveHousehold(editor, household);
     const row = editor.locator(`[data-section=robot_${placeholder}]`);
     await row.locator('summary').click();
     await row.locator('[data-field=device_id] select').selectOption(id);
