@@ -14,6 +14,7 @@ import { LocalizedElement } from '@cards/components/localized-element';
 import { renderPetHistory } from '@cards/components/pet-graph/pet-graph';
 import { configElement } from '@cards/editors/config-element';
 import { styles } from '@cards/robot/styles';
+import { phoneScreen } from '@common/environment';
 import { DEFAULT_GRID_OPTIONS } from '@common/grid-options';
 import { localize } from '@common/localize';
 import { activityReading } from '@delegates/utils/activity-reading';
@@ -72,6 +73,36 @@ export class LitterRobotCard extends LocalizedElement {
    */
   @state()
   private _detailsOpen: boolean | undefined;
+
+  private readonly _screen = phoneScreen();
+  @state() private _phone = false;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._screen?.addEventListener('change', this._screenChanged);
+    this._screenChanged();
+  }
+
+  override disconnectedCallback(): void {
+    this._screen?.removeEventListener('change', this._screenChanged);
+    super.disconnectedCallback();
+  }
+
+  private _screenChanged = (): void => {
+    const phone = this._screen?.matches ?? false;
+    if (phone === this._phone) return;
+    this._phone = phone;
+    // Crossing the breakpoint must never turn an open row into a modal on resize.
+    if (
+      this._detailsOpen &&
+      choiceOf(this._config, 'details') === 'responsive'
+    ) {
+      if (this.renderRoot.querySelector('#activity-details:focus-within')) {
+        this._focusDetails();
+      }
+      this._detailsOpen = undefined;
+    }
+  };
 
   /**
    * Returns the component's styles
@@ -191,6 +222,7 @@ export class LitterRobotCard extends LocalizedElement {
       this._snapshot,
       this._config,
       this._hass.states,
+      this._phone,
     );
     this._hasPanel = !!panel;
     if (!panel) return nothing;
@@ -309,6 +341,10 @@ export class LitterRobotCard extends LocalizedElement {
   private _closeDetails(event: Event): void {
     event.stopPropagation();
     this._detailsOpen = false;
+    this._focusDetails();
+  }
+
+  private _focusDetails(): void {
     this.renderRoot
       .querySelector<HTMLButtonElement>('.details-toggle')
       ?.focus({ preventScroll: true });

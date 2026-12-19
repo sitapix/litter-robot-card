@@ -127,17 +127,6 @@ export function placePopover({
   };
 }
 
-/**
- * Whether a screen is small enough that a popover should come up from the
- * foot as a sheet instead: a phone, held either way up.
- *
- * @param {number} vw - The viewport's width, in px
- * @param {number} vh - The viewport's height, in px
- * @returns {boolean} True on a phone-sized screen
- */
-export const isCompact = (vw: number, vh: number): boolean =>
-  vw <= 539 || vh <= 439;
-
 /** A spring read off as points of a CSS `linear()` easing, and how long it runs. */
 export interface SpringCurve {
   points: number[];

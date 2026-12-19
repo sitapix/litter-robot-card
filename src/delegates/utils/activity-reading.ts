@@ -54,12 +54,14 @@ export interface ActivityReading {
  * @param {RobotSnapshot} snapshot - What the card reads from the registries
  * @param {Config} config - The card config
  * @param {HomeAssistant['states']} states - The current states
+ * @param {boolean} phone - Whether the dashboard is on a phone-sized screen
  * @returns {ActivityReading | undefined} The panel, or nothing when the layout has no room for it or it would be empty
  */
 export const activityReading = (
   snapshot: RobotSnapshot,
   config: Config,
   states: HomeAssistant['states'],
+  phone: boolean,
 ): ActivityReading | undefined => {
   const { robots, plotted } = snapshot;
   const view = robots[0]?.view;
@@ -97,7 +99,10 @@ export const activityReading = (
         ? 'card.activity'
         : 'card.activity_only'
       : 'card.details',
-    opens: opening === 'sheet' ? 'sheet' : 'inline',
+    opens:
+      opening === 'sheet' || (opening === 'responsive' && phone)
+        ? 'sheet'
+        : 'inline',
     startsOpen: opening === 'expanded',
     ...(pets.length && {
       pets: {

@@ -39,7 +39,7 @@ test('device controls can start a cycle when the face hides the buttons', async 
   ]);
 });
 
-test('two robots share one activity sheet and have separate controls', async ({
+test('two robots share one inline activity panel and have separate controls', async ({
   page,
 }) => {
   await mount(
@@ -52,8 +52,10 @@ test('two robots share one activity sheet and have separate controls', async ({
   await expect(page.getByRole('heading', { name: 'Hall Robot' })).toBeVisible();
   await expect(page.locator('.details-toggle')).toHaveCount(1);
   await page.locator('.details-toggle').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('litter-robot-pet-states')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  await page.locator('.details-toggle').click();
+  await expect(page.locator('litter-robot-pet-states')).toHaveCount(0);
   const hall = page.getByRole('button', {
     name: 'Device controls for Hall Robot',
   });
@@ -117,6 +119,58 @@ test('an LR4, LR5 and LR5 Pro use their own pictures, actions and cycle targets'
       { entity_id: entityOf('litter_box', id) },
     ]),
   );
+});
+
+test('activity expands the card in a narrow desktop column and follows the viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await mount(page, robot, {}, 320);
+  const toggle = page.locator('.details-toggle');
+  const dialog = page.getByRole('dialog');
+  const card = page.locator('ha-card');
+  const before = await card.boundingBox();
+  await expect(toggle).not.toHaveAttribute('aria-haspopup');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(dialog).toHaveCount(0);
+  const pet = page.locator('#activity-details .with-week').first();
+  await expect(pet).toBeVisible();
+  await expect(pet.locator('.pet-weight')).toHaveText('9.4 lb');
+  expect((await card.boundingBox())!.height).toBeGreaterThan(before!.height);
+  await toggle.press('Space');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(await card.boundingBox()).toEqual(before);
+
+  await page.setViewportSize({ width: 540, height: 440 });
+  await toggle.click();
+  await pet.locator('summary').first().focus();
+  await page.setViewportSize({ width: 539, height: 440 });
+  await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect(toggle).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await toggle.click();
+  await expect(dialog).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Close Activity & details' }),
+  ).toBeFocused();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(dialog).toHaveCount(0);
+  await expect(toggle).not.toHaveAttribute('aria-haspopup');
+  await expect(toggle).toBeFocused();
+});
+
+test('an explicit sheet still opens over the dashboard on desktop', async ({
+  page,
+}) => {
+  await mount(page, { ...robot, details: 'sheet' });
+  const toggle = page.locator('.details-toggle');
+  await toggle.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
 });
 
 test('the activity sheet leaves the card in place and returns focus', async ({

@@ -3,6 +3,12 @@
  * the card also runs without a browser: tests, and server rendering.
  */
 
+/** A phone in either orientation, independent of the dashboard column width. */
+export const phoneScreen = (): MediaQueryList | undefined =>
+  typeof matchMedia === 'function'
+    ? matchMedia('(width < 540px), (height < 440px)')
+    : undefined;
+
 /**
  * The viewer's wish for less motion.
  * @returns {MediaQueryList | undefined} The query, to read or to listen to;

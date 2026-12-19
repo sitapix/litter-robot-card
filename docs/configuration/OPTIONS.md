@@ -28,7 +28,6 @@ robots:
     title: Laundry room
   - device_id: YOUR_LR5_PRO_DEVICE_ID
     title: Office
-details: sheet
 ```
 
 Set `title`, `color`, `artwork`, `hopper_artwork` and `cleaning_entity` inside the entry for the robot they describe. Keep the layout, actions, activity, stats and graph settings at the top level. A list with one entry uses the single-robot layout. The editor saves that selection as a top-level `device_id`.
@@ -187,9 +186,18 @@ These settings apply to Full. For cleaning and sleep times on either layout, see
 
 ### `details`
 
-String · Default `sheet` · Choices `sheet`, `collapsed`, `expanded`
+String · Default `responsive` · Choices `responsive`, `sheet`, `collapsed`, `expanded`
 
-By default the [activity panel](../FEATURES.md#activity-panel) opens in a sheet that fills the screen on phones. Choose `collapsed` to make the card grow when you tap the heading, or [`expanded`](LAYOUT.md#start-with-details-open) to start with the panel open on the card.
+By default, tap **Activity & details** to [expand the card](../FEATURES.md#activity-panel) on desktop. Tap again to collapse it. On phones the panel opens full screen. The browser window determines which you get, even when the card sits in a narrow dashboard column.
+
+| Value                                           | How the activity panel opens                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `responsive`                                    | In the card by default. Full screen when the window is narrower than 540 px or shorter than 440 px. |
+| `sheet`                                         | In a bottom sheet on larger screens and full screen on phones.                                      |
+| `collapsed`                                     | In the card on every screen, initially closed.                                                      |
+| [`expanded`](LAYOUT.md#start-with-details-open) | In the card on every screen, initially open.                                                        |
+
+The **⋯** menu has its own [device controls setting](#controls_style).
 
 ### `show_activity`
 

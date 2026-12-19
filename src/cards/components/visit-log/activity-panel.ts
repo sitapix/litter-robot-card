@@ -5,6 +5,7 @@ import {
   panelFrameStyles,
 } from '@cards/components/controls/panel-frame';
 import { LocalizedElement } from '@cards/components/localized-element';
+import { localize } from '@common/localize';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
@@ -45,6 +46,7 @@ export class LitterRobotActivityPanel
   override render() {
     return this.frame.render({
       heading: this.heading,
+      closeLabel: localize('card.close_panel', { heading: this.heading }),
       rows: html`<slot></slot>`,
     });
   }

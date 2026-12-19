@@ -230,7 +230,7 @@ describe('switching cards', () => {
     ]);
     expect(pick('compact', 'title', 'details', 'gauges')).toEqual([
       'Small',
-      'sheet',
+      'responsive',
       'bars',
     ]);
     expect(pick('pets', 'title', 'visits', 'show_timing')).toEqual([

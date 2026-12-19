@@ -66,7 +66,7 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Status clock** (`StatusClock`) — Wakes the card when the next minute of a wait begins, a sleep end passes or a filter reminder comes due. The status line decides the next time.
 
-- **Activity panel** — Today’s visits and completed cycles, the household’s pets and any selected graphs and stats. The full card opens the panel in a sheet by default or shows the same sections inline.
+- **Activity panel** — Today’s visits and completed cycles, the household’s pets and any selected graphs and stats. By default the full card expands in place on desktop and opens a full-screen sheet on phones.
 
 - **Status line** (`statusLine()`), **chip** — The readings under the title. Each chip gets its own line. Alerts precede the robot’s status, then the hopper and cleaning reminder follow it. For example, **Refill LitterHopper** sits below **Ready** on both layouts.
 

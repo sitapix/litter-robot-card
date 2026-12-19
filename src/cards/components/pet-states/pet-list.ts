@@ -145,8 +145,7 @@ export class LitterRobotPetStates extends HassElement {
     const reading = missing
       ? localize(visits ? 'pets.visits_unavailable' : 'pets.weight_unavailable')
       : (visits && visitsToday(state)) || stateDisplay(this.hass, state);
-    if (inSummary)
-      return html`<span class=${kind}>${!visits && !missing ? html`<span class="latest">${localize('pets.latest')}</span> ` : nothing}${reading}</span>`;
+    if (inSummary) return html`<span class=${kind}>${reading}</span>`;
     return html`
       <button
         type="button"

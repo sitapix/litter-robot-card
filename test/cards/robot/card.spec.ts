@@ -657,7 +657,7 @@ describe('card.ts', () => {
 
     it('reads the robot history on demand and restores focus when the sheet closes', async () => {
       const callWS = vi.fn().mockResolvedValue({});
-      card.setConfig({ device_id: 'lr-1', show_pets: false });
+      card.setConfig({ device_id: 'lr-1', show_pets: false, details: 'sheet' });
       card.hass = { ...mockHass, callWS };
       const host = await fixture('<div></div>');
       host.append(card);
@@ -665,6 +665,7 @@ describe('card.ts', () => {
       const root = card.shadowRoot!;
       const trigger = root.querySelector<HTMLButtonElement>('.details-toggle')!;
       expect(trigger.textContent?.trim()).to.equal('Activity');
+      expect(trigger.getAttribute('aria-haspopup')).to.equal('dialog');
       expect(callWS).not.toHaveBeenCalled();
       trigger.focus();
       trigger.click();
@@ -678,9 +679,10 @@ describe('card.ts', () => {
         'sensor.lr_status',
       ]);
       expect(root.querySelector('litter-robot-pet-states')).to.be.null;
-      panel
-        .shadowRoot!.querySelector<HTMLButtonElement>('.panel-close')!
-        .click();
+      const close =
+        panel.shadowRoot!.querySelector<HTMLButtonElement>('.panel-close')!;
+      expect(close.getAttribute('aria-label')).to.equal('Close Activity');
+      close.click();
       await card.updateComplete;
       expect(root.querySelector('litter-robot-activity-panel')).to.be.null;
       expect(root.activeElement).to.equal(trigger);
@@ -688,7 +690,11 @@ describe('card.ts', () => {
     });
 
     it('does not reopen a sheet when its last section returns', async () => {
-      const config = { device_id: 'lr-1', show_pets: false };
+      const config: Config = {
+        device_id: 'lr-1',
+        show_pets: false,
+        details: 'sheet',
+      };
       card.setConfig(config);
       card.hass = { ...mockHass, callWS: vi.fn().mockResolvedValue({}) };
       const host = await fixture('<div></div>');
@@ -798,10 +804,9 @@ describe('card.ts', () => {
       }
     });
 
-    it('groups the pet sections and stats under the activity disclosure heading', async () => {
+    it('opens pets and stats under the activity heading by default on desktop', async () => {
       card.setConfig({
         device_id: 'lr-1',
-        details: 'collapsed',
         stats: ['status_changed'],
       });
       card.hass = registered({}, [
@@ -1231,7 +1236,7 @@ describe('card.ts', () => {
         await card.updateComplete;
         const closed = card.shadowRoot!.querySelector('.details-toggle')!;
         expect(closed.textContent?.trim()).to.equal('Activity & details');
-        expect(closed.getAttribute('aria-haspopup')).to.equal('dialog');
+        expect(closed.hasAttribute('aria-haspopup')).to.be.false;
         expect(card.shadowRoot!.querySelector('litter-robot-controls-sheet')).to
           .be.null;
       } finally {

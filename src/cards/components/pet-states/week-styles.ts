@@ -66,11 +66,6 @@ export const weekStyles = css`
     font-size:var(--_lr-type-callout);
   }
   summary .pet-weight {font-weight:var(--_lr-weight-semibold);}
-  .latest {
-    color:var(--_lr-label-secondary);
-    font-size:var(--_lr-type-footnote);
-    font-weight:var(--_lr-weight-medium);
-  }
 `;
 
 export const chartStyles = css`

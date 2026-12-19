@@ -42,7 +42,7 @@ visits: { presentation: 'off' }
 
 ## Start with details open
 
-For an inline [activity panel](../FEATURES.md#activity-panel), choose [`details: expanded`](OPTIONS.md#details) to start with it open or [`details: collapsed`](OPTIONS.md#details) to open it on tap.
+The [activity panel](../FEATURES.md#activity-panel) starts closed. It expands in the card on desktop and opens full screen on phones. Choose [`details: expanded`](OPTIONS.md#details) to start with it open in the card on every screen, or [`details: collapsed`](OPTIONS.md#details) to expand in place on phones too.
 
 ```yaml
 type: custom:litter-robot-card

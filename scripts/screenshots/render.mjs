@@ -28,7 +28,12 @@ const views = [
     304,
   ],
   ['group', 'Grouped card', group, 440],
-  ['charts', 'Pet charts', `${group}&theme=dark&show_activity=false`, 440],
+  [
+    'charts',
+    'Pet charts',
+    `${group}&theme=dark&details=sheet&show_activity=false`,
+    440,
+  ],
   [
     'single',
     'Single gauge',

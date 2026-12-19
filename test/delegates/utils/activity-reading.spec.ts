@@ -7,8 +7,15 @@ import { HALL, house, ROBOT } from '../../../demo/house';
 
 const home = (count = 1) => house({ count }) as unknown as HomeAssistant;
 
-const reading = (config: Config, hass = home(config.robots?.length)) =>
-  activityReading(robotSnapshot(hass, config), config, hass.states);
+const reading = (config: Config, phone = false) => {
+  const hass = home(config.robots?.length);
+  return activityReading(
+    robotSnapshot(hass, config),
+    config,
+    hass.states,
+    phone,
+  );
+};
 
 describe('activityReading', () => {
   const single: Config = { device_id: ROBOT };
@@ -19,11 +26,11 @@ describe('activityReading', () => {
     ],
   };
 
-  it('holds the pets and today’s log for one robot, behind a sheet', () => {
+  it('holds the pets and today’s log for one robot behind a disclosure', () => {
     const panel = reading(single)!;
     expect(panel).toMatchObject({
       heading: 'card.activity',
-      opens: 'sheet',
+      opens: 'inline',
       startsOpen: false,
       pets: { title: 'card.pets', showLast: false },
       log: { statuses: ['sensor.laundry_status_code'], names: {} },
@@ -34,15 +41,28 @@ describe('activityReading', () => {
     expect(panel.log!.pets).toBe(panel.pets!.list);
   });
 
+  it.each([single, both])('follows the screen by default for %o', (config) => {
+    expect(reading(config, false)).toMatchObject({
+      opens: 'inline',
+      startsOpen: false,
+    });
+    expect(reading(config, true)).toMatchObject({
+      opens: 'sheet',
+      startsOpen: false,
+    });
+  });
+
   it.each([
     ['sheet', 'sheet', false],
     ['collapsed', 'inline', false],
     ['expanded', 'inline', true],
   ] as const)('opens %s as %s', (details, opens, startsOpen) => {
-    expect(reading({ ...single, details })).toMatchObject({
-      opens,
-      startsOpen,
-    });
+    for (const phone of [true, false]) {
+      expect(reading({ ...single, details }, phone)).toMatchObject({
+        opens,
+        startsOpen,
+      });
+    }
   });
 
   it('names what is left when sections are turned off', () => {
@@ -110,7 +130,12 @@ describe('activityReading', () => {
     delete states['sensor.laundry_status_code'];
     delete states['sensor.laundry_waste_drawer'];
     const config = { ...both, stats: ['waste_drawer' as const] };
-    const panel = activityReading(robotSnapshot(hass, config), config, states)!;
+    const panel = activityReading(
+      robotSnapshot(hass, config),
+      config,
+      states,
+      false,
+    )!;
     expect(panel.log!.statuses).toEqual(['sensor.hall_status_code']);
     expect(panel.stats.map(({ name }) => name)).toEqual(['Downstairs']);
   });

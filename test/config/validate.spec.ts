@@ -155,7 +155,7 @@ describe('validate.ts', () => {
       'The setting picture must be one of: large, medium, small, none.',
     );
     expect(robot({ ...base, details: 'open' })).to.throw(
-      'The setting details must be one of: sheet, collapsed, expanded.',
+      'The setting details must be one of: responsive, sheet, collapsed, expanded.',
     );
     expect(robot({ ...base, title: 5 })).to.throw(
       'The setting title must be text.',

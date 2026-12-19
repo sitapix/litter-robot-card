@@ -275,8 +275,13 @@ export type ButtonStyle = (typeof BUTTON_STYLES)[number];
 export const HOPPER_STATUSES = ['attention', 'always'] as const;
 export type HopperStatus = (typeof HOPPER_STATUSES)[number];
 
-/** Where activity and details open. Inline sections can start open or closed. */
-export const DETAILS = ['sheet', 'collapsed', 'expanded'] as const;
+/** Responsive details open in the card except on phone-sized screens. */
+export const DETAILS = [
+  'responsive',
+  'sheet',
+  'collapsed',
+  'expanded',
+] as const;
 export type Details = (typeof DETAILS)[number];
 
 /**
@@ -420,7 +425,7 @@ export const CONFIG_DEFAULTS: ChoiceValues = {
   controls_style: 'card',
   button_style: 'tinted',
   hopper_status: 'attention',
-  details: 'sheet',
+  details: 'responsive',
 };
 
 /** Require one boolean default for every switch, including optional fields. */

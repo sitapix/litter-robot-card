@@ -1,12 +1,7 @@
 import { LocalizedElement } from '@cards/components/localized-element';
-import { observeResize, reducedMotion } from '@common/environment';
+import { observeResize, phoneScreen, reducedMotion } from '@common/environment';
 import { localize } from '@common/localize';
-import {
-  isCompact,
-  openingCurve,
-  placePopover,
-  type SpringCurve,
-} from '@common/popover';
+import { openingCurve, placePopover, type SpringCurve } from '@common/popover';
 import { SheetPull } from '@common/sheet-pull';
 import { fireEvent } from '@hass/common/dom/fire_event';
 import type { ControlsStyle } from '@type/config';
@@ -191,7 +186,7 @@ export class LitterRobotControlsSheet extends LocalizedElement {
     const dialog = this.renderRoot.querySelector('dialog');
     if (!dialog) return;
     this._dialog = dialog;
-    const phone = isCompact(window.innerWidth, window.innerHeight);
+    const phone = phoneScreen()?.matches ?? false;
     const sheet = this.mode === 'sheet' || (this.mode === 'popup' && phone);
     dialog.toggleAttribute('data-bottom', sheet);
     dialog.toggleAttribute('data-fullscreen', sheet && phone);

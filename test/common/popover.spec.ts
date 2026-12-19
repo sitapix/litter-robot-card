@@ -1,6 +1,5 @@
 import {
   backCurve,
-  isCompact,
   openingCurve,
   placePopover,
   thrownCurve,
@@ -73,12 +72,6 @@ describe('popover.ts', () => {
       );
       expect(placePopover({ ...screen, anchor: null }).side).to.equal('sheet');
     });
-  });
-
-  it('counts a phone held either way up as compact', () => {
-    expect(isCompact(390, 844)).to.be.true;
-    expect(isCompact(844, 390)).to.be.true;
-    expect(isCompact(1024, 768)).to.be.false;
   });
 
   describe('springs', () => {
