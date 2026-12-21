@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { load, YAML11_SCHEMA } from 'js-yaml';
 import { randomUUID } from 'node:crypto';
 import {
@@ -164,6 +164,61 @@ const openDemoCard = async (page: Page, baseURL: string, preset: string) => {
   };
   return { editor, yaml, checkSaved };
 };
+
+test('the timer lines up with the countdown and the Waiting label', async ({
+  page,
+}) => {
+  await page.goto('/lovelace/0');
+  await page.locator('home-assistant').evaluate(
+    async (app, { robot, households }) => {
+      await customElements.whenDefined('litter-robot-card');
+      const { hass } = app as HTMLElement & { hass: House };
+      for (const household of households) {
+        const card = document.createElement(
+          'litter-robot-card',
+        ) as HTMLElement & {
+          setConfig(config: object): void;
+          hass: House;
+        };
+        card.setConfig({ type: 'custom:litter-robot-card', device_id: robot });
+        card.hass = { ...hass, ...household };
+        document.body.append(card);
+      }
+    },
+    {
+      robot: ROBOT,
+      households: ['cst', 'ccp'].map((status_code) =>
+        house({ states: { status_code } }),
+      ),
+    },
+  );
+
+  // The outer ha-icon can be centred while the SVG inside it sits low.
+  const cards = page.locator('body > litter-robot-card');
+  const waiting = cards.first();
+  const cleaning = cards.last();
+  const status = async (card: Locator) => {
+    const icon = (await card.locator('.chip-sign svg').boundingBox())!;
+    const words = (await card.locator('.chip-sign + span').boundingBox())!;
+    return {
+      indent: words.x - icon.x,
+      centre: icon.y + icon.height / 2 - words.y,
+    };
+  };
+  const button = waiting.getByRole('button', { name: 'Waiting' });
+  await expect(button.locator('ha-icon svg')).toBeVisible();
+  await expect(waiting.locator('.chip-sign ha-icon svg')).toBeVisible();
+  for (const width of [420, 240]) {
+    await cards.evaluateAll((items, width) => {
+      for (const card of items) card.style.width = `${width}px`;
+    }, width);
+    // The countdown starts where Cleaning does, even when it wraps.
+    expect(await status(waiting)).toEqual(await status(cleaning));
+    const icon = (await button.locator('ha-icon svg').boundingBox())!;
+    const label = (await button.locator('.action-label').boundingBox())!;
+    expect(icon.y + icon.height / 2).toBeCloseTo(label.y + label.height / 2, 0);
+  }
+});
 
 test('edit the pet demo in Home Assistant and keep the graph and list settings', async ({
   page,

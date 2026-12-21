@@ -7,6 +7,7 @@ import {
   spinnerRing,
 } from '@cards/components/button-styles';
 import { continuousCornerFallback } from '@cards/components/continuous-corners';
+import { haIcon } from '@cards/components/control-symbol';
 import { css } from 'lit';
 
 export const statusPanelStyles = css`
@@ -106,8 +107,8 @@ export const statusPanelItemStyles = css`
     color: inherit;
   }
   .action-symbol ha-icon {
+    ${haIcon}
     --ha-icon-size: var(--action-icon-size);
-    --mdc-icon-size: var(--action-icon-size);
   }
   .action-symbol > * {
     grid-area: 1 / 1;

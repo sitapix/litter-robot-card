@@ -4,7 +4,7 @@ import {
   pressDim,
   pressStates,
 } from '@cards/components/button-styles';
-import { inlineSign } from '@cards/components/control-symbol';
+import { haIcon, inlineSign } from '@cards/components/control-symbol';
 import { css } from 'lit';
 
 /**
@@ -84,10 +84,7 @@ export const chipStyles = css`
   .chip-label {
     display: flex;
     gap: 0.33em;
-  }
-
-  .chip-label:has(ha-icon) {
-    gap: var(--_lr-space-part);
+    text-wrap: pretty;
   }
 
   /* Distinguish the status from its reading even at the compact card's one size. */
@@ -132,16 +129,14 @@ export const chipStyles = css`
   }
 
   .chip-sign :is(svg, ha-icon) {
-    /* metric: the square around the card's own symbol */
+    /* metric: one square so the words stay put when the sign changes */
     --_lr-sign-size: 1.12em;
     ${inlineSign}
   }
 
   .chip-sign ha-icon {
-    /* metric: Home Assistant icons have more space inside their square */
-    --_lr-sign-size: 1.2em;
+    ${haIcon}
     --ha-icon-size: var(--_lr-sign-size);
-    --mdc-icon-size: var(--_lr-sign-size);
   }
 
   /* the sign carries the state's colour; the words beside it stay in ink */

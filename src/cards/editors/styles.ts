@@ -3,6 +3,7 @@ import {
   pressRelease,
   pressReleaseActive,
 } from '@cards/components/button-styles';
+import { haIcon } from '@cards/components/control-symbol';
 import { controlsEntityRowStyles } from '@cards/components/controls/controls-entity-row-styles';
 import { groupStyles } from '@cards/components/controls/group-styles';
 import { designTokens } from '@cards/components/design-tokens';
@@ -133,10 +134,10 @@ export const editorStyles = [
       box-sizing: border-box;
     }
     summary > ha-icon:first-child {
+      ${haIcon}
       inline-size: 22px;
       block-size: 22px;
       flex: none;
-      --mdc-icon-size: 22px;
       --ha-icon-size: 22px;
       color: var(--_lr-tint);
     }

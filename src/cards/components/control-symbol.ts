@@ -51,6 +51,13 @@ const paths = {
 
 export type ControlSymbol = keyof typeof paths;
 
+/** Home Assistant draws another inline icon inside ha-icon. Make it a flex
+ * item so it fills the square without aligning to a second text baseline. */
+export const haIcon = css`
+  display: inline-flex;
+  --mdc-icon-size: var(--ha-icon-size);
+`;
+
 /** Centre a sign on the capitals. Lift it a fraction to balance the
  * weight at the foot of the warning triangle and the other filled signs. */
 export const inlineSign = css`
