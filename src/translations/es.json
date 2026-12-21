@@ -201,6 +201,7 @@
   "week.daily": "Desglose diario",
   "week.day": "Día",
   "week.average": "Peso medio",
+  "week.averages": "Promedios diarios",
   "week.history": "Historial de {name}",
   "pets.missing": "No se han encontrado mascotas. Añade una en la app de Whisker y aparecerá aquí.",
   "pets.visits_unavailable": "Sin datos de visitas",

@@ -88,7 +88,7 @@ export const chartStyles = css`
     min-block-size:var(--_lr-target);
     padding-block:var(--_lr-space-pair) var(--_lr-space-part);
   }
-  .chart-pair,.notice,details {margin-inline-start:var(--indent);}
+  .notice,details {margin-inline-start:var(--indent);}
   .notice small {flex-basis:100%;}
   small,table,.ranges {font-size:var(--_lr-type-footnote);}
   .metric,small,thead {color:var(--_lr-label-secondary);}
@@ -171,97 +171,119 @@ export const chartStyles = css`
     padding:0;
   }
   .chart-pair {
-    --dismiss-size:16px;
-    position:relative;
     container-type:inline-size;
+    background:color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+    border-radius:16px;
+    overflow:hidden;
+  }
+  .readings {
+    /* One row for both labels, one for their values, even if a label wraps. */
+    --date-width:5.5rem;
+    display:grid;
+    grid-auto-flow:row dense;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:var(--_lr-space-pair) var(--_lr-space-part);
+    padding:var(--_lr-space-item) var(--_lr-space-item) var(--_lr-space-group);
+  }
+  [data-paired] .readings {
+    grid-template-columns:1fr var(--date-width) 1fr;
+  }
+  .averages {display:none;}
+  .metric > * {grid-column:1;}
+  .metric + .metric > * {
+    grid-column:-2;
+    text-align:end;
   }
   .date-info {
     display:flex;
     align-items:center;
     justify-content:center;
     gap:var(--_lr-space-pair);
-    padding:0 var(--_lr-space-part) var(--_lr-space-hair);
     box-sizing:border-box;
     inline-size:max-content;
     max-inline-size:100%;
     min-block-size:var(--_lr-target);
     color:var(--primary-text-color);
-    font-size:var(--_lr-type-subhead);
+    font-size:var(--_lr-type-body);
     font-weight:var(--_lr-weight-semibold);
     font-variant-numeric:tabular-nums;
   }
-  .chart-pair .date-info {position:absolute;inset-block-start:0;inset-inline-end:0;}
+  .readings .date-info {
+    grid-area:1 / 2 / span 2;
+    justify-self:end;
+    display:grid;
+    inline-size:var(--date-width);
+    grid-template-columns:100%;
+    justify-items:center;
+    align-content:end;
+    line-height:var(--_lr-leading-title);
+    text-align:center;
+  }
+  [data-paired] .date-info {justify-self:center;}
+  .weekday {grid-area:1 / 1;font-size:var(--_lr-type-footnote);}
+  .readings .date-info bdi {
+    grid-row:2;
+    font-size:var(--_lr-type-title);
+  }
   .dismiss {
     display:grid;
     place-items:center;
-    inline-size:var(--dismiss-size);
-    block-size:var(--dismiss-size);
+    inline-size:16px;
+    block-size:16px;
     border-radius:50%;
     background:color-mix(in srgb,var(--primary-text-color) 15%,transparent);
   }
   .dismiss svg {stroke:currentColor;stroke-width:2;}
   .preview {pointer-events:none;}
-  .preview .dismiss {visibility:hidden;}
+  .readings .clear .dismiss {
+    grid-area:1 / 1;
+    justify-self:end;
+  }
   @media (hover:hover) {
     .clear:hover .dismiss {background:color-mix(in srgb,var(--primary-text-color) 28%,transparent);}
   }
   .plot {
-    display:flex;
-    background:color-mix(in srgb, var(--primary-text-color) 6%, transparent);
-    border-radius:16px;
-    overflow:hidden;
+    cursor:crosshair;
     -webkit-tap-highlight-color:transparent;
     -webkit-user-select:none;
     user-select:none;
     /* Keep single-finger drags on the chart even when a finger drifts vertically. */
     touch-action:pinch-zoom;
   }
-  .tile {
-    flex:1 1 0;
-    min-inline-size:0;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    overflow:hidden;
-    cursor:crosshair;
-  }
-  @container (width >= 16rem) {
-    [data-paired] .date-info {
-      /* Center the date itself, allowing for the close icon on its trailing side. */
-      inset-inline-start:calc(var(--dismiss-size) + var(--_lr-space-pair));
-      margin-inline:auto;
-    }
-    .tile + .tile .metric {text-align:end;}
-    [data-paired] .line svg {mask-image:linear-gradient(to right,black 98%,transparent);}
-  }
-  @container (width < 16rem) {
-    .plot {flex-direction:column;}
-    .tile {flex-basis:auto;}
-  }
   .metric {
-    display:grid;
-    gap:var(--_lr-space-pair);
-    padding:var(--_lr-space-item) var(--_lr-space-item) var(--_lr-space-part);
+    display:contents;
     font-size:var(--_lr-type-footnote);
     font-weight:var(--_lr-weight-semibold);
   }
-  .metric > span {color:color-mix(in srgb,var(--primary-text-color),var(--_lr-label-secondary));}
-  b {
+  .metric > span {
+    display:flex;
+    align-self:end;
+    align-items:center;
+    gap:var(--_lr-space-pair);
+    color:color-mix(in srgb,var(--primary-text-color),var(--_lr-label-secondary));
+  }
+  .metric + .metric > span {justify-content:end;}
+  .metric svg {flex:none;}
+  /* Keep the widest weight and the visit rate in place across missing days. */
+  .amount {
+    display:grid;
     font-size:var(--_lr-type-display);
     line-height:var(--_lr-leading-title);
     font-weight:var(--_lr-weight-medium);
     color:var(--primary-text-color);
   }
-  b small {font-size:var(--_lr-type-subhead);}
+  .amount > * {grid-area:1 / 1;font-weight:inherit;}
+  .amount > span {visibility:hidden;}
+  .amount small {font-size:var(--_lr-type-subhead);}
   .metric > small {font-weight:var(--_lr-weight-regular);}
   /* Coverage describes the period. Keep the plots still while inspecting a day. */
-  .plot[data-inspecting] .metric > small {visibility:hidden;}
+  [data-inspecting] .metric > small,[data-inspecting] .averages {visibility:hidden;}
   .drawing {position:relative;block-size:60px;}
   .drawing svg {position:relative;display:block;inline-size:100%;block-size:100%;}
   .drawing svg:dir(rtl) {scale:-1 1;}
-  .line {color:var(--_lr-weight-line);}
+  .line,.line-key {color:var(--_lr-weight-line);}
   .trace {stroke:currentColor;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;fill:none;}
-  .bars {color:var(--_lr-visit-bar);}
+  .bars,.bar-key {color:var(--_lr-visit-bar);}
   .bars rect {fill:currentColor;vector-effect:non-scaling-stroke;}
   rect[data-zero] {fill:none;stroke:currentColor;}
   rect[data-muted] {opacity:.66;}
@@ -284,7 +306,15 @@ export const chartStyles = css`
     inset-inline-start:50%;
     translate:-50% -50%;
   }
-  .marker:dir(rtl) {translate:50%;}
+  .axis {
+    display:grid;
+    grid-template-columns:100%;
+    font-size:var(--_lr-type-caption);
+    color:var(--_lr-label-secondary);
+    padding-block:var(--_lr-space-pair) var(--_lr-space-item);
+  }
+  .axis span {grid-area:1 / 1;position:relative;inline-size:max-content;translate:-50%;}
+  .axis span:dir(rtl),.marker:dir(rtl) {translate:50%;}
   .point:dir(rtl) {translate:50% -50%;}
   table {border-collapse:collapse;inline-size:100%;margin-block-end:var(--_lr-space-item);}
   th,td {font-weight:var(--_lr-weight-regular);text-align:end;padding-block:var(--_lr-space-part);border-block-start:var(--_lr-divider);}
@@ -297,18 +327,35 @@ export const chartStyles = css`
     .pager {flex-basis:100%;}
     .tools {flex:1;justify-content:space-between;margin-inline-start:var(--indent);}
   }
-  @container (width < 19rem) {
-    .chart-pair {margin-inline-start:0;}
+  @container (width < 20rem) {
+    .readings {--date-width:4.75rem;padding-inline:var(--_lr-space-part);}
+    .readings .date-info bdi {font-size:var(--_lr-type-body);}
   }
-  @container (width < 18rem) {
-    .date-info {font-size:var(--_lr-type-footnote);}
-    .metric {padding-inline:var(--_lr-space-part);}
+  @container (width < 17rem) {
+    .chart-pair .readings {
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+      padding-block-start:var(--_lr-space-pair);
+    }
+    .chart-pair:not([data-paired]) .metric > * {grid-column:1 / -1;}
+    .readings .date-info,.readings .averages {
+      display:flex;
+      grid-area:1 / 1 / 2 / -1;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      min-block-size:var(--_lr-target);
+      inline-size:auto;
+      font-size:var(--_lr-type-body);
+      line-height:var(--_lr-leading-title);
+      font-weight:var(--_lr-weight-semibold);
+    }
+    .readings .date-info {justify-self:stretch;}
+    .weekday {font-size:inherit;}
+    .axis {display:none;}
+    .plot {padding-block-end:var(--_lr-space-part);}
   }
   @container (width < 12rem) {
     .tools {margin-inline-start:0;flex-wrap:wrap;}
-    /* Reserve the date's own row so scrubbing never pushes the plot down. */
-    .plot {padding-block-start:calc(var(--_lr-target) - var(--_lr-space-part));}
-    .date-info {inset-inline:0;margin-inline:auto;}
   }
   @media(forced-colors:active) {
     .drawing {color:CanvasText;}

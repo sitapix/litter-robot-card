@@ -192,7 +192,7 @@ test('a selected date fits above stacked pet charts at large type', async ({
   await plot.press('End');
   const clear = pet.getByRole('button', { name: 'Clear date selection' });
   const date = await clear.boundingBox();
-  const label = await plot.locator('.metric > span').first().boundingBox();
+  const label = await pet.locator('.metric > span').first().boundingBox();
   expect(date!.y + date!.height).toBeLessThanOrEqual(label!.y);
   expect(await line.boundingBox()).toEqual(before);
   await clear.click();

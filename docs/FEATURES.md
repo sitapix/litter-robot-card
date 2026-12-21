@@ -92,8 +92,9 @@ On the full robot card, open a cat’s row under **Pets**. The row keeps the lat
 <img src="assets/pet-charts.webp" width="540" alt="Ada’s 30-day charts with December 4 selected on both the weight line and the visit bars. Her average weight was 9.34 lb and she made 6 visits." />
 
 - Choose **7D** or **30D** for the last 7 or 30 complete days in Home Assistant’s time zone. The arrows move a full period at a time and return to the averages.
-- Hover over either chart to preview a day. Tap, drag or use the calendar to select a date for both charts. Switching between **7D** and **30D** keeps that date in view.
-- Tap the date or **×** between the chart labels to return to the averages. You can also tap the selected point, the active range or outside the charts.
+- Drag across either chart to see the weekday, date and both readings above the charts. The weight line and visit bars line up by day. With [haptics enabled in the Home Assistant Companion app](https://companion.home-assistant.io/docs/integrations/haptics/), you can feel a tick as you move to another day.
+- Lift your finger to keep that day selected. You can also tap a day, hover to preview it or pick a date from the calendar. Switching between **7D** and **30D** keeps the selected date in view.
+- Tap the date or **×** to return to the averages. You can also tap the selected point, the active range or outside the charts.
 - With the charts focused, use the arrow keys to move one day at a time, **End** for the last day and **Home** or **Escape** for the averages. Open **Daily breakdown** for a table.
 
 The card reads daily statistics when you open a row. Cats viewing the same period share those requests. Moving between days on the charts uses the data already loaded. If every day has zero visits and the weight is unchanged or missing, the row shows a short message.

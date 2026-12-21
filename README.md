@@ -134,7 +134,7 @@ controls_style: popup
 
 Under **Litter-Robots**, select **Add** for each robot you want on the card. Drag the robots into display order. [Each robot gets its own row](docs/configuration/OPTIONS.md#robots) with status, levels and a **⋯** menu for its controls. On Full, open **Activity & details** to see which robot completed each cycle. Each cat’s visits and weight appear once for the household.
 
-Open a cat’s row and choose **7D** or **30D**. Tap a day on either chart to see that day’s average weight and visit count together.
+Open a cat’s row and choose **7D** or **30D**. Drag across the weight line or the visit bars. The weekday, date, average weight and visit count appear above both charts. Lift your finger to keep that day selected.
 
 <p>
   <img

@@ -1,18 +1,37 @@
 import { localize } from '@common/localize';
 import { PLOT_WIDTH, slotMiddle, slotStep } from '@common/week-cursor';
+import type { PetMetric } from '@type/config';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 
 type Values = (number | null)[];
 
-function marker(index: number, length: number, y?: number) {
-  if (index < 0) return nothing;
-  const position = styleMap({
+const position = (index: number, length: number) =>
+  styleMap({
     insetInlineStart: `${(100 * slotMiddle(index, length)) / PLOT_WIDTH}%`,
   });
-  return html`<span class="marker" style=${position}>
+
+function marker(index: number, length: number, y?: number) {
+  if (index < 0) return nothing;
+  return html`<span class="marker" style=${position(index, length)}>
     ${y === undefined ? nothing : html`<span class="point" style=${styleMap({ insetBlockStart: `${y}px` })}></span>`}
   </span>`;
+}
+
+/** Label every weekday on a week and four dates a week apart on a month. */
+export function dayLabels(
+  days: number[],
+  weekday: Intl.DateTimeFormat,
+  date: Intl.DateTimeFormat,
+) {
+  const week = days.length === 7;
+  return html`<div class="axis" aria-hidden="true">
+    ${days.map((day, i) =>
+      week || i % 7 === 4
+        ? html`<span style=${position(i, days.length)}>${(week ? weekday : date).format(day)}</span>`
+        : nothing,
+    )}
+  </div>`;
 }
 
 export function weightLine(values: Values, known: number[], index: number) {
@@ -78,20 +97,29 @@ export function visitBars(values: Values, known: number[], index: number) {
   </div>`;
 }
 
-export function tile(
+type Amount = [value: string | undefined, unit: string];
+
+const amount = ([value, unit]: Amount) =>
+  html`<bdi>${value ?? '—'}${value && unit ? html` <small>${unit}</small>` : nothing}</bdi>`;
+
+export function metric(
+  kind: PetMetric,
   label: string,
-  value: string | undefined,
-  unit: string,
-  plot: TemplateResult,
+  reading: Amount,
+  reserve: Amount,
   known: number,
   days: number,
 ) {
-  return html`<div class="tile">
-    <div class="metric">
-      <span>${label}</span>
-      <b><bdi>${value ?? '—'}${value && unit ? html` <small>${unit}</small>` : nothing}</bdi></b>
-      ${known < days ? html`<small>${known ? localize('week.partial', { known, days }) : localize('trend.empty')}</small>` : nothing}
+  const sign =
+    kind === 'weight'
+      ? html`<svg class="line-key" width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 9l4-5 4 3 5-5"/></svg>`
+      : html`<svg class="bar-key" width="13" height="12" viewBox="0 0 13 12" fill="currentColor"><path d="M0 5h3v7H0zM5 0h3v12H5zM10 3h3v9h-3z"/></svg>`;
+  return html`<div class="metric" aria-hidden="true">
+    <span>${sign}${label}</span>
+    <div class="amount">
+      <span>${amount(reserve)}</span>
+      <b>${amount(reading)}</b>
     </div>
-    ${plot}
+    ${known < days ? html`<small>${known ? localize('week.partial', { known, days }) : localize('trend.empty')}</small>` : nothing}
   </div>`;
 }

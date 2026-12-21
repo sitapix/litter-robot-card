@@ -1,7 +1,8 @@
 import { fireEvent } from '@hass/common/dom/fire_event';
 
 /** Strengths Home Assistant's companion apps know how to play. */
-export type HapticType = 'light' | 'medium' | 'success' | 'warning' | 'failure';
+export type HapticType =
+  'selection' | 'light' | 'medium' | 'success' | 'warning' | 'failure';
 
 /**
  * Asks Home Assistant for haptic feedback. The companion apps listen for this

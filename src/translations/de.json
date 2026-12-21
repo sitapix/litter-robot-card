@@ -201,6 +201,7 @@
   "week.daily": "Tagesübersicht",
   "week.day": "Tag",
   "week.average": "Ø Gewicht",
+  "week.averages": "Tagesmittel",
   "week.history": "Verlauf für {name}",
   "pets.missing": "Keine Haustiere gefunden. Ein Haustier in der Whisker-App hinzufügen, dann erscheint es hier.",
   "pets.visits_unavailable": "Besuche fehlen",

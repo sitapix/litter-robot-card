@@ -205,7 +205,7 @@ test('the activity sheet leaves the card in place and returns focus', async ({
   await expect(open).toBeFocused();
 });
 
-test('both tiles scrub the same rolling 30 days and keep the calendar apart', async ({
+test('both rows scrub the same rolling 30 days and keep the calendar apart', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -220,8 +220,10 @@ test('both tiles scrub the same rolling 30 days and keep the calendar apart', as
   await expect(chart).toHaveAttribute('aria-valuemax', '30');
   const line = await pet.locator('.line').boundingBox();
   const bars = await pet.locator('.bars').boundingBox();
-  expect(line!.y).toBe(bars!.y);
-  expect(line!.x + line!.width).toBeCloseTo(bars!.x, 1);
+  expect(line!.y + line!.height).toBeLessThanOrEqual(bars!.y);
+  expect(line!.x).toBe(bars!.x);
+  expect(line!.width).toBe(bars!.width);
+  expect(line!.width).toBeGreaterThan(300);
   const next = await pet.locator('.next').boundingBox();
   const calendar = await pet.locator('.calendar').boundingBox();
   expect(calendar!.x - next!.x - next!.width).toBeGreaterThan(80);
@@ -248,11 +250,10 @@ test('both tiles scrub the same rolling 30 days and keep the calendar apart', as
   await expect(chart.locator('.marker')).toHaveCount(2);
   const clear = pet.getByRole('button', { name: 'Clear date selection' });
   await expect(clear).toBeVisible();
-  const dateBox = await clear.locator('bdi').boundingBox();
-  const label = await chart.locator('.metric > span').first().boundingBox();
-  expect(
-    Math.abs(dateBox!.y + dateBox!.height / 2 - label!.y - label!.height / 2),
-  ).toBeLessThan(2);
+  const weightMarker = await chart.locator('.line .marker').boundingBox();
+  const visitMarker = await chart.locator('.bars .marker').boundingBox();
+  expect(weightMarker!.x).toBeCloseTo(visitMarker!.x, 1);
+  expect(await pet.locator('.line').boundingBox()).toEqual(line);
   expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await thirty.boundingBox()).toEqual(rangePosition);
   await page.mouse.click(bars!.x + bars!.width - 2, bars!.y + 30);
@@ -294,7 +295,7 @@ test.describe('touch interaction in the activity sheet', () => {
     await expect(activity).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
   });
 
-  test('a diagonal scrub changes the day without pulling or scrolling the sheet', async ({
+  test('a diagonal scrub shows the day above both rows without moving the sheet', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -328,6 +329,18 @@ test.describe('touch interaction in the activity sheet', () => {
           type: 'touchMove',
           touchPoints: [{ x: x + across, y: y + down }],
         });
+      }
+      if (dx) {
+        // Check the readout with the finger still down.
+        await expect(chart).toHaveAttribute('aria-valuenow', '7');
+        const preview = pet.locator('.date-info.preview');
+        const date = await preview.boundingBox();
+        const line = await chart.locator('.line').boundingBox();
+        expect(date!.y + date!.height).toBeLessThan(line!.y);
+        await expect(preview.locator('.weekday')).not.toBeEmpty();
+        await expect(preview.locator('bdi')).toHaveText(
+          (await pet.locator('tbody th').last().textContent()) ?? '',
+        );
       }
       const offset = (await dialog.boundingBox())?.y;
       await touch.send('Input.dispatchTouchEvent', {

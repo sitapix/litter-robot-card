@@ -201,6 +201,7 @@
   "week.daily": "Daily breakdown",
   "week.day": "Day",
   "week.average": "Avg. weight",
+  "week.averages": "Daily averages",
   "week.history": "History for {name}",
   "pets.missing": "No pets found. Add a pet in the Whisker app to see it here.",
   "pets.visits_unavailable": "Visits unavailable",

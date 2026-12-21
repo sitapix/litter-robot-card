@@ -195,11 +195,13 @@ describe('a pet’s grouped trends', () => {
     input.dispatchEvent(new Event('change'));
     await week.updateComplete;
     expect(index()).toBe('12');
+    expect(root.querySelectorAll('.axis span')).toHaveLength(4);
     const day = root.querySelector('.clear bdi')!.textContent;
     expect(readings()).toEqual(['4.00 kg', '12']);
     expect(root.querySelector('.ranges button')).toBe(seven);
     seven!.click();
     await waitUntil(() => index() === '3');
+    expect(root.querySelectorAll('.axis span')).toHaveLength(7);
     expect(root.querySelector('.clear bdi')!.textContent).toBe(day);
     expect(readings()).toEqual(['4.00 kg', '12']);
     expect(root.querySelectorAll('.marker')).toHaveLength(2);
@@ -213,6 +215,61 @@ describe('a pet’s grouped trends', () => {
     expect(input.value).toBe('');
     expect(readings()).toEqual(['4.00 kg', '15.5 / day']);
     expect(callWS).toHaveBeenCalledTimes(6);
+  });
+
+  it('ticks once when a touch drag reaches a different day, even across a gap', async () => {
+    const callWS = vi.fn().mockResolvedValue({
+      [weight]: rows([4, 4.1, 4, null, 4, 4.2, 4.3]),
+      [visits]: rows([1, 2, 3, null, 5, 6, 7]),
+    });
+    const { week, root, readings } = await show(callWS, true);
+    const plot = root.querySelector<HTMLElement>('.plot')!;
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 120),
+    );
+    Object.assign(plot, { setPointerCapture: vi.fn() });
+    const pointer = (type: string, x: number, pointerType = 'touch') =>
+      plot.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType,
+          pointerId: 1,
+          isPrimary: true,
+          button: 0,
+          clientX: x,
+        }),
+      );
+    const ticks: unknown[] = [];
+    const listen = (event: Event) => ticks.push((event as CustomEvent).detail);
+    window.addEventListener('haptic', listen);
+    try {
+      pointer('pointermove', 150, 'mouse');
+      pointer('pointerleave', 300, 'mouse');
+      pointer('pointerdown', 10);
+      pointer('pointermove', 20);
+      expect(ticks).toEqual([]);
+      pointer('pointermove', 150);
+      pointer('pointermove', 152);
+      await week.updateComplete;
+      expect(ticks).toEqual(['selection']);
+      expect(readings()).toEqual(['—', '—']);
+      const day = root.querySelector('.axis span:nth-child(4)')!.textContent;
+      expect(root.querySelector('.preview .weekday')!.textContent).toBe(day);
+      expect(plot.getAttribute('aria-valuetext')).toContain(day);
+      pointer('pointermove', 295);
+      pointer('pointermove', 350);
+      pointer('pointerup', 350);
+      await week.updateComplete;
+      expect(readings()).toEqual(['4.30 kg', '7']);
+      expect(root.querySelector('.clear')).not.toBeNull();
+      pointer('pointerdown', 10);
+      pointer('pointercancel', 10);
+      await week.updateComplete;
+      expect(readings()).toEqual(['4.30 kg', '7']);
+      expect(ticks).toEqual(['selection', 'selection']);
+      expect(callWS).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener('haptic', listen);
+    }
   });
 
   it('moves the selection with the keyboard and keeps Escape from the sheet', async () => {

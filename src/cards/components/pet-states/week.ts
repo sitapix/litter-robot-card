@@ -1,6 +1,7 @@
 import type { PetReport } from '@/types/types';
 import { calendarDay, DAY } from '@common/day';
 import { recorderTimeZone, viewerLanguage } from '@common/frontend-hass';
+import { haptic } from '@common/haptic';
 import { localize } from '@common/localize';
 import { memo } from '@common/memo';
 import { type ChartPointer, WeekCursor } from '@common/week-cursor';
@@ -13,7 +14,7 @@ import { guard } from 'lit/directives/guard.js';
 import { controlSymbol } from '../control-symbol';
 import { HassElement } from '../hass-element';
 import { petHistory } from './history';
-import { tile, visitBars, weightLine } from './trend-tiles';
+import { dayLabels, metric, visitBars, weightLine } from './trend-tiles';
 import { chartStyles } from './week-styles';
 
 const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
@@ -22,6 +23,10 @@ function formats(language: string | undefined) {
   const date = { month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
   return {
     date: new Intl.DateTimeFormat(language, date),
+    weekday: new Intl.DateTimeFormat(language, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }),
     withYear: new Intl.DateTimeFormat(language, { ...date, year: 'numeric' }),
     weightNumber: new Intl.NumberFormat(language, {
       minimumFractionDigits: 2,
@@ -127,18 +132,17 @@ export class PetWeek extends HassElement {
     target?.focus({ preventScroll: true });
   }
 
-  /** Reduces a pointer to numbers; the tile is measured only when asked for. */
+  /** Both drawings share the same span. Measure it on press and hover only. */
   private _pointer(event: PointerEvent, measure: boolean): ChartPointer {
-    const rect = measure
-      ? (event.target as Element).closest('.tile')?.getBoundingClientRect()
-      : undefined;
+    const plot = event.currentTarget as HTMLElement;
+    const rect = measure ? plot.getBoundingClientRect() : undefined;
     return {
       id: event.pointerId,
       x: event.clientX,
       tile: rect && {
         left: rect.left,
         width: rect.width,
-        rtl: (event.currentTarget as HTMLElement).matches(':dir(rtl)'),
+        rtl: plot.matches(':dir(rtl)'),
       },
     };
   }
@@ -152,8 +156,12 @@ export class PetWeek extends HassElement {
 
   private _move(event: PointerEvent, days: number[]) {
     const hover = event.pointerType === 'mouse' && !event.buttons;
+    const previous = this._view.preview;
     this._cursor.move({ ...this._pointer(event, hover), hover }, days);
     this._sync();
+    if (event.pointerType === 'touch' && this._view.preview !== previous) {
+      haptic('selection');
+    }
   }
 
   private _release(event: PointerEvent, days: number[]) {
@@ -260,14 +268,17 @@ export class PetWeek extends HassElement {
     `;
   }
 
-  private _selectedDate(day: string) {
-    const content = html`<bdi>${day}</bdi><span class="dismiss" aria-hidden="true">${controlSymbol('close', 11)}</span>`;
+  private _selectedDate(day: string, weekday?: string) {
+    const content = html`${weekday ? html`<span class="weekday">${weekday}</span>` : nothing}
+      <bdi>${day}</bdi>`;
     if (this._view.preview !== undefined) {
       return html`<span class="date-info preview" aria-hidden="true">${content}</span>`;
     }
     // A real button beside the slider keeps both controls keyboard accessible.
     return html`<button type="button" class="date-info clear"
-      aria-label=${`${localize('week.clear')}, ${day}`} @click=${this._clearAndFocus}>${content}</button>`;
+      aria-label=${[localize('week.clear'), weekday, day].filter(Boolean).join(', ')} @click=${this._clearAndFocus}>
+      ${content}<span class="dismiss" aria-hidden="true">${controlSymbol('close', 11)}</span>
+    </button>`;
   }
 
   private _charts(
@@ -277,13 +288,22 @@ export class PetWeek extends HassElement {
     period: string,
   ) {
     const { days, weights, counts, measured, counted } = week;
-    const { date, weightNumber, count } = fmt;
+    const { date, weekday, weightNumber, count } = fmt;
     const full = index === -1;
+    const dayName = full ? undefined : weekday.format(days[index]!);
     const weight = full ? week.averageWeight : weights?.[index];
     const visits = full ? week.visitsPerDay : counts?.[index];
     const w = weight == null ? undefined : weightNumber.format(weight);
     const v = visits == null ? undefined : count.format(visits);
-    const rate = full ? localize('week.rate') : '';
+    const widestWeight = measured.length
+      ? weightNumber.format(Math.max(...measured))
+      : undefined;
+    const averageVisits =
+      week.visitsPerDay === undefined
+        ? undefined
+        : count.format(week.visitsPerDay);
+    const perDay = localize('week.rate');
+    const rate = full ? perDay : '';
     const missing = localize('trend.no_data');
     const average = localize('week.average');
     const visitsLabel = localize('week.visits');
@@ -292,6 +312,7 @@ export class PetWeek extends HassElement {
         ? localize('week.partial', { known: known.length, days: days.length })
         : '';
     const value = [
+      dayName,
       period,
       weights &&
         [average, w ?? missing, w && this.unit, coverage(measured)]
@@ -307,8 +328,14 @@ export class PetWeek extends HassElement {
     const history = localize('week.history', { name: this.name });
     const missingCell = html`<span role="img" aria-label=${missing}>—</span>`;
     return html`
-      <div class="chart-pair" ?data-paired=${!!(weights && counts)}>
-        <div class="plot" data-own-drag role="slider" tabindex="0" aria-label=${history} ?data-inspecting=${!full}
+      <div class="chart-pair" ?data-paired=${!!(weights && counts)} ?data-inspecting=${!full}>
+        <div class="readings">
+          ${weights ? metric('weight', average, [w, this.unit], [widestWeight, this.unit], measured.length, days.length) : nothing}
+          ${counts ? metric('visits', visitsLabel, [v, rate], [averageVisits, perDay], counted.length, days.length) : nothing}
+          <span class="averages" aria-hidden="true">${localize('week.averages')}</span>
+          ${full ? nothing : this._selectedDate(period, dayName)}
+        </div>
+        <div class="plot" data-own-drag role="slider" tabindex="0" aria-label=${history}
           aria-valuemin="0" aria-valuemax=${days.length} aria-valuenow=${index + 1} aria-valuetext=${value}
           @pointerdown=${(e: PointerEvent) => this._press(e, days)}
           @pointermove=${(e: PointerEvent) => this._move(e, days)}
@@ -317,10 +344,10 @@ export class PetWeek extends HassElement {
           @lostpointercapture=${this._cancel}
           @pointerleave=${this._leave}
           @keydown=${(ev: KeyboardEvent) => this._keys(ev, days)}>
-          ${weights ? tile(average, w, this.unit, weightLine(weights, measured, index), measured.length, days.length) : nothing}
-          ${counts ? tile(visitsLabel, v, rate, visitBars(counts, counted, index), counted.length, days.length) : nothing}
+          ${weights ? weightLine(weights, measured, index) : nothing}
+          ${counts ? visitBars(counts, counted, index) : nothing}
+          ${guard([days, fmt], () => dayLabels(days, weekday, date))}
         </div>
-        ${full ? nothing : this._selectedDate(period)}
       </div>
       ${guard(
         [week, this.unit, history, fmt, average, visitsLabel],
