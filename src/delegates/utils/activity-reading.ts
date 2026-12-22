@@ -40,6 +40,9 @@ export interface ActivityReading {
     names: Record<string, string>;
   };
 
+  /** The pets whose latest visit the closed row tells, while the log is on */
+  lastVisit?: PetReport[];
+
   /** The metrics with a graph of their own to draw */
   graphs: PetMetric[];
 
@@ -112,6 +115,7 @@ export const activityReading = (
       },
     }),
     ...(activity && { log: { pets, statuses, names } }),
+    ...(activity && pets.some((pet) => pet.visits) && { lastVisit: pets }),
     graphs,
     stats,
   };

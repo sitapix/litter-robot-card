@@ -19,6 +19,7 @@ import {
   canLitterRobotSleep,
   dutyStatus,
   isLitterRobotDrawerStatus,
+  isLitterRobotReachable,
   isLitterRobotReady,
   isLitterRobotWaitingToCycle,
   litterRobotAdvice,
@@ -96,6 +97,9 @@ export interface StatusLine {
    * drawer that is only filling reads as ready, and the sign stays.)
    */
   wasteCueSaid: boolean;
+
+  /** The robot is out of reach, so its levels are the last it reported */
+  stale: boolean;
 }
 
 const timeSamples = new Map<string, string[]>();
@@ -147,8 +151,9 @@ const robotChip = (
         stateIn(hass.states, duty.online) === 'off'
           ? duty.online!
           : duty.status!,
-      attention: false,
-      sign: { symbol: 'offline' },
+      // no cleaning is seen or started from here until it is back
+      attention: true,
+      sign: { symbol: 'offline', severity: 'warning' },
       words: localize('card.offline'),
       ...(detail && { detail }),
     };
@@ -392,5 +397,6 @@ export const statusLine = (
     status,
     ...(refreshAt !== undefined && { refreshAt }),
     wasteCueSaid: line === 'status' && isLitterRobotDrawerStatus(status),
+    stale: !isLitterRobotReachable(status),
   };
 };

@@ -2,10 +2,12 @@ import type { DutyReport } from '@/types/types';
 import { stateIn } from '@common/duty-entities';
 import { UNAVAILABLE } from '@hass/data/entity/entity';
 import type { HassEntities } from '@hass/ws/types';
+import { isDrawerNearlyFull } from './level-reading';
 import {
   canLitterRobotCycle,
   canLitterRobotReset,
   dutyStatus,
+  isLitterRobotDrawerDue,
   isLitterRobotDrawerStatus,
   isLitterRobotReachable,
   isLitterRobotWaitingToCycle,
@@ -19,8 +21,8 @@ import { localize, type TranslationKey } from './localize';
 export type ActionKind =
   'vacuum' | 'reset' | 'reset_waste_drawer' | 'change_filter';
 
-/** Where a request a control sent stands. */
-export type RequestPhase = 'idle' | 'sending' | 'sent' | 'error';
+/** Where a request a control sent stands. `confirm` waits for a second tap. */
+export type RequestPhase = 'idle' | 'confirm' | 'sending' | 'sent' | 'error';
 
 /** The robot's entities an action button reads: its own, by its kind, and the robot's status. */
 export type ActionDuty = Partial<
@@ -30,6 +32,7 @@ export type ActionDuty = Partial<
     | 'reset'
     | 'change_filter'
     | 'reset_waste_drawer'
+    | 'waste_drawer'
     | 'status'
     | 'online'
   >
@@ -124,7 +127,27 @@ export const actionWatched = (
   actionEntity(kind, duty),
   duty.status,
   duty.online,
+  ...(kind === 'reset_waste_drawer' ? [duty.waste_drawer] : []),
 ];
+
+/**
+ * Whether an action waits for a second tap. None of these can be taken back,
+ * and a stray tap is easy on a wall tablet. Emptying a drawer that is due is
+ * the job at hand, so it goes at once. Starting a cycle only cleans.
+ */
+const needsConfirming = (
+  kind: ActionKind,
+  duty: ActionDuty,
+  states: HassEntities | undefined,
+  status: string | undefined,
+): boolean => {
+  if (kind === 'vacuum') return false;
+  if (kind !== 'reset_waste_drawer') return true;
+  return !(
+    isLitterRobotDrawerDue(status) ||
+    isDrawerNearlyFull(stateIn(states, duty.waste_drawer))
+  );
+};
 
 /** The actions on the card's face, in order. */
 const FACE_ACTIONS: readonly ActionKind[] = ['vacuum', 'reset_waste_drawer'];
@@ -169,6 +192,9 @@ export interface ActionReading {
 
   /** A tap does nothing: the request is still out, a cycle is under way, or the robot cannot take it */
   locked: boolean;
+
+  /** The first tap only asks for a second */
+  confirm: boolean;
 
   /** The robot's state calls for this action: it is drawn as the main button */
   primary: boolean;
@@ -221,6 +247,10 @@ export const actionReading = (
   const sending = localize('action.sending');
   const sent = localize(action.sent);
   const retry = localize(action.retry);
+  const confirming = localize('action.confirm');
+  // a retry was confirmed the first time
+  const confirm =
+    phase !== 'error' && needsConfirming(kind, duty, states, status);
 
   return {
     entity,
@@ -228,15 +258,19 @@ export const actionReading = (
     holdMs: action.holdMs,
     status,
     watched: actionWatched(kind, duty),
-    label: cycleLabel || { idle: label, sending, sent, error: retry }[phase],
+    label:
+      cycleLabel ||
+      { idle: label, confirm: confirming, sending, sent, error: retry }[phase],
     sign: waiting
       ? { icon: litterRobotStatusPresentation(status).icon }
       : { symbol: phase === 'sent' && !cycleLabel ? 'check' : action.symbol },
     busy: phase === 'sending' || (!!cycleLabel && !waiting),
     locked,
+    confirm,
     primary: !locked && kind === primaryKind,
     announcement: {
       idle: '',
+      confirm: localize('action.confirm_hint', { action: label }),
       sending: `${label}. ${sending}`,
       sent,
       error: localize('action.failed'),
@@ -246,7 +280,7 @@ export const actionReading = (
       sending,
       sent,
       retry,
-      ...(kind === 'vacuum' ? litterRobotCycleLabels() : []),
+      ...(kind === 'vacuum' ? litterRobotCycleLabels() : [confirming]),
     ],
   };
 };

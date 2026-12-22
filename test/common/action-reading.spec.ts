@@ -13,6 +13,7 @@ describe('action-reading.ts', () => {
     reset: 'button.lr_reset',
     change_filter: 'button.lr_filter',
     reset_waste_drawer: 'button.lr_drawer',
+    waste_drawer: 'sensor.lr_waste',
     status: 'sensor.lr_status',
     online: 'binary_sensor.lr_online',
   };
@@ -94,10 +95,10 @@ describe('action-reading.ts', () => {
       'Requested',
       'Retry cycle',
       'Waiting',
-      'Cycling',
+      'Cleaning',
       'Emptying',
     ]);
-    expect(read('reset').captions).to.not.include('Cycling');
+    expect(read('reset').captions).to.not.include('Cleaning');
   });
 
   it('follows its request: sending, sent and failed', () => {
@@ -139,7 +140,7 @@ describe('action-reading.ts', () => {
 
   it('shows a clean cycle on the cycle button, busy and locked', () => {
     const reading = read('vacuum', 'ccp');
-    expect(reading.label).to.equal('Cycling');
+    expect(reading.label).to.equal('Cleaning');
     expect(reading.busy).to.be.true;
     expect(reading.locked).to.be.true;
   });
@@ -183,5 +184,38 @@ describe('action-reading.ts', () => {
     expect(reading.label).to.equal('Reset robot');
     expect(reading.busy).to.be.false;
     expect(reading.locked).to.be.false;
+  });
+
+  it('asks for a second tap on what cannot be taken back', () => {
+    const waste = (level: string) => ({ 'sensor.lr_waste': level });
+    const asks = (
+      kind: ActionKind,
+      status: string,
+      more = {},
+      phase: RequestPhase = 'idle',
+    ) => read(kind, status, phase, more).confirm;
+    expect(asks('vacuum', 'rdy')).to.be.false;
+    expect(asks('reset', 'rdy')).to.be.true;
+    expect(asks('change_filter', 'rdy')).to.be.true;
+    // emptying a drawer that is due is the job at hand
+    for (const level of ['24', '79', 'unavailable'])
+      expect(asks('reset_waste_drawer', 'rdy', waste(level)), level).to.be.true;
+    expect(asks('reset_waste_drawer', 'rdy', waste('80'))).to.be.false;
+    for (const status of ['df1', 'df2', 'dfs', 'sdf'])
+      expect(asks('reset_waste_drawer', status, waste('24')), status).to.be
+        .false;
+    // a retry was confirmed the first time
+    expect(asks('reset', 'rdy', {}, 'error')).to.be.false;
+  });
+
+  it('says what a second tap confirms', () => {
+    const reading = read('reset', 'rdy', 'confirm');
+    expect(reading.label).to.equal('Confirm?');
+    expect(reading.announcement).to.equal(
+      'Reset robot. Press again to confirm.',
+    );
+    expect(reading.locked).to.be.false;
+    expect(reading.captions).to.include('Confirm?');
+    expect(read('reset_waste_drawer').watched).to.include('sensor.lr_waste');
   });
 });

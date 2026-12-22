@@ -73,6 +73,16 @@ export class SentRequest implements ReactiveController {
     if (!failed) this._hold = setTimeout(() => this.release(), holdMs);
   }
 
+  /**
+   * Waits for a second tap before anything is sent, and gives up on it.
+   * @param {number} ms - How long to wait
+   */
+  protected ask(ms: number): void {
+    this.reset();
+    this._set('confirm');
+    this._hold = setTimeout(() => this.reset(), ms);
+  }
+
   /** Ends `sent`: the robot has reported, or has had long enough to. */
   release(): void {
     clearTimeout(this._hold);

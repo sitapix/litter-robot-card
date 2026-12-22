@@ -37,7 +37,7 @@ Gauges and stats round levels to the nearest whole percent. A reading of 95.35% 
     | 35% to below 70% | **Low** |
     | 70% or more | No warning |
 
-    The waste gauge warns at 50% and 80%. Look on the status line for the robot’s own **Drawer almost full** warning and the number of cycles left, if available.
+    The waste gauge warns at 80% and turns red at 100%. **Low** litter has no warning sign, since the robot can still clean. Look on the status line for the robot’s own **Drawer almost full** warning and the number of cycles left, if available.
 
 <span id="litterhopper-badge"></span>
 
@@ -79,7 +79,7 @@ On Full, the panel’s heading tells you what’s inside.
 
 An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) can leave **Activity** with just this robot’s completed cycles.
 
-Tap the heading to expand the card on desktop or open a full-screen sheet on phones. [Choose how the panel opens](configuration/OPTIONS.md#details) to use the same behavior on every screen. While open, **Today’s Activity** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
+Tap the heading to expand the card on desktop or open a full-screen sheet on phones. [Choose how the panel opens](configuration/OPTIONS.md#details) to use the same behavior on every screen. While closed, the row shows the latest visit today, or that there have been none. While open, **Today’s Activity** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
 [Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details**. Each cat’s row can still show the time of its last visit today once Home Assistant records it.
 

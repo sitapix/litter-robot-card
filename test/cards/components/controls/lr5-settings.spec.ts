@@ -209,10 +209,14 @@ describe('LR5 device settings', () => {
     // the action sits on the sheet, paired under the group it belongs to
     expect(maintenance.querySelector('litter-robot-status-panel-item')).to.be
       .null;
-    Array.from(maintenance.closest('.paired')!.children)
+    const replaced = Array.from(maintenance.closest('.paired')!.children)
       .find((el) => el.localName === 'litter-robot-status-panel-item')!
-      .shadowRoot!.querySelector('button')!
-      .click();
+      .shadowRoot!.querySelector('button')!;
+    replaced.click();
+    expect(callService).not.toHaveBeenCalled();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    replaced.click();
+    clock.mockRestore();
     expect(callService.mock.calls[0]!).to.deep.equal([
       'button',
       'press',

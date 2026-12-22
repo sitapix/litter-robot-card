@@ -15,7 +15,9 @@ Check that the globe is clear before you tap **Start cycle** or **Reset robot**.
 
 On the full card, tap **Start cycle** under the gauges. On an LR3 or LR5 you can tap **Mark drawer empty** beside it. For **Reset robot** on an LR4 or LR5, open **⋯ → Device controls**.
 
-After a tap, you’ll see **Sending…** on the dimmed button. For longer requests, you’ll see a spinner unless you use reduced motion. Check the [status line](../FEATURES.md#robot-status) for progress. If a request fails, tap the same button to retry.
+**Reset robot** and **Mark filter replaced** ask you to confirm with a second tap within five seconds. **Mark drawer empty** asks too, unless the drawer is at least 80% full or the robot reports it full or almost full.
+
+After that, you’ll see **Sending…** on the dimmed button. For longer requests, you’ll see a spinner unless you use reduced motion. Check the [status line](../FEATURES.md#robot-status) for progress. If a request fails, tap the same button to retry.
 
 Tap a [litter or waste gauge](../FEATURES.md#litter-and-waste-levels) to open its sensor details.
 

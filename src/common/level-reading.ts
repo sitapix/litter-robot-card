@@ -5,16 +5,28 @@ import { localize, type TranslationKey } from './localize';
  * How a litter or waste level reads. Home Assistant passes on only the
  * percentage, so the lines between states here are the card's own.
  */
-export type LevelSeverity = 'ok' | 'caution' | 'warning' | 'error';
+export type LevelSeverity = 'ok' | 'caution' | 'warning' | 'error' | 'stale';
+
+/** How full the drawer is, in percent, once it is worth emptying. */
+const DRAWER_NEARLY_FULL = 80;
 
 /**
- * Severity of a waste drawer level: a warning from 50%, an error from 80%.
+ * Whether a drawer reads as full enough to empty.
+ * @param {string | undefined} level - The drawer sensor's state
+ * @returns {boolean} False without a number
+ */
+export const isDrawerNearlyFull = (level: string | undefined): boolean =>
+  Number.parseFloat(level ?? '') >= DRAWER_NEARLY_FULL;
+
+/**
+ * Severity of a waste drawer level: a warning from 80%, an error once full.
+ * A drawer that is only filling asks nothing of the owner.
  * @param {number} wasteLevel - How full the drawer is, in percent
  * @returns {LevelSeverity} How the level reads
  */
 function wasteSeverity(wasteLevel: number): LevelSeverity {
-  if (wasteLevel >= 80) return 'error';
-  if (wasteLevel >= 50) return 'warning';
+  if (wasteLevel >= 100) return 'error';
+  if (wasteLevel >= DRAWER_NEARLY_FULL) return 'warning';
   return 'ok';
 }
 
@@ -73,12 +85,16 @@ interface Severity {
 
   /** At the very end, where the sign turns from a triangle to an octagon */
   spent: boolean;
+
+  /** Worth a word but nothing to act on yet, so it carries no sign */
+  calm?: boolean;
 }
 
 /**
  * How a litter level reads, in the app's colours: yellow while litter is low
  * or over the fill line, red once it wants refilling. The app's word for the
- * state is both its sign and its name.
+ * state is both its sign and its name. Low litter still works, so it has the
+ * word without the sign.
  * @param {number} litterLevel - How much litter is left, in percent
  * @param {unknown} reported - The litter state sensor's value, when there is one
  * @returns {Severity} The reading
@@ -93,13 +109,14 @@ function litterReading(litterLevel: number, reported?: unknown): Severity {
         : 'error',
     cue: state ? localize(LITTER_CUES[state]) : '',
     spent: state === 'Empty',
+    calm: state === 'Low',
   };
 }
 
 /** What a filling drawer's sign says. */
 const WASTE_CUES: Partial<Record<LevelSeverity, TranslationKey>> = {
-  warning: 'waste.filling',
-  error: 'waste.almost_full',
+  warning: 'waste.almost_full',
+  error: 'waste.full',
 };
 
 /**
@@ -109,12 +126,11 @@ const WASTE_CUES: Partial<Record<LevelSeverity, TranslationKey>> = {
  */
 function wasteReading(wasteLevel: number): Severity {
   const severity = wasteSeverity(wasteLevel);
-  const spent = wasteLevel >= 100;
   const cue = WASTE_CUES[severity];
   return {
     severity,
-    cue: spent ? localize('waste.full') : cue ? localize(cue) : '',
-    spent,
+    cue: cue ? localize(cue) : '',
+    spent: severity === 'error',
   };
 }
 
@@ -168,6 +184,9 @@ export interface LevelOptions {
 
   /** Something else on the card already says what the sign would */
   cueSaid?: boolean;
+
+  /** The robot is out of reach, so this is only the last level it reported */
+  stale?: boolean;
 }
 
 /**
@@ -183,14 +202,14 @@ export interface LevelOptions {
 export const levelReading = (
   kind: 'litter' | 'waste',
   level: LevelState,
-  { word, tanks = false, cueSaid = false }: LevelOptions = {},
+  { word, tanks = false, cueSaid = false, stale = false }: LevelOptions = {},
 ): LevelReading => {
   const waste = kind === 'waste';
   const raw = Number.parseFloat(level.state);
   const reported = Number.isFinite(raw);
   // The robot can report a full drawer before the percentage catches up.
   // Keep the sensor's actual number and fill, and follow the robot's warning.
-  const { severity, cue, spent } = !reported
+  const { severity, cue, spent, calm } = !reported
     ? UNREPORTED
     : waste
       ? wasteReading(cueSaid ? 100 : raw)
@@ -205,9 +224,13 @@ export const levelReading = (
   return {
     reported,
     fill: reported ? clampLevel(raw) : 0,
-    severity,
+    // an old level is neither good nor bad news
+    severity: stale && reported ? 'stale' : severity,
     cue,
-    ...(cue && !cueSaid && { sign: spent ? 'fault' : 'warning' }),
+    ...(cue &&
+      !cueSaid &&
+      !calm &&
+      !stale && { sign: spent ? 'fault' : 'warning' }),
     caption: tanks ? cue : qualifier,
   };
 };

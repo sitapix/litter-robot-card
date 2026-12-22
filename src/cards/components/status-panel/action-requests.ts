@@ -11,11 +11,18 @@ import type { HomeAssistant } from '@hass/types';
 import type { HassEntities } from '@hass/ws/types';
 import type { ReactiveControllerHost } from 'lit';
 
+/** How long a button waits for the tap that confirms it, in ms. */
+export const CONFIRM_MS = 5000;
+
+/** A second tap this soon is the end of a double tap, not an answer, in ms. */
+export const DOUBLE_TAP_MS = 400;
+
 /** The face owns the request. Only the button showing it needs to redraw. */
 export class ActionRequest extends SentRequest {
   button: ReactiveControllerHost | undefined;
   private _target = '';
   private _status: string | undefined;
+  private _askedAt = 0;
 
   constructor(host: ReactiveControllerHost) {
     super(host, () => this.button?.requestUpdate());
@@ -33,11 +40,21 @@ export class ActionRequest extends SentRequest {
 
   async run(
     hass: HomeAssistant,
-    { entity, call, status, holdMs, locked }: ActionReading,
+    { entity, call, status, holdMs, locked, confirm }: ActionReading,
   ): Promise<void> {
     if (locked || this.pending) return;
     this._target = entity;
     this._status = status;
+    if (confirm) {
+      const now = Date.now();
+      if (this.phase !== 'confirm') {
+        this._askedAt = now;
+        haptic('warning');
+        this.ask(CONFIRM_MS);
+        return;
+      }
+      if (now - this._askedAt < DOUBLE_TAP_MS) return;
+    }
     haptic('light');
     await this.send(
       () => hass.callService(call.domain, call.service, { entity_id: entity }),

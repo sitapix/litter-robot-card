@@ -1,4 +1,8 @@
 import {
+  CONFIRM_MS,
+  DOUBLE_TAP_MS,
+} from '@cards/components/status-panel/action-requests';
+import {
   HOLD_MS,
   LitterRobotStatusPanelItem,
 } from '@cards/components/status-panel/status-panel-item';
@@ -58,6 +62,15 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
   const button = (el: LitterRobotStatusPanelItem): HTMLButtonElement =>
     el.shadowRoot!.querySelector('button.action')!;
+
+  /** Taps, and taps again once it is too late to be a double tap. */
+  const confirm = (btn: HTMLButtonElement): void => {
+    btn.click();
+    const later = Date.now() + DOUBLE_TAP_MS;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+    btn.click();
+    clock.mockRestore();
+  };
 
   beforeEach(() => {
     callService = vi.fn().mockResolvedValue(undefined);
@@ -125,7 +138,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
       await report(el, 'ccp');
       expect(btn.querySelector('.action-label')?.textContent).to.equal(
-        'Cycling',
+        'Cleaning',
       );
       await report(el, 'rdy');
       expect(btn.querySelector('.action-label')?.textContent).to.equal(
@@ -175,7 +188,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       expect(btn.hasAttribute('data-primary')).to.be.false;
       expect(btn.querySelector('.spinner')).to.not.be.null;
       expect(btn.querySelector('.action-label')?.textContent).to.equal(
-        'Cycling',
+        'Cleaning',
       );
       expect(
         btn.querySelectorAll('.action-size[aria-hidden="true"] > span'),
@@ -243,9 +256,9 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     ]);
   });
 
-  it('presses the button entity on tap', async () => {
+  it('presses the button entity once confirmed', async () => {
     const el = await mount('button.lr_reset', 'reset');
-    button(el).click();
+    confirm(button(el));
 
     expect(callService.mock.calls[0]!).to.deep.equal([
       'button',
@@ -266,7 +279,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
       }),
     );
     btn.focus();
-    btn.click();
+    confirm(btn);
     btn.click();
     await el.updateComplete;
     expect(callService).toHaveBeenCalledTimes(1);
@@ -292,7 +305,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     vi.advanceTimersByTime(1500);
     await el.updateComplete;
     expect(btn.getAttribute('aria-disabled')).to.equal('false');
-    btn.click();
+    confirm(btn);
     expect(callService).toHaveBeenCalledTimes(2);
   });
 
@@ -300,7 +313,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     callService.mockRejectedValueOnce(new Error('Connection closed'));
     const el = await mount('button.lr_reset', 'reset');
     const btn = button(el);
-    btn.click();
+    confirm(btn);
     await Promise.resolve();
     await el.updateComplete;
     expect(btn.querySelector('.action-label')?.textContent).to.equal(
@@ -314,8 +327,34 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
     expect(callService).toHaveBeenCalledTimes(2);
   });
 
-  it('opens more-info on hold and does not run the action', async () => {
+  it('asks for a second tap, ignores a double tap and gives up after a while', async () => {
     const el = await mount('button.lr_reset', 'reset');
+    const btn = button(el);
+    const label = async () => {
+      await el.updateComplete;
+      return btn.querySelector('.action-label')?.textContent;
+    };
+    vi.useFakeTimers();
+    btn.click();
+    expect(await label()).to.equal('Confirm?');
+    expect(
+      el.shadowRoot!.querySelector('[role="status"]')?.textContent,
+    ).to.equal('Reset robot. Press again to confirm.');
+    vi.advanceTimersByTime(DOUBLE_TAP_MS - 1);
+    btn.click();
+    expect(callService).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(CONFIRM_MS);
+    expect(await label()).to.equal('Reset robot');
+    btn.click();
+    expect(callService).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(DOUBLE_TAP_MS);
+    btn.click();
+    expect(callService).toHaveBeenCalledOnce();
+  });
+
+  it('opens more-info on hold and does not run the action', async () => {
+    const el = await mount('vacuum.lr_box', 'vacuum');
     vi.useFakeTimers();
     const moreInfoEvents: CustomEvent[] = [];
     el.addEventListener('hass-more-info', (ev) =>
@@ -330,7 +369,7 @@ describe('status-panel-item.ts (LitterRobotStatusPanelItem)', () => {
 
     expect(moreInfoEvents).to.have.length(1);
     expect(moreInfoEvents[0]!.detail).to.deep.equal({
-      entityId: 'button.lr_reset',
+      entityId: 'vacuum.lr_box',
     });
     expect(callService).not.toHaveBeenCalled();
 

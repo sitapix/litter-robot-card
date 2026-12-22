@@ -51,6 +51,11 @@ class FakeHost {
     return Promise.resolve(true);
   }
 
+  /** The element is taken off the page, as when its panel closes. */
+  leave(): void {
+    for (const controller of this._controllers) controller.hostDisconnected?.();
+  }
+
   update(): void {
     this._asked = false;
     for (const controller of this._controllers) controller.hostUpdate?.();
@@ -282,5 +287,38 @@ describe('pending-setting.ts', () => {
       brightness: 42,
       color: '#ff8040',
     });
+  });
+
+  it('sends a value still resting when its control leaves the page, once', async () => {
+    globe.set('off');
+    host.leave();
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS);
+    expect(options()).to.deep.equal(['off']);
+
+    // nothing was set, or nothing the robot does not already have
+    host.leave();
+    globe.set('auto');
+    host.leave();
+    await vi.advanceTimersByTimeAsync(TYPING_SETTLES_MS);
+    expect(options()).to.deep.equal(['off']);
+  });
+
+  it('keeps commands in turn as the controls on a line leave the page', async () => {
+    const finish = unanswered();
+    const line = new SettingLine();
+    const mode = pickerOn(host, { line: () => line });
+    const lamp = new FakeHost('select.globe_brightness', 'low', callService);
+    const brightness = pickerOn(lamp, { line: () => line });
+    mode.set('off');
+    mode.flush();
+    mode.set('on');
+    brightness.set('high');
+    host.leave();
+    lamp.leave();
+    await answers();
+    expect(options()).to.deep.equal(['off']);
+    finish();
+    await answers();
+    expect(options()).to.deep.equal(['off', 'on', 'high']);
   });
 });

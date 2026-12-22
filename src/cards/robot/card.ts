@@ -1,6 +1,7 @@
 import '@/cards/components/pet-states/pet-states';
 import '@/cards/components/stats/stats';
 import '@/cards/components/visit-log/activity-panel';
+import '@/cards/components/visit-log/last-visit';
 import '@/cards/components/visit-log/visit-log';
 import { choiceOf } from '@/config/choice';
 import { singleRobot } from '@/config/normalize';
@@ -302,7 +303,18 @@ export class LitterRobotCard extends LocalizedElement {
             }}
           >
             <span class="details-row">
-              <span id="details-label">${heading}</span>
+              <span class="details-words">
+                <span id="details-label">${heading}</span>
+                ${
+                  // opened in the card, the log below says it in full
+                  panel.lastVisit && (sheet || !open)
+                    ? html`<litter-robot-last-visit
+                        .hass=${this._hass}
+                        .pets=${panel.lastVisit}
+                      ></litter-robot-last-visit>`
+                    : nothing
+                }
+              </span>
               ${controlSymbol('chevron', 14)}
             </span>
           </button>

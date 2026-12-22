@@ -1,6 +1,7 @@
 import type { PetReport } from '@/types/types';
 import {
   cyclesFromHistory,
+  lastVisit,
   readActivity,
   visitsFromHistory,
 } from '@delegates/utils/visit-log';
@@ -109,6 +110,56 @@ describe('visit-log.ts', () => {
     ]);
   });
 
+  it('treats a drop after the reset as a correction, not another reset', () => {
+    const times = (...states: [string, number][]) =>
+      visitsFromHistory(
+        { 'sensor.ada_visits': states.map(([s, lu]) => ({ s, lu })) },
+        pets,
+        100_000,
+      ).map(({ time }) => time / 1000);
+    const three: [string, number][] = [
+      ['0', 100],
+      ['1', 200],
+      ['2', 300],
+      ['3', 400],
+    ];
+    // a visit moved to another cat
+    expect(times(...three, ['2', 500])).to.deep.equal([300, 200]);
+    expect(times(...three, ['2', 500], ['3', 600])).to.deep.equal([
+      600, 300, 200,
+    ]);
+    // one empty answer from Whisker, then the count is back
+    expect(times(...three, ['0', 500])).to.deep.equal([]);
+    expect(times(...three, ['0', 500], ['3', 600])).to.deep.equal([
+      400, 300, 200,
+    ]);
+    expect(times(...three, ['0', 500], ['4', 600])).to.deep.equal([
+      600, 400, 300, 200,
+    ]);
+    // yesterday's count, the reset, then a correction
+    expect(
+      times(['5', 100], ['0', 110], ['1', 200], ['2', 300], ['1', 400]),
+    ).to.deep.equal([200]);
+  });
+
+  it('counts a cycle that ends behind a short gap in the readings', () => {
+    const gap = (state: string, seconds: number, end = 'rdy') =>
+      cyclesFromHistory(
+        [
+          { s: 'ccp', lu: 100 },
+          { s: state, lu: 160 },
+          { s: end, lu: 160 + seconds },
+        ],
+        0,
+      );
+    expect(gap('unavailable', 300)).to.deep.equal([460_000]);
+    expect(gap('unknown', 600)).to.deep.equal([760_000]);
+    expect(gap('offline', 105)).to.deep.equal([265_000]);
+    // too long to say, or a fault
+    expect(gap('unavailable', 601)).to.deep.equal([]);
+    expect(gap('unavailable', 60, 'pd')).to.deep.equal([]);
+  });
+
   it('ignores changes before the given start time', () => {
     const visits = visitsFromHistory(
       {
@@ -163,6 +214,21 @@ describe('visit-log.ts', () => {
     ).to.deep.equal([]);
   });
 
+  it('counts an interrupted cycle that finishes before the next reading', () => {
+    const cycles = (...codes: string[]) =>
+      cyclesFromHistory(
+        codes.map((s, i) => ({ s, lu: i * 60 })),
+        0,
+      );
+    expect(cycles('ccp', 'csi', 'rdy')).to.deep.equal([120_000]);
+    expect(cycles('ccp', 'csi', 'ccp', 'csi', 'rdy')).to.deep.equal([240_000]);
+    // the cat stayed, so the robot waited again before it finished
+    expect(cycles('ccp', 'csi', 'cst', 'ccp', 'rdy')).to.deep.equal([240_000]);
+    // no cycle was under way, or a fault followed
+    expect(cycles('rdy', 'csi', 'rdy')).to.deep.equal([]);
+    expect(cycles('ccp', 'csi', 'pd', 'rdy')).to.deep.equal([]);
+  });
+
   it('counts LR3 completion and drawer codes once and LR4 returning straight to idle or full', () => {
     for (const end of ['ccc', 'df1', 'df2', 'dfs', 'rdy']) {
       const states = ['ccp', 'csi', 'ccp', end, 'rdy'].map((s, lu) => ({
@@ -171,7 +237,7 @@ describe('visit-log.ts', () => {
       }));
       expect(cyclesFromHistory(states, 0), end).to.deep.equal([3000]);
     }
-    for (const end of ['sdf', 'pd', 'br', 'otf', 'offline']) {
+    for (const end of ['sdf', 'pd', 'br', 'otf']) {
       const states = ['ccp', end, 'rdy'].map((s, lu) => ({ s, lu }));
       expect(cyclesFromHistory(states, 0), end).to.be.empty;
     }
@@ -213,6 +279,39 @@ describe('visit-log.ts', () => {
         'sensor.bo_visits',
         'sensor.robot_status',
       ],
+    });
+  });
+
+  it('names the household’s latest visit, and falls back to the count', () => {
+    const cats = [
+      { id: 'a', name: 'Ada', visits: 'sensor.a' },
+      { id: 'b', name: 'Bo', visits: 'sensor.b' },
+    ];
+    const states = (a: string, b: string) =>
+      ({
+        'sensor.a': { state: a },
+        'sensor.b': { state: b },
+      }) as unknown as HomeAssistant['states'];
+    const read = [
+      { kind: 'visit' as const, petIndex: 1, time: 9 },
+      { kind: 'visit' as const, petIndex: 0, time: 5 },
+    ];
+    expect(lastVisit(cats, states('1', '1'), read, false)).to.deep.equal({
+      kind: 'visit',
+      pet: cats[1],
+      time: 9,
+    });
+    expect(lastVisit(cats, states('0', '0'), undefined, false)).to.deep.equal({
+      kind: 'none',
+    });
+    // a missing counter is no evidence of no visits
+    expect(lastVisit(cats, states('0', 'unavailable'), undefined, false)).to.be
+      .undefined;
+    // still being read, then failed
+    expect(lastVisit(cats, states('2', '1'), undefined, false)).to.be.undefined;
+    expect(lastVisit(cats, states('2', '1'), undefined, true)).to.deep.equal({
+      kind: 'count',
+      count: 3,
     });
   });
 });

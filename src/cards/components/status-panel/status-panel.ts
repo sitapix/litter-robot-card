@@ -17,12 +17,16 @@ export class LitterRobotStatusPanel extends HassElement {
   /** The robot's entities: the litter box, the drawer's reset, and its status. */
   @property({ attribute: false })
   duty: Partial<
-    Pick<DutyReport, 'litter_box' | 'reset_waste_drawer' | 'status' | 'online'>
+    Pick<
+      DutyReport,
+      'litter_box' | 'reset_waste_drawer' | 'waste_drawer' | 'status' | 'online'
+    >
   > = {};
 
   protected override get watched() {
-    const { litter_box, reset_waste_drawer, status, online } = this.duty;
-    return [litter_box, reset_waste_drawer, status, online];
+    const { litter_box, reset_waste_drawer, waste_drawer, status, online } =
+      this.duty;
+    return [litter_box, reset_waste_drawer, waste_drawer, status, online];
   }
 
   override render(): TemplateResult {

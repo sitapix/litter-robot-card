@@ -211,8 +211,8 @@ describe('recorder-read.ts', () => {
       ]);
     });
 
-    it('reads again only when a clean cycle finishes', async () => {
-      const { host } = show(house({ 'sensor.status': 'offline' }), {
+    it('reads again only when a clean cycle finishes, or may have', async () => {
+      const { host } = show(house({ 'sensor.status': 'p' }), {
         pets,
         statuses: ['sensor.status'],
       });
@@ -221,7 +221,7 @@ describe('recorder-read.ts', () => {
         await vi.advanceTimersByTimeAsync(150);
       };
 
-      // coming back online settles the robot, but no cycle finished
+      // a pause that ends settles the robot, but no cycle finished
       await report('rdy');
       expect(callWS).toHaveBeenCalledTimes(1);
 
@@ -230,6 +230,17 @@ describe('recorder-read.ts', () => {
       expect(callWS).toHaveBeenCalledTimes(1);
       await report('rdy');
       expect(callWS).toHaveBeenCalledTimes(2);
+
+      // one may have finished behind an interruption or a gap
+      let reads = 2;
+      for (const was of ['csi', 'offline', 'unavailable']) {
+        await vi.advanceTimersByTimeAsync(10_000);
+        reads = callWS.mock.calls.length;
+        await report(was);
+        expect(callWS, was).toHaveBeenCalledTimes(reads);
+        await report('rdy');
+        expect(callWS, was).toHaveBeenCalledTimes(reads + 1);
+      }
     });
 
     it('reads the new day when the day turns on a dashboard left open', async () => {

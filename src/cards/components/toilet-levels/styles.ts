@@ -37,6 +37,10 @@ export const gaugeStyles = css`
   .meter[data-severity='error'] {
     --level-color: var(--_lr-error);
   }
+  /* the last level of a robot that is out of reach */
+  .meter[data-severity='stale'] {
+    --level-color: var(--_lr-label-tertiary);
+  }
 
   .cue {
     align-self: flex-start;
@@ -315,6 +319,10 @@ export const gaugeStyles = css`
   .meter:has(.cue) .pct {
     color: var(--level-color);
     font-weight: var(--_lr-weight-semibold);
+  }
+
+  .meter[data-severity='stale'] .pct {
+    color: var(--_lr-label-secondary);
   }
 
   /* A tank stays visible with no reading. Only an empty rail disappears. */

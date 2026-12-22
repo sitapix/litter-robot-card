@@ -68,9 +68,11 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Activity panel** — Today’s visits and completed cycles, the household’s pets and any selected graphs and stats. By default the full card expands in place on desktop and opens a full-screen sheet on phones.
 
+- **Last visit** (`lastVisit()`) — The household’s latest visit today, shown on the closed activity row. It belongs to the household because a visit counter does not say which robot was used.
+
 - **Status line** (`statusLine()`), **chip** — The readings under the title. Each chip gets its own line. Alerts precede the robot’s status, then the hopper and cleaning reminder follow it. For example, **Refill LitterHopper** sits below **Ready** on both layouts.
 
-- **Level reading** (`levelReading()`) — What a level gauge says: whether the level is reported, how full to draw it, its severity, its cue (`low`, `full`, …), whether it carries a warning or fault sign, and its caption.
+- **Level reading** (`levelReading()`) — What a level gauge says: whether the level is reported, how full to draw it, its severity, its cue (`low`, `full`, …), whether it is the last level of a robot out of reach (`stale`), whether it carries a warning or fault sign, and its caption.
 
 - **Device controls** (`deviceControls()`) — The settings a robot offers, grouped as its controls panel lists them, with the action buttons first while the card's face hides them; nothing when it offers none, so there is nothing to open.
 
@@ -86,6 +88,6 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Setting line** (`SettingLine`) — Settings that reach one device one command at a time (the night light and its mode). While one is sending, the others wait.
 
-- **Action reading** (`actionReading()`) — What an action button says and does: its words and sign, whether it is busy or locked, whether it is the main button, and the service a tap calls. Worked out from the robot's status and the button's own request.
+- **Action reading** (`actionReading()`) — What an action button says and does: its words and sign, whether it is busy or locked, whether a tap has to be confirmed by a second, whether it is the main button, and the service a tap calls. Worked out from the robot's status and the button's own request.
 
-- **Sent request** (`SentRequest`) — An action button's request (start a cycle, reset the drawer) goes from sending to sent or failed. The robot face keeps one per action in `ActionRequests` so closing the menu leaves the request in place.
+- **Sent request** (`SentRequest`) — An action button's request (start a cycle, reset the drawer) goes from sending to sent or failed, after a second tap where the action asks for one. The robot face keeps one per action in `ActionRequests` so closing the menu leaves the request in place.

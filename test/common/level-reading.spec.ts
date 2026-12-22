@@ -21,15 +21,15 @@ describe('level-reading.ts', () => {
         .and.not.have.property('sign');
     });
 
-    it('is ok below 50%, a warning up to 79% and an error from 80%, however far above', () => {
+    it('is ok below 80%, a warning until it is full and an error from there', () => {
       expect(
-        [0, 49, 50, 79, 80, 100, 150].map((n) => waste(n).severity),
+        [0, 50, 79.9, 80, 99, 100, 150].map((n) => waste(n).severity),
       ).to.deep.equal([
         'ok',
         'ok',
+        'ok',
         'warning',
         'warning',
-        'error',
         'error',
         'error',
       ]);
@@ -37,7 +37,7 @@ describe('level-reading.ts', () => {
 
     it('signs how near full it is, and ends in an octagon once full', () => {
       expect(waste(10)).to.include({ cue: '' }).and.not.have.property('sign');
-      expect(waste(60)).to.include({ cue: 'Filling up', sign: 'warning' });
+      expect(waste(60)).to.include({ cue: '' }).and.not.have.property('sign');
       expect(waste(90)).to.include({ cue: 'Almost full', sign: 'warning' });
       expect(waste(100)).to.include({ cue: 'Full', sign: 'fault' });
     });
@@ -66,15 +66,13 @@ describe('level-reading.ts', () => {
       }
     });
 
-    it('names its state, both on the sign and after the number', () => {
+    it('names its state after the number, and signs it once it needs a refill', () => {
       expect(litter(100))
         .to.include({ cue: '', caption: '' })
         .and.not.have.property('sign');
-      expect(litter(40)).to.include({
-        cue: 'Low',
-        caption: 'Low',
-        sign: 'warning',
-      });
+      expect(litter(40))
+        .to.include({ cue: 'Low', caption: 'Low' })
+        .and.not.have.property('sign');
       expect(litter(5)).to.include({ cue: 'Refill', sign: 'warning' });
       expect(litter(0)).to.include({ cue: 'Empty', sign: 'fault' });
     });
@@ -83,6 +81,7 @@ describe('level-reading.ts', () => {
       expect(litter(100, 'overfill')).to.include({
         cue: 'Overfilled',
         severity: 'caution',
+        sign: 'warning',
       });
       expect(litter(40, 'OPTIMAL')).to.include({ cue: '', severity: 'ok' });
       expect(litter(80, 'low').cue).to.equal('Low');
@@ -117,6 +116,17 @@ describe('level-reading.ts', () => {
     });
   });
 
+  it('keeps the last level of a robot out of reach, without judging it', () => {
+    const old = (kind: 'litter' | 'waste', n: number | string) =>
+      levelReading(kind, level(n, '%'), { stale: true });
+    for (const reading of [old('waste', 100), old('litter', 5)]) {
+      expect(reading.severity).to.equal('stale');
+      expect(reading).to.not.have.property('sign');
+    }
+    expect(old('waste', 24)).to.include({ severity: 'stale', fill: 24 });
+    expect(old('waste', 'unavailable').severity).to.equal('ok');
+  });
+
   it('fills the rail to the nearest real level', () => {
     expect(litter(42).fill).to.equal(42);
     expect(litter(150).fill).to.equal(100);
@@ -128,7 +138,7 @@ describe('level-reading.ts', () => {
       levelReading('waste', level(n, '%'), { tanks: true }).caption;
     expect([46, 60, 91, 100].map(tank)).to.deep.equal([
       '',
-      'Filling up',
+      '',
       'Almost full',
       'Full',
     ]);

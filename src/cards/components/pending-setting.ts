@@ -57,6 +57,9 @@ interface OnLine {
  * them is on its way, the other waits for its answer, its control disabled.
  */
 export class SettingLine {
+  /** The last command sent on the line, answered or not. */
+  answer: Promise<unknown> = Promise.resolve();
+
   /** Each setting on the line, and the element that draws it. */
   private readonly _settings = new Map<OnLine, ReactiveControllerHost>();
 
@@ -101,7 +104,8 @@ export class SettingLine {
  * command's answer, the latest one winning. A sent value stays on show until
  * the robot reports the entity anew or the hold runs out, and is dropped if
  * the command fails. An answer for an entity the control no longer shows is
- * ignored. Callers say only what to send.
+ * ignored. A control taken off the page sends what it still held. Callers say
+ * only what to send.
  */
 export class PendingSetting<T> implements ReactiveController {
   private readonly _request: SentRequest;
@@ -114,6 +118,8 @@ export class PendingSetting<T> implements ReactiveController {
   private _entity?: string;
   private _state: HassEntity | undefined;
   private _line: SettingLine | undefined;
+  /** The last command sent for the setting, answered or not. */
+  private _answer: Promise<unknown> = Promise.resolve();
 
   /**
    * @param {SettingHost} _host - The element the setting is drawn in
@@ -195,6 +201,7 @@ export class PendingSetting<T> implements ReactiveController {
   }
 
   hostDisconnected(): void {
+    this._sendHeld();
     this._forget();
     this._line?.leave(this);
     this._line = undefined;
@@ -213,38 +220,75 @@ export class PendingSetting<T> implements ReactiveController {
     }
     this._waiting = undefined;
     const entity = this._options.entity();
-    const state = this._host.hass?.states?.[entity];
-    if (
-      !state ||
-      state.state === UNAVAILABLE ||
-      value === this._over(this._options.reported(state), this._sent)
-    ) {
+    if (!this._isNews(value, entity)) {
       // the robot is away, or already has this value: show its real state
       this._host.requestUpdate();
       return;
     }
     this._sent =
       this._sent === undefined ? value : this._merge(this._sent, value);
-    const answered = this._request.send(
-      () => this._options.send(value, entity),
-      {
-        holdMs: SENT_HOLD_MS,
-        current: () => this._options.entity() === entity,
-        settled: (failed) => {
-          if (!failed) return;
-          if (this._options.failureHaptic) haptic('failure');
-          this._sent = undefined;
-        },
-        released: () => {
-          this._sent = undefined;
-        },
+    const answered = this._request.send(() => this._send(value, entity), {
+      holdMs: SENT_HOLD_MS,
+      current: () => this._options.entity() === entity,
+      settled: (failed) => {
+        if (!failed) return;
+        if (this._options.failureHaptic) haptic('failure');
+        this._sent = undefined;
       },
-    );
+      released: () => {
+        this._sent = undefined;
+      },
+    });
     this._line?.moved();
     await answered;
     this._line?.moved();
     // a value set while this one was on its way follows it
     await this._next();
+  }
+
+  /** Whether the robot can be reached and has yet to be asked for a value. */
+  private _isNews(value: T, entity: string): boolean {
+    const state = this._host.hass?.states?.[entity];
+    return (
+      !!state &&
+      state.state !== UNAVAILABLE &&
+      value !== this._over(this._options.reported(state), this._sent)
+    );
+  }
+
+  /** Sends a command, and keeps its answer for whatever has to follow it. */
+  private _send(value: T, entity: string): Promise<unknown> {
+    const answer = this._options.send(value, entity);
+    this._follow(answer);
+    return answer;
+  }
+
+  private _follow(answer: Promise<unknown>): void {
+    const settled = Promise.resolve(answer).catch(() => {});
+    this._answer = settled;
+    if (this._line) this._line.answer = settled;
+  }
+
+  /**
+   * Sends a value still resting or waiting as the control leaves the page:
+   * closing the panel must not lose what was just set. It follows any command
+   * on its way. Nothing is left to draw a failure on: Home Assistant shows its
+   * own message for a call that fails.
+   */
+  private _sendHeld(): void {
+    const value = this._waiting;
+    const entity = this._entity;
+    if (
+      value === undefined ||
+      entity === undefined ||
+      entity !== this._options.entity() ||
+      !this._isNews(value, entity)
+    )
+      return;
+    const before = Promise.all([this._answer, this._line?.answer]);
+    this._follow(
+      before.then(() => this._options.send(value, entity)).catch(() => {}),
+    );
   }
 
   /** Drops what was set and sent; an answer still on its way is ignored. */

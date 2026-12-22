@@ -72,21 +72,22 @@ describe('litterrobot-status.ts', () => {
       needsAttention(litterRobotStatusPresentation(code).severity);
 
     it('is true for warnings and faults', () => {
-      for (const code of ['df1', 'dfs', 'p', 'pd', 'br', 'csf', 'dhf']) {
+      for (const code of [
+        'df1',
+        'dfs',
+        'p',
+        'pd',
+        'br',
+        'csf',
+        'dhf',
+        'offline',
+      ]) {
         expect(asks(code), code).to.be.true;
       }
     });
 
     it('is false when the robot is ready, busy, off or unknown', () => {
-      for (const code of [
-        'rdy',
-        'ccp',
-        'cd',
-        'off',
-        'offline',
-        '',
-        undefined,
-      ]) {
+      for (const code of ['rdy', 'ccp', 'cd', 'off', '', undefined]) {
         expect(asks(code), String(code)).to.be.false;
       }
     });

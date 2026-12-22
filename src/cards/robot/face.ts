@@ -321,6 +321,7 @@ export class RobotFace {
       .hass=${this._hass}
       .duty=${duty}
       .wasteCueSaid=${line.wasteCueSaid}
+      .stale=${line.stale}
       .tanks=${view.tanks}
       .layout=${view.levels}
     ></litter-robot-levels>`;

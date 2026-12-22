@@ -37,6 +37,10 @@ export class LitterRobotGauge extends HassElement {
   @property({ attribute: false })
   cueSaid = false;
 
+  /** Set while the robot is out of reach: the level is the last it reported. */
+  @property({ attribute: false })
+  stale = false;
+
   /**
    * The litter state sensor, on a robot whose integration publishes one. Its
    * word (overfill, optimal, low, refill, empty) replaces the card's guess.
@@ -68,6 +72,7 @@ export class LitterRobotGauge extends HassElement {
         word: this.stateOf(this.stateEntity)?.state,
         tanks,
         cueSaid: this.cueSaid,
+        stale: this.stale,
       },
     );
     // the sign's words are read out with it, unless they are written beside it

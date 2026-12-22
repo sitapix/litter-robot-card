@@ -131,6 +131,12 @@ export const statusPanelItemStyles = css`
     color: var(--_lr-primary-label, var(--_lr-on-prominent));
     font-weight: var(--_lr-weight-semibold);
   }
+  /* waiting for the tap that confirms it */
+  .action[data-phase='confirm'] {
+    --_lr-surface: var(--_lr-fill);
+    color: var(--_lr-warning);
+    font-weight: var(--_lr-weight-semibold);
+  }
   .action[aria-disabled='true'] {
     color: var(--_lr-label-secondary);
     --_lr-surface: var(--_lr-disabled-fill);

@@ -55,6 +55,9 @@ export const detailsStyles = css`
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
+  .details-words {
+    display: grid;
+  }
   .details-row svg {
     flex: none;
   }

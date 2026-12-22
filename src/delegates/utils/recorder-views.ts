@@ -3,13 +3,11 @@ import type { HistoryLength } from '@common/day';
 import { calendarDay, startOfDay } from '@common/day';
 import { stateIn } from '@common/duty-entities';
 import { recorderTimeZone } from '@common/frontend-hass';
-import {
-  isLitterRobotCleaning,
-  isLitterRobotSettled,
-} from '@common/litterrobot-status';
+import { isLitterRobotSettled } from '@common/litterrobot-status';
 import { type PetTrend, readPetTrend } from '@delegates/utils/pet-trend';
 import {
   type Activity,
+  mayFinishCycle,
   readActivity,
   visitSensors,
 } from '@delegates/utils/visit-log';
@@ -136,11 +134,11 @@ export const ACTIVITY_TODAY: RecorderView<
       visitSensors(pets).some(
         (id) => stateIn(before.states, id) !== stateIn(after.states, id),
       ) ||
-      // a robot that cleaned and has settled finished a cycle; settling from
-      // anything else (a pause, coming back online) adds no row
+      // a robot that settles from a cycle finished it, and one back from an
+      // interruption or a gap may have; settling from a pause adds no row
       statuses.some(
         (status) =>
-          isLitterRobotCleaning(stateIn(before.states, status)) &&
+          mayFinishCycle(stateIn(before.states, status)) &&
           isLitterRobotSettled(stateIn(after.states, status)),
       ),
     settleMs: 150,

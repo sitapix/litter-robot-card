@@ -65,6 +65,9 @@ interface StatusDescriptor extends LitterRobotStatusPresentation {
   /** The globe is turning in a clean cycle */
   turning?: true;
 
+  /** A clean cycle is interrupted, and the robot carries on with it by itself */
+  resumes?: true;
+
   /** Idle in a way a sleep window explains: inside one, the robot is asleep */
   sleeps?: true;
 
@@ -188,6 +191,7 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
     icon: 'mdi:motion-sensor-off',
     severity: 'warning',
     catSensor: true,
+    resumes: true,
     plain: 'status.interrupted',
     advice: 'advice.interrupted',
   },
@@ -205,7 +209,7 @@ const STATUS_TABLE: Record<string, StatusDescriptor> = {
   off: { icon: 'mdi:power-standby', severity: 'none', noCycle: true },
   offline: {
     icon: 'mdi:cloud-off-outline',
-    severity: 'none',
+    severity: 'warning',
     sign: 'offline',
     noCycle: true,
     unreachable: true,
@@ -265,6 +269,15 @@ export const litterRobotStatusPresentation = (
 export const isLitterRobotDrawerStatus = (rawState: RawState): boolean =>
   !!describe(rawState).drawerFull;
 
+/**
+ * @param rawState - `sensor.status_code` state string from HA
+ * @returns true while the status itself reports a drawer that is full or nearly so
+ */
+export const isLitterRobotDrawerDue = (rawState: RawState): boolean => {
+  const status = describe(rawState);
+  return !!status.drawerFull || !!status.countdown;
+};
+
 /** Every wording an action button can take while a cycle is under way. */
 export const litterRobotCycleLabels = (): string[] =>
   Object.values(STATUS_TABLE).flatMap(({ cycle }) =>
@@ -295,6 +308,13 @@ export const isLitterRobotWaitingToCycle = (rawState: RawState): boolean =>
  */
 export const isLitterRobotCleaning = (rawState: RawState): boolean =>
   !!describe(rawState).turning;
+
+/**
+ * @param rawState - `sensor.status_code` state string from HA
+ * @returns true while a clean cycle is interrupted and will go on by itself
+ */
+export const isLitterRobotResuming = (rawState: RawState): boolean =>
+  !!describe(rawState).resumes;
 
 /**
  * @param rawState - `sensor.status_code` state string from HA

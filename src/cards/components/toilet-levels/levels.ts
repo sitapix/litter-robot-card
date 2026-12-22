@@ -84,6 +84,10 @@ export class LitterRobotLevels extends HassElement {
   @property({ attribute: false })
   wasteCueSaid = false;
 
+  /** Set while the robot is out of reach: the levels are the last it reported. */
+  @property({ attribute: false })
+  stale = false;
+
   /** Draw the levels as a globe and a bin. */
   @property({ type: Boolean, reflect: true })
   tanks = false;
@@ -110,6 +114,7 @@ export class LitterRobotLevels extends HassElement {
         .entity=${entity}
         .stateEntity=${kind === 'litter' ? this.duty?.litter_state : null}
         .cueSaid=${kind === 'waste' && this.wasteCueSaid}
+        .stale=${this.stale}
       ></litter-robot-gauge>`;
 
     // a Litter-Robot 3 has no litter sensor: its one gauge takes the whole row

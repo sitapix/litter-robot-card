@@ -23,7 +23,8 @@ export const HOLD_MS = 500;
 const HOLD_SLOP = 10;
 
 /**
- * One action button: tap runs the action, hold opens the entity's more-info
+ * One action button: tap runs the action, or asks for a second tap where the
+ * reading says to confirm it. Hold opens the entity's more-info
  * dialog. What it shows and whether a tap runs is `actionReading`'s to say;
  * the button shows its robot's request and times the hold. Long presses do not fire
  * `contextmenu` in every webview, so the hold is timed from the pointer

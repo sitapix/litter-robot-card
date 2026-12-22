@@ -53,7 +53,7 @@ describe('gauge.ts', () => {
     row.kind = 'waste';
     setGaugeState(row, 'sensor.waste', {
       entity_id: 'sensor.waste',
-      state: '60',
+      state: '85',
       attributes: {},
       last_changed: '1970-01-01T00:00:00.000Z',
       last_updated: '1970-01-01T00:00:00.000Z',
@@ -68,7 +68,7 @@ describe('gauge.ts', () => {
     expect(el.querySelector('.bar.waste')).to.exist;
     expect(el.querySelector('.cue [data-symbol="warning"]')).to.exist;
     expect(el.querySelector('.cue')?.getAttribute('aria-label')).to.equal(
-      'Filling up',
+      'Almost full',
     );
   });
 
@@ -126,7 +126,7 @@ describe('gauge.ts', () => {
     row.remove();
   });
 
-  it('rounds the percentage but keeps the exact fill and warning', async () => {
+  it('rounds the percentage but fills and warns by the exact level', async () => {
     const row = new LitterRobotGauge();
     row.kind = 'waste';
     setGaugeState(row, 'sensor.waste', {
@@ -141,7 +141,7 @@ describe('gauge.ts', () => {
     expect(
       el.querySelector<HTMLElement>('.bar')?.style.getPropertyValue('--fill'),
     ).to.equal('79.6%');
-    expect(el.getAttribute('data-severity')).to.equal('warning');
+    expect(el.getAttribute('data-severity')).to.equal('ok');
   });
 
   it('draws tanks only when the card asks for them', async () => {
@@ -208,7 +208,7 @@ describe('gauge.ts', () => {
     };
     const tanks = true;
     expect(await caption('46', tanks)).to.deep.equal(['', null]);
-    expect(await caption('60', tanks)).to.deep.equal(['Filling up', 'true']);
+    expect(await caption('60', tanks)).to.deep.equal(['', null]);
     // the words are there to read, so the sign beside them is not read again
     expect(await caption('91', tanks)).to.deep.equal(['Almost full', 'true']);
     expect(await caption('100', tanks)).to.deep.equal(['Full', 'true']);

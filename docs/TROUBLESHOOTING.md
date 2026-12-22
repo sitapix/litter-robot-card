@@ -15,7 +15,7 @@ If the problem started after an update through Marketplace or HACS, download the
 
 ## Robot offline
 
-For an offline [status](FEATURES.md#robot-status), check the robot’s power and Wi-Fi. If Whisker reports a time, **Last seen** tells you when the robot last checked in. The gauges can still show earlier readings while the action buttons are disabled.
+For an offline [status](FEATURES.md#robot-status), check the robot’s power and Wi-Fi. If Whisker reports a time, **Last seen** tells you when the robot last checked in. The gauges turn grey and keep the last readings while the action buttons are disabled.
 
 ## Model compatibility
 

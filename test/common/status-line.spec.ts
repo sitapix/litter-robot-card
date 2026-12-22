@@ -254,7 +254,13 @@ describe('status-line.ts', () => {
       expect(kinds(offline.chips)).to.deep.equal(['offline']);
       const [chipped] = offline.chips;
       expect(chipped).to.include({ entity: 'binary_sensor.online' });
-      expect(chipped!.sign).to.deep.equal({ symbol: 'offline' });
+      expect(chipped!.sign).to.deep.equal({
+        symbol: 'offline',
+        severity: 'warning',
+      });
+      expect(chipped!.attention).to.be.true;
+      expect(offline.stale).to.be.true;
+      expect(line({ 'sensor.status': 'rdy' }).stale).to.be.false;
       expect(chipped!.advice?.text).to.contain('Wi\u2011Fi');
       expect(chipped!.words).to.equal('Offline');
       expect(chipped!.detail?.time.toISOString()).to.equal(

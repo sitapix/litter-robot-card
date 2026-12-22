@@ -95,6 +95,10 @@ export const chipStyles = css`
   .chip-detail {
     font-size: var(--_lr-type-footnote);
   }
+  .chip.attention > .chip-detail {
+    color: var(--_lr-label-secondary);
+    font-weight: var(--_lr-weight-regular);
+  }
 
   /* The countdown sits under the warning, aligned with its words. */
   .chip-label .chip-detail {
