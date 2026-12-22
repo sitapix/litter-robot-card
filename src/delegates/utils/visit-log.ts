@@ -1,5 +1,4 @@
 import type { PetReport } from '@/types/types';
-import { stateIn } from '@common/duty-entities';
 import {
   isLitterRobotCleaning,
   isLitterRobotReachable,
@@ -226,41 +225,4 @@ export const readActivity = async (
     ),
   );
   return [...visits, ...cycles].sort((a, b) => b.time - a.time);
-};
-
-/** What the activity row says of the household's visits today. */
-export type LastVisit =
-  | { kind: 'visit'; pet: PetReport; time: number }
-  /** Counted, but the recorder has no time for it */
-  | { kind: 'count'; count: number }
-  | { kind: 'none' };
-
-/**
- * The household's latest visit today. The counters say whether there was one,
- * and the recorder says whose it was and when.
- * @param {readonly PetReport[]} pets - The household's pets
- * @param {HomeAssistant['states']} states - The current states
- * @param {readonly Activity[] | undefined} activity - Today's visits, most recent first, once read
- * @param {boolean} failed - Whether that read failed
- * @returns {LastVisit | undefined} The visit; nothing while it is being read or a counter is missing
- */
-export const lastVisit = (
-  pets: readonly PetReport[],
-  states: HomeAssistant['states'],
-  activity: readonly Activity[] | undefined,
-  failed: boolean,
-): LastVisit | undefined => {
-  const counts = visitSensors(pets).map((id) =>
-    Number.parseInt(stateIn(states, id) ?? '', 10),
-  );
-  const known = counts.filter(Number.isFinite);
-  const count = known.reduce((total, n) => total + n, 0);
-  if (!count)
-    return known.length && known.length === counts.length
-      ? { kind: 'none' }
-      : undefined;
-  const latest = activity?.find((entry) => entry.kind === 'visit');
-  const pet = latest && pets[latest.petIndex];
-  if (pet) return { kind: 'visit', pet, time: latest.time };
-  return activity || failed ? { kind: 'count', count } : undefined;
 };

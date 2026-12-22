@@ -1,7 +1,6 @@
 import type { PetReport } from '@/types/types';
 import {
   cyclesFromHistory,
-  lastVisit,
   readActivity,
   visitsFromHistory,
 } from '@delegates/utils/visit-log';
@@ -279,39 +278,6 @@ describe('visit-log.ts', () => {
         'sensor.bo_visits',
         'sensor.robot_status',
       ],
-    });
-  });
-
-  it('names the household’s latest visit, and falls back to the count', () => {
-    const cats = [
-      { id: 'a', name: 'Ada', visits: 'sensor.a' },
-      { id: 'b', name: 'Bo', visits: 'sensor.b' },
-    ];
-    const states = (a: string, b: string) =>
-      ({
-        'sensor.a': { state: a },
-        'sensor.b': { state: b },
-      }) as unknown as HomeAssistant['states'];
-    const read = [
-      { kind: 'visit' as const, petIndex: 1, time: 9 },
-      { kind: 'visit' as const, petIndex: 0, time: 5 },
-    ];
-    expect(lastVisit(cats, states('1', '1'), read, false)).to.deep.equal({
-      kind: 'visit',
-      pet: cats[1],
-      time: 9,
-    });
-    expect(lastVisit(cats, states('0', '0'), undefined, false)).to.deep.equal({
-      kind: 'none',
-    });
-    // a missing counter is no evidence of no visits
-    expect(lastVisit(cats, states('0', 'unavailable'), undefined, false)).to.be
-      .undefined;
-    // still being read, then failed
-    expect(lastVisit(cats, states('2', '1'), undefined, false)).to.be.undefined;
-    expect(lastVisit(cats, states('2', '1'), undefined, true)).to.deep.equal({
-      kind: 'count',
-      count: 3,
     });
   });
 });

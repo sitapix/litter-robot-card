@@ -39,7 +39,6 @@ describe('activityReading', () => {
     });
     expect(panel.pets!.list.map((pet) => pet.name)).toEqual(['Ada', 'Bo']);
     expect(panel.log!.pets).toBe(panel.pets!.list);
-    expect(panel.lastVisit).toBe(panel.pets!.list);
   });
 
   it.each([single, both])('follows the screen by default for %o', (config) => {
@@ -80,7 +79,6 @@ describe('activityReading', () => {
     const quiet = reading({ ...single, show_activity: false })!;
     expect(quiet.heading).toBe('card.details');
     expect(quiet.log).toBeUndefined();
-    expect(quiet.lastVisit).toBeUndefined();
     expect(quiet.pets!.showLast).toBe(true);
   });
 

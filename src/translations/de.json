@@ -297,8 +297,6 @@
   "editor.stats.next_filter_replacement": "Nächster Filterwechsel",
   "stats.next_filter_replacement": "Filterwechsel",
   "card.activity_only": "Aktivität",
-  "card.last_visit": "Letzter Besuch: {name}, {time}",
-  "card.no_visits": "Heute noch keine Besuche",
   "log.one_cycle": "1 Reinigungszyklus",
   "log.cycles": "{count} Reinigungszyklen",
   "log.loading": "Aktivität wird geladen…"

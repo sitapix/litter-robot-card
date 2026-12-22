@@ -68,8 +68,6 @@ The words this codebase uses for its domain and for its main modules. Use them a
 
 - **Activity panel** — Today’s visits and completed cycles, the household’s pets and any selected graphs and stats. By default the full card expands in place on desktop and opens a full-screen sheet on phones.
 
-- **Last visit** (`lastVisit()`) — The household’s latest visit today, shown on the closed activity row. It belongs to the household because a visit counter does not say which robot was used.
-
 - **Status line** (`statusLine()`), **chip** — The readings under the title. Each chip gets its own line. Alerts precede the robot’s status, then the hopper and cleaning reminder follow it. For example, **Refill LitterHopper** sits below **Ready** on both layouts.
 
 - **Level reading** (`levelReading()`) — What a level gauge says: whether the level is reported, how full to draw it, its severity, its cue (`low`, `full`, …), whether it is the last level of a robot out of reach (`stale`), whether it carries a warning or fault sign, and its caption.

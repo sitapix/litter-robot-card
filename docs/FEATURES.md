@@ -79,7 +79,7 @@ On Full, the panel’s heading tells you what’s inside.
 
 An empty panel has no heading. [Hiding pets](configuration/LAYOUT.md#hide-pets) can leave **Activity** with just this robot’s completed cycles.
 
-Tap the heading to expand the card on desktop or open a full-screen sheet on phones. [Choose how the panel opens](configuration/OPTIONS.md#details) to use the same behavior on every screen. While closed, the row shows the latest visit today, or that there have been none. While open, **Today’s Activity** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
+Tap the heading to expand the card on desktop or open a full-screen sheet on phones. [Choose how the panel opens](configuration/OPTIONS.md#details) to use the same behavior on every screen. While open, **Today’s Activity** reads Home Assistant’s history from midnight in its time zone and shows the newest events first.
 
 [Explore the open panel in the demo](demo/index.html#tab=details&details=expanded&stats=total_cycles). Turn off **Show today’s activity**. The heading changes to **Details**. Each cat’s row can still show the time of its last visit today once Home Assistant records it.
 

@@ -297,8 +297,6 @@
   "editor.stats.next_filter_replacement": "Volgende filtervervanging",
   "stats.next_filter_replacement": "Filter vervangen",
   "card.activity_only": "Activiteit",
-  "card.last_visit": "Laatste bezoek: {name}, {time}",
-  "card.no_visits": "Vandaag nog geen bezoeken",
   "log.one_cycle": "1 cyclus",
   "log.cycles": "{count} cycli",
   "log.loading": "Activiteit laden…"
