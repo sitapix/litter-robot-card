@@ -324,14 +324,22 @@ describe('status-line.ts', () => {
       expect(status!.advice?.helpUrl).to.contain('litter-robot-4-drawer-full');
     });
 
-    it('asks to mark the drawer empty when the robot offers that action', () => {
-      const [status] = statusLine(
-        { ...duty, reset_waste_drawer: 'button.drawer' },
-        house({ 'sensor.status': 'dfs' }),
-      ).chips;
-      expect(status?.advice?.text).to.equal(
-        'Empty the waste drawer, then mark it empty.',
-      );
+    it('asks to mark a full drawer empty only when the card offers the action', () => {
+      const robot = { ...duty, reset_waste_drawer: 'button.drawer' };
+      const lr3 = {
+        ...robot,
+        model: 'Litter-Robot 3',
+        serial_number: 'LR3-123',
+      };
+      for (const code of ['dfs', 'sdf']) {
+        const home = house({ 'sensor.status': code });
+        expect(statusLine(robot, home).chips[0]?.advice?.text).toBe(
+          'Empty the waste drawer.',
+        );
+        expect(statusLine(lr3, home).chips[0]?.advice?.text).toBe(
+          'Empty the waste drawer, then mark it empty.',
+        );
+      }
     });
 
     it('opens the hopper connection if the status entity has no reading', () => {

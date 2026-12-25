@@ -1,5 +1,6 @@
 import { choiceOf, switchOf } from '@/config/choice';
 import type { DutyReport } from '@/types/types';
+import { actionEntity } from '@common/action-reading';
 import { entityIn, stateIn } from '@common/duty-entities';
 import {
   formatTime,
@@ -355,7 +356,8 @@ export const statusLine = (
   }
   const advice = covered
     ? undefined
-    : isLitterRobotDrawerStatus(status) && !duty.reset_waste_drawer
+    : isLitterRobotDrawerStatus(status) &&
+        !actionEntity('reset_waste_drawer', duty)
       ? localize('advice.empty_drawer')
       : litterRobotAdvice(status);
   if (robot && advice) {

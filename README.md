@@ -108,7 +108,7 @@ device_id: YOUR_DEVICE_ID
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Check the next cycle or a fault              | Read the [status](docs/FEATURES.md#robot-status) under the robot’s name. Look below it for [LitterHopper warnings](docs/FEATURES.md#litterhopper-chip). |
 | Clean the globe                              | Tap **Start cycle**.                                                                                                                                    |
-| Update the drawer reading                    | Empty the drawer, then tap **Mark drawer empty** on an LR3 or LR5. The LR4 checks during a cycle.                                                       |
+| Update the drawer reading                    | On an LR3, tap **Mark drawer empty** after emptying the drawer. The LR4, LR5 and LR5 Pro check the drawer during each clean cycle.                      |
 | Change the cycle delay, lights or panel lock | Open **⋯ → [Device controls](docs/configuration/INTERACTIONS.md#device-controls)**.                                                                     |
 | Check today’s visits and completed cycles    | Open **Activity & details** for today’s events, seven-day trends and any [stats](docs/configuration/STATS.md) you choose.                               |
 

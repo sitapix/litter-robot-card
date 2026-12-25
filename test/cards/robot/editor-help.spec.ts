@@ -60,18 +60,21 @@ describe('robot editor field help', () => {
     expect(hint('artwork')).to.be.undefined;
   });
 
-  it('lists the selected robot’s registered buttons without guessing from its picture', async () => {
+  it('lists the actions for the selected robot even when its picture changes', async () => {
     await show('lr4', { device_id: '' });
     expect(hint('device_id')).to.be.undefined;
-    for (const model of ['lr3', 'lr5'] as const) {
-      await show(model, { artwork: 'lr4' });
-      expect(hint('device_id')).to.include(
-        '“Start cycle” and “Mark drawer empty”',
-      );
-      const entities = { ...editor.hass.entities };
-      delete entities[entityOf('reset_waste_drawer')];
-      editor.hass = { ...editor.hass, entities };
-      await editor.updateComplete;
+    await show('lr3', { artwork: 'lr5' });
+    expect(hint('device_id')).to.include(
+      '“Start cycle” and “Mark drawer empty”',
+    );
+    const entities = { ...editor.hass.entities };
+    delete entities[entityOf('reset_waste_drawer')];
+    editor.hass = { ...editor.hass, entities };
+    await editor.updateComplete;
+    expect(hint('device_id')).to.include('offers “Start cycle” for this robot');
+
+    for (const model of ['lr5', 'lr5-pro'] as const) {
+      await show(model, { artwork: 'lr3' });
       expect(hint('device_id')).to.include(
         'offers “Start cycle” for this robot',
       );
@@ -124,9 +127,8 @@ describe('robot editor field help', () => {
     const german = [hint('device_id'), hint('hopper_status')];
     await show('lr5');
     expect(hint('device_id')).to.include('“Start cycle”');
-    expect(german[0]).to.include(
-      '„Zyklus starten“ und „Schublade als geleert markieren“',
-    );
+    expect(german[0]).to.include('„Zyklus starten“');
+    expect(german[0]).not.to.include('Schublade');
     expect(german[1]).to.include('Motorfehler');
   });
 });

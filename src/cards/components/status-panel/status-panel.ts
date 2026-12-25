@@ -1,6 +1,9 @@
-import type { DutyReport } from '@/types/types';
 import { HassElement } from '@cards/components/hass-element';
-import { actionEntity, faceActions } from '@common/action-reading';
+import {
+  type ActionDuty,
+  actionEntity,
+  faceActions,
+} from '@common/action-reading';
 import { localize } from '@common/localize';
 import { html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -14,14 +17,8 @@ import { statusPanelStyles as styles } from './styles';
 export class LitterRobotStatusPanel extends HassElement {
   static override readonly styles = styles;
   @property({ attribute: false }) requests?: ActionRequests;
-  /** The robot's entities: the litter box, the drawer's reset, and its status. */
   @property({ attribute: false })
-  duty: Partial<
-    Pick<
-      DutyReport,
-      'litter_box' | 'reset_waste_drawer' | 'waste_drawer' | 'status' | 'online'
-    >
-  > = {};
+  duty: ActionDuty = {};
 
   protected override get watched() {
     const { litter_box, reset_waste_drawer, waste_drawer, status, online } =

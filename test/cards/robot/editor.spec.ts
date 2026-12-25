@@ -366,13 +366,13 @@ describe('editor.ts', () => {
     expect(savedConfig()).toEqual({ robots });
   });
 
-  it('keeps a single robot selectable with only its drawer action enabled', async () => {
+  it('keeps an LR3 selectable with only its drawer action enabled', async () => {
     editor.hass = {
       ...hass,
       ...household({
         office: {
           name: 'Office',
-          model: 'Litter-Robot 5',
+          model: 'Litter-Robot 3',
           reset_waste_drawer: 'button.drawer',
           waste_drawer: 'sensor.drawer',
         },
@@ -384,7 +384,7 @@ describe('editor.ts', () => {
       hint: 'Home Assistant offers “Mark drawer empty” for this robot.',
       selector: {
         select: {
-          options: [{ value: 'office', label: 'Office · Litter-Robot 5' }],
+          options: [{ value: 'office', label: 'Office · Litter-Robot 3' }],
         },
       },
     });

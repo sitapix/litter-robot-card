@@ -9,11 +9,11 @@ Check that the globe is clear before you tap **Start cycle** or **Reset robot**.
 | Button                   | Tap                                                                | Press and hold                      |
 | ------------------------ | ------------------------------------------------------------------ | ----------------------------------- |
 | **Start cycle**          | Start a clean cycle with `vacuum.start`.                           | Open the vacuum entity.             |
-| **Mark drawer empty**    | Reset the drawer reading after you empty it.                       | Open the drawer reset entity.       |
+| **Mark drawer empty**    | Reset the LR3’s cycle count after you empty the drawer.            | Open the drawer reset entity.       |
 | **Reset robot**          | Send a reset with `button.press`.                                  | Open the reset entity.              |
 | **Mark filter replaced** | [Record the replacement](#filter-replacement) with `button.press`. | Open the filter replacement entity. |
 
-On the full card, tap **Start cycle** under the gauges. On an LR3 or LR5 you can tap **Mark drawer empty** beside it. For **Reset robot** on an LR4 or LR5, open **⋯ → Device controls**.
+On the full card, tap **Start cycle** under the gauges. On an LR3, **Mark drawer empty** sits beside it. The LR4, LR5 and LR5 Pro measure the drawer level during each clean cycle. For **Reset robot** on those models, open **⋯ → Device controls**.
 
 **Reset robot** and **Mark filter replaced** ask you to confirm with a second tap within five seconds. **Mark drawer empty** asks too, unless the drawer is at least 80% full or the robot reports it full or almost full.
 

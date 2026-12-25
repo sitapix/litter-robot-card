@@ -16,6 +16,7 @@ import {
   litterRobotStatusPresentation,
 } from './litterrobot-status';
 import { localize, type TranslationKey } from './localize';
+import { familyOf, identifyModelKey } from './robot-model';
 
 /** What an action button asks the robot to do. */
 export type ActionKind =
@@ -24,10 +25,12 @@ export type ActionKind =
 /** Where a request a control sent stands. `confirm` waits for a second tap. */
 export type RequestPhase = 'idle' | 'confirm' | 'sending' | 'sent' | 'error';
 
-/** The robot's entities an action button reads: its own, by its kind, and the robot's status. */
+/** The robot's identity and the entities its action buttons read. */
 export type ActionDuty = Partial<
   Pick<
     DutyReport,
+    | 'model'
+    | 'serial_number'
     | 'litter_box'
     | 'reset'
     | 'change_filter'
@@ -109,10 +112,19 @@ const ACTIONS: Record<ActionKind, Action> = {
  * The entity an action button acts on.
  * @param {ActionKind} kind - What the button asks for
  * @param {ActionDuty} duty - The robot's entities
- * @returns {string} The entity; empty when the robot has none
+ * @returns {string} The entity, or an empty string when the card omits the action
  */
-export const actionEntity = (kind: ActionKind, duty: ActionDuty): string =>
-  duty[ACTIONS[kind].field] ?? '';
+export const actionEntity = (kind: ActionKind, duty: ActionDuty): string => {
+  const entity = duty[ACTIONS[kind].field];
+  if (!entity) return '';
+  if (kind === 'reset_waste_drawer') {
+    // Home Assistant exposes a reset on the LR5, but the reading can stay
+    // unchanged until the robot measures the drawer during its next cycle.
+    const model = identifyModelKey(duty.model, duty.serial_number);
+    if (model && familyOf(model) === 'lr5') return '';
+  }
+  return entity;
+};
 
 /**
  * The entities an action button's reading comes from.
@@ -153,7 +165,7 @@ const needsConfirming = (
 const FACE_ACTIONS: readonly ActionKind[] = ['vacuum', 'reset_waste_drawer'];
 
 /**
- * The actions the card's face offers for a robot: the ones it has an entity for.
+ * The actions the card offers on its face or in device controls.
  * @param {ActionDuty} duty - The robot's entities
  * @returns {ActionKind[]} Their kinds, in the order they are drawn
  */
@@ -233,6 +245,7 @@ export const actionReading = (
   // A countdown locks the button without showing a spinner.
   const waiting = kind === 'vacuum' && isLitterRobotWaitingToCycle(status);
   const unavailable =
+    !entity ||
     stateIn(states, entity) === UNAVAILABLE ||
     !isLitterRobotReachable(status) ||
     (kind === 'reset' && !canLitterRobotReset(status)) ||

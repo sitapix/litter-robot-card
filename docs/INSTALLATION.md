@@ -72,7 +72,7 @@ Use the same YAML for all models, including Evo. Your robot’s Whisker entities
 | Feature                             | Litter-Robot 3 Connect                  | Litter-Robot 4                         | Litter-Robot 5 and 5 Pro                                 |
 | ----------------------------------- | --------------------------------------- | -------------------------------------- | -------------------------------------------------------- |
 | Gauges                              | Waste drawer                            | Waste drawer and litter                | Waste drawer and litter                                  |
-| Card actions                        | Start cycle, Mark drawer empty          | Start cycle                            | Start cycle, Mark drawer empty                           |
+| Card actions                        | Start cycle, Mark drawer empty          | Start cycle                            | Start cycle                                              |
 | Reset robot in Device controls      | No                                      | Yes                                    | Yes                                                      |
 | Cycle delay in minutes              | 3, 7, 15                                | 3, 7, 15, 25, 30                       | 3, 7, 15, 25, 30                                         |
 | Lighting                            | Night light switch                      | Globe mode, globe and panel brightness | Night light mode, brightness and color, panel brightness |

@@ -72,6 +72,9 @@ describe('combinations of card settings', () => {
         expect(!!robot.litter_level).to.equal(model !== 'lr3');
         expect(!!robot.online).to.equal(model === 'lr5' || model === 'lr5-pro');
         expect(!!robot.reset_waste_drawer).to.equal(model !== 'lr4');
+        expect(faceActions(robot).includes('reset_waste_drawer')).toBe(
+          model === 'lr3' || model === 'lre',
+        );
         expect(stats).to.be.empty;
         const { options } = statChoices(robot);
         expect(options.includes('pet_weight')).to.equal(model !== 'lr3');

@@ -2,6 +2,7 @@ import {
   type ActionDuty,
   type ActionKind,
   actionReading,
+  faceActions,
   type RequestPhase,
 } from '@common/action-reading';
 import type { HassEntities } from '@hass/ws/types';
@@ -73,6 +74,30 @@ describe('action-reading.ts', () => {
 
   it('has no entity for an action the robot lacks', () => {
     expect(actionReading('reset', {}, undefined, 'idle').entity).to.equal('');
+  });
+
+  it('leaves the drawer reset off the LR5 and LR5 Pro even when registered', () => {
+    for (const device of [
+      { model: 'Litter-Robot 5' },
+      { model: 'Litter-Robot 5 Pro' },
+      { serial_number: 'LR5-123', model: 'Litter-Robot 3' },
+    ]) {
+      const duty = { ...DUTY, ...device };
+      expect(faceActions(duty)).toEqual(['vacuum']);
+      expect(
+        actionReading('reset_waste_drawer', duty, undefined, 'idle'),
+      ).toMatchObject({
+        entity: '',
+        locked: true,
+      });
+      expect(actionReading('reset', duty, undefined, 'idle').entity).toBe(
+        'button.lr_reset',
+      );
+    }
+    expect(faceActions({ ...DUTY, serial_number: 'LR3-123' })).toEqual([
+      'vacuum',
+      'reset_waste_drawer',
+    ]);
   });
 
   it('watches its own entity and the robot’s status', () => {

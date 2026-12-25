@@ -33,9 +33,27 @@ test('device controls can start a cycle when the face hides the buttons', async 
   const start = page.getByRole('button', { name: 'Start cycle' });
   await expect(start).toHaveCount(0);
   await page.getByRole('button', { name: /controls/i }).click();
+  await expect(
+    page.getByRole('button', { name: 'Mark drawer empty' }),
+  ).toHaveCount(0);
   await start.click();
   expect((await calls(page)).services).toEqual([
     ['vacuum', 'start', { entity_id: entityOf('litter_box') }],
+  ]);
+});
+
+test('an LR3 can mark a full drawer empty', async ({ page }) => {
+  await mount(
+    page,
+    { ...robot, artwork: 'lr5' },
+    {
+      model: 'lr3',
+      states: { status_code: 'dfs', waste_drawer: '100' },
+    },
+  );
+  await page.getByRole('button', { name: 'Mark drawer empty' }).click();
+  expect((await calls(page)).services).toEqual([
+    ['button', 'press', { entity_id: entityOf('reset_waste_drawer') }],
   ]);
 });
 
@@ -109,7 +127,7 @@ test('an LR4, LR5 and LR5 Pro use their own pictures, actions and cycle targets'
     );
     await expect(
       row.getByRole('button', { name: 'Mark drawer empty' }),
-    ).toHaveCount(index === 0 ? 0 : 1);
+    ).toHaveCount(0);
     await row.getByRole('button', { name: 'Start cycle' }).click();
   }
   expect((await calls(page)).services).toEqual(

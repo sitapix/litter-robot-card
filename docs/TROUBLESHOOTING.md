@@ -19,7 +19,9 @@ For an offline [status](FEATURES.md#robot-status), check the robot’s power and
 
 ## Model compatibility
 
-Check the [model comparison](INSTALLATION.md#compatibility) before looking for a missing button. On an LR4, the robot checks the drawer during a cycle. [Reset robot](configuration/INTERACTIONS.md#action-buttons) clears errors and can start a cycle. It leaves the drawer reading alone.
+Check the [model comparison](INSTALLATION.md#compatibility) before looking for a missing button. The LR4, LR5 and LR5 Pro measure the drawer level during each clean cycle. On an LR5 or LR5 Pro, Home Assistant may list **Reset waste drawer** even though the card omits **Mark drawer empty**. After you empty the drawer, the gauge can keep its previous reading until the next cycle.
+
+[Reset robot](configuration/INTERACTIONS.md#action-buttons) clears errors and can start a cycle. It leaves the drawer reading alone.
 
 You can enable optional entities on your robot’s device page under **Settings → Devices & services → Whisker**.
 
